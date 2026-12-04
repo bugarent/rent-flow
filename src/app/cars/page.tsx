@@ -656,7 +656,9 @@ export default async function CarsPage({
       .filter(Boolean)
       .filter((extraServiceId) => {
         const pref = prefByExtraId.get(extraServiceId);
-        if (!pref || !partnerExtraPrefAppliesToCar(pref, car.id)) return true;
+        // No cabinet pref → keep the car row. Pref for other cars / Off → hide.
+        if (!pref) return true;
+        if (!partnerExtraPrefAppliesToCar(pref, car.id)) return false;
         if (pref.added === false) return false;
         if (pref.forbidden) return false;
         return Boolean(pref.enabled);

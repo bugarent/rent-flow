@@ -98,7 +98,7 @@ export async function POST(req: Request) {
           userId: session.user.id,
           email: session.user.email,
           partnerId,
-          forceRemoderation: true,
+          remoderate: false,
           prices: [
             {
               extraServiceId: pref.extraServiceId,
@@ -163,7 +163,7 @@ export async function DELETE(req: Request) {
           userId: session.user.id,
           email: session.user.email,
           partnerId,
-          forceRemoderation: true,
+          remoderate: false,
           prices: [
             {
               extraServiceId: id,
