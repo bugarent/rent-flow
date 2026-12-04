@@ -320,9 +320,15 @@ export function PartnerEquipmentServicePanel({
   const editingRow = editingId ? rows.find((r) => r.service.id === editingId) : null;
   const rowsRef = useRef(rows);
   const saveChainRef = useRef(Promise.resolve());
+  const saveTimerRef = useRef<number | null>(null);
   useLayoutEffect(() => {
     rowsRef.current = rows;
   });
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current != null) window.clearTimeout(saveTimerRef.current);
+    };
+  }, []);
 
   const buildPrefsPayload = (override?: { id: string; patch: Partial<RowState> }) => {
     return rowsRef.current.map((row) => {
@@ -410,6 +416,24 @@ export function PartnerEquipmentServicePanel({
     return run;
   };
 
+  /** Coalesce rapid On/Off / Add clicks into one PUT. */
+  const schedulePersist = () => {
+    if (saveTimerRef.current != null) window.clearTimeout(saveTimerRef.current);
+    setSaving(true);
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      void persistCurrentRows();
+    }, 350);
+  };
+
+  const flushPersist = async () => {
+    if (saveTimerRef.current != null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    await persistCurrentRows();
+  };
+
   const applyOfferMode = (row: RowState, mode: OfferMode) => {
     if (row.mode === mode) return;
     if (mode === "on" && periodsConflict(row.minPeriodEur, row.maxPeriodEur)) {
@@ -430,7 +454,7 @@ export function PartnerEquipmentServicePanel({
     );
     rowsRef.current = next;
     setRows(next);
-    void persistCurrentRows();
+    schedulePersist();
   };
 
   const setAddedState = (row: RowState, added: boolean) => {
@@ -447,7 +471,7 @@ export function PartnerEquipmentServicePanel({
     );
     rowsRef.current = next;
     setRows(next);
-    void persistCurrentRows();
+    schedulePersist();
   };
 
   const addToList = (row: RowState) => setAddedState(row, true);
@@ -464,7 +488,7 @@ export function PartnerEquipmentServicePanel({
       setError(t.boundsError);
       return;
     }
-    await persistCurrentRows();
+    await flushPersist();
   };
 
   const startCreate = () => {

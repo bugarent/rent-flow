@@ -31,6 +31,7 @@ import {
 import { syncListingExtraPrices } from "@/lib/server/sync-listing-extra-prices";
 import { withTplPartnerChoice } from "@/lib/extras/tpl-partner-choice";
 import { partnerMayToggleTpl } from "@/lib/server/tpl-partner-choice-store";
+import { runAfterResponse } from "@/lib/server/after-response";
 
 async function resolvePartnerId(userId: string, email?: string | null): Promise<string> {
   try {
@@ -185,14 +186,16 @@ export async function PUT(req: Request) {
     const partnerId = await resolvePartnerId(session.user.id, session.user.email);
     const body = await req.json();
     const raw = Array.isArray(body?.prefs) ? body.prefs : Array.isArray(body) ? body : [];
-    const [catalogRaw, visibleRaw, fleet, canToggleTpl] = await Promise.all([
+    const [catalogRaw, fleet, canToggleTpl] = await Promise.all([
       partnerCatalog(partnerId, { scoped: false }),
-      partnerCatalog(partnerId),
       listPartnerCarsForExtras(session, partnerId),
       partnerMayToggleTpl(partnerId),
     ]);
     const catalog = withTplPartnerChoice(catalogRaw, canToggleTpl);
-    const visibleCatalog = withTplPartnerChoice(visibleRaw, canToggleTpl);
+    const visibleCatalog = withTplPartnerChoice(
+      await scopeExtrasToPartner(catalogRaw, partnerId),
+      canToggleTpl,
+    );
     const cars = fleet.cars;
     const visibleIds = new Set(visibleCatalog.map((s) => s.id));
     const byId = new Map(catalog.map((s) => [s.id, s]));
@@ -269,36 +272,44 @@ export async function PUT(req: Request) {
 
     const saved = await writePartnerExtraPrefs(partnerId, next);
     const catalogById = new Map(catalog.map((service) => [service.id, service]));
-    // Extras cabinet changes must not queue car ads for admin remoderation —
-    // only real car-ad edits should. Sync still updates CarExtra prices/rows.
-    const sync = await syncListingExtraPrices({
-      carIds: cars.map((car) => car.id),
-      userId: session.user.id,
-      email: session.user.email,
-      partnerId,
-      remoderate: false,
-      prices: saved.map((pref) => {
-        const service = catalogById.get(pref.extraServiceId);
-        const forbidden = Boolean(pref.forbidden);
-        const enabled = forbidden ? true : Boolean(pref.enabled);
-        const keepRow = Boolean(service && partnerStatusLocked(service));
-        return {
-          extraServiceId: pref.extraServiceId,
-          slug: service?.slug,
-          name: service?.name,
-          priceEur: forbidden || !enabled ? 0 : Number(pref.priceEur) || 0,
-          enabled: keepRow ? true : enabled,
-          forbidden: keepRow ? false : forbidden,
-          keepRow,
-          ...(pref.carIds ? { carIds: pref.carIds } : {}),
-        };
-      }),
+    const carIds = cars.map((car) => car.id);
+    const prices = saved.map((pref) => {
+      const service = catalogById.get(pref.extraServiceId);
+      const forbidden = Boolean(pref.forbidden);
+      const enabled = forbidden ? true : Boolean(pref.enabled);
+      const keepRow = Boolean(service && partnerStatusLocked(service));
+      return {
+        extraServiceId: pref.extraServiceId,
+        slug: service?.slug,
+        name: service?.name,
+        priceEur: forbidden || !enabled ? 0 : Number(pref.priceEur) || 0,
+        enabled: keepRow ? true : enabled,
+        forbidden: keepRow ? false : forbidden,
+        keepRow,
+        ...(pref.carIds ? { carIds: pref.carIds } : {}),
+      };
+    });
+    // Prefs are durable now; listing CarExtra sync + revalidate run after the response
+    // so the cabinet Save button is not blocked on every car row update.
+    runAfterResponse(async () => {
+      try {
+        await syncListingExtraPrices({
+          carIds,
+          userId: session.user.id,
+          email: session.user.email,
+          partnerId,
+          remoderate: false,
+          prices,
+        });
+      } catch (error) {
+        console.error("[partners/extras-prefs PUT] listing sync", error);
+      }
     });
     return NextResponse.json({
       ok: true,
       prefs: saved,
-      listingsUpdated: sync.updated,
-      listingsRemoderated: sync.remoderated,
+      listingsUpdated: 0,
+      listingsRemoderated: 0,
     });
   } catch (error) {
     console.error("[partners/extras-prefs PUT]", error);

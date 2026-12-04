@@ -935,6 +935,7 @@ export async function listPartnerCountryDeliveryLocations(
 export async function syncPartnerEnabledDeliveryLocationIds(
   partnerId: string,
   enabledLocationIds: string[],
+  opts?: { publish?: boolean },
 ): Promise<string[]> {
   const { resolveCompanySettings, readCompanySettingsFile, writeCompanySettingsFile } = await import(
     "@/lib/server/partner-company-settings-store"
@@ -943,6 +944,7 @@ export async function syncPartnerEnabledDeliveryLocationIds(
   const { prisma } = await import("@/lib/prisma");
 
   const uniqueIds = [...new Set(enabledLocationIds.map((id) => String(id || "").trim()).filter(Boolean))];
+  const shouldPublish = opts?.publish !== false;
 
   let current = null as Awaited<ReturnType<typeof resolveCompanySettings>> | null;
   try {
@@ -973,11 +975,13 @@ export async function syncPartnerEnabledDeliveryLocationIds(
   }
   await writeCompanySettingsFile(partnerId, next);
 
-  try {
-    const { publishPartnerSearchPlaces } = await import("@/lib/server/partner-search-coverage");
-    await publishPartnerSearchPlaces(partnerId);
-  } catch (error) {
-    console.warn("[delivery-locations] publishPartnerSearchPlaces", error);
+  if (shouldPublish) {
+    try {
+      const { publishPartnerSearchPlaces } = await import("@/lib/server/partner-search-coverage");
+      await publishPartnerSearchPlaces(partnerId);
+    } catch (error) {
+      console.warn("[delivery-locations] publishPartnerSearchPlaces", error);
+    }
   }
 
   return uniqueIds;

@@ -427,7 +427,7 @@ export async function syncListingExtraPrices(input: {
       }
     }
   } finally {
-    publishFreshListings([...touched]);
+    if (touched.size) publishFreshListings([...touched]);
   }
   return { updated, remoderated };
 }

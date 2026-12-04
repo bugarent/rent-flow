@@ -17,7 +17,8 @@ import {
 } from "@/lib/delivery/pricing";
 import { resetLegacyAutoDeliveryLimits } from "@/lib/server/delivery-price-limit";
 import { StoreUnavailableError } from "@/lib/server/durable-fs";
-import { syncPartnerDeliveryPricesToListings } from "@/lib/server/partner-delivery-listing-sync";import {
+import { syncPartnerDeliveryPricesToListings } from "@/lib/server/partner-delivery-listing-sync";
+import {
   readPartnerDeliveryPrefs,
   writePartnerDeliveryPrefs,
   type PartnerDeliveryPref,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/server/partner-extras-prefs-store";
 import { resolveCompanySettings, readCompanySettingsFile } from "@/lib/server/partner-company-settings-store";
 import { DEFAULT_PARTNER_PRICING_CURRENCY } from "@/lib/partners/company-settings";
+import { runAfterResponse } from "@/lib/server/after-response";
 
 async function resolvePartnerId(userId: string, email?: string | null): Promise<string> {
   try {
@@ -165,8 +167,10 @@ export async function PUT(req: Request) {
     const countrySet = new Set(scoped.countries.map((c) => c.toUpperCase()));
     const addedIds: string[] = [];
     const addRaw: unknown[] = Array.isArray(body?.add) ? body.add : [];
-    for (const raw of addRaw.slice(0, 100)) {
-      const loc = await ensureDeliveryLocationByCode(String(raw || ""), { isActive: false });
+    const ensured = await Promise.all(
+      addRaw.slice(0, 100).map((raw) => ensureDeliveryLocationByCode(String(raw || ""), { isActive: false })),
+    );
+    for (const loc of ensured) {
       if (!loc || !countrySet.has((loc.countryIso2 || "").toUpperCase())) continue;
       const prior = next.find((p) => p.deliveryLocationId === loc.id) || previousById.get(loc.id);
       const pref: PartnerDeliveryPref = {
@@ -201,14 +205,9 @@ export async function PUT(req: Request) {
       ]),
     ];
 
-    await syncPartnerEnabledDeliveryLocationIds(partnerId, syncedIds);
-
-    const listingsUpdated = await syncPartnerDeliveryPricesToListings(partnerId, saved, catalog).catch(
-      (error) => {
-        console.error("[partners/delivery-prefs PUT] listing sync", error);
-        return 0;
-      },
-    );
+    // Persist company settings now; publish + listing price sync run after the response
+    // so the cabinet UI is not blocked on search-coverage / carDeliveryPrice updates.
+    await syncPartnerEnabledDeliveryLocationIds(partnerId, syncedIds, { publish: false });
 
     let crossBorderEnabled = await isPartnerCrossBorderEnabled(partnerId);
     if (typeof body?.crossBorderEnabled === "boolean") {
@@ -216,15 +215,31 @@ export async function PUT(req: Request) {
       crossBorderEnabled = body.crossBorderEnabled;
     }
 
-    const refreshed = await listPartnerCountryDeliveryLocations(partnerId);
+    const responseCatalog = addedIds.length
+      ? await listPartnerCountryDeliveryLocations(partnerId)
+      : { countries: scoped.countries, locations: catalog, selectedIds: syncedIds };
+
+    runAfterResponse(async () => {
+      try {
+        const { publishPartnerSearchPlaces } = await import("@/lib/server/partner-search-coverage");
+        await publishPartnerSearchPlaces(partnerId);
+      } catch (error) {
+        console.error("[partners/delivery-prefs PUT] publish", error);
+      }
+      try {
+        await syncPartnerDeliveryPricesToListings(partnerId, saved, responseCatalog.locations);
+      } catch (error) {
+        console.error("[partners/delivery-prefs PUT] listing sync", error);
+      }
+    });
+
     return NextResponse.json(
       {
         ok: true,
         prefs: saved,
-        countries: refreshed.countries,
-        items: panelItems(refreshed.locations, saved, refreshed.selectedIds),
-        options: await deliveryAddOptionsByCountry(refreshed.countries),
-        listingsUpdated,
+        countries: responseCatalog.countries,
+        items: panelItems(responseCatalog.locations, saved, responseCatalog.selectedIds),
+        listingsUpdated: 0,
         crossBorderEnabled,
       },
       { headers: { "Cache-Control": "no-store" } },
