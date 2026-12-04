@@ -1,15 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { uiText } from "@/lib/i18n/ui-text";
+import { ADMIN_BASE } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
 type AppRow = {
   id: string;
   status: "PENDING" | "APPROVED" | "REJECTED";
   parentPartnerId: string;
+  parentPartnerCode: string | null;
   parentEmail: string;
   parentCompanyName: string;
   countryIso2: string;
@@ -44,6 +47,8 @@ export function CountryCabinetsModeration({
     ),
     approve: uiText(locale, "Approve", "დამტკიცება", "Одобрить"),
     reject: uiText(locale, "Reject", "უარყოფა", "Отклонить"),
+    details: uiText(locale, "Details", "დეტალები", "Детали"),
+    partnerNo: uiText(locale, "Partner no.", "პარტნიორის ნომერი", "Номер партнёра"),
     rejectPrompt: uiText(
       locale,
       "Rejection note (optional)",
@@ -113,45 +118,65 @@ export function CountryCabinetsModeration({
         <p className="text-sm text-amber-900/70">{copy.empty}</p>
       ) : (
         <ul className="space-y-2">
-          {pending.map((row) => (
-            <li
-              key={row.id}
-              className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-white/90 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-amber-950">
-                  <CountryFlag iso2={row.countryIso2} className="h-3.5 w-5" />
-                  {row.countryName}
-                  {row.unreadForAdmin ? (
-                    <span className="rounded bg-red-100 px-1.5 text-[10px] font-extrabold text-red-700">
-                      NEW
-                    </span>
+          {pending.map((row) => {
+            const detailsHref = `${ADMIN_BASE}/moderation/partners/${encodeURIComponent(row.parentPartnerId)}?returnTab=primary`;
+            return (
+              <li
+                key={row.id}
+                className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-white/90 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-amber-950">
+                    <CountryFlag iso2={row.countryIso2} className="h-3.5 w-5" />
+                    {row.countryName}
+                    {row.unreadForAdmin ? (
+                      <span className="rounded bg-red-100 px-1.5 text-[10px] font-extrabold text-red-700">
+                        NEW
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className="mt-0.5 truncate text-xs text-amber-900/80">
+                    {row.parentCompanyName} · {row.parentEmail}
+                  </p>
+                  {row.parentPartnerCode ? (
+                    <p className="mt-1">
+                      <Link
+                        href={detailsHref}
+                        className="font-mono text-sm font-extrabold text-emerald-800 hover:underline"
+                        title={copy.partnerNo}
+                      >
+                        {row.parentPartnerCode}
+                      </Link>
+                    </p>
                   ) : null}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-amber-900/80">
-                  {row.parentCompanyName} · {row.parentEmail}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  disabled={busyId === row.id}
-                  onClick={() => void act(row.id, "APPROVE")}
-                  className="min-h-10 rounded-md bg-[#28a745] px-3 text-sm font-bold text-white disabled:opacity-50"
-                >
-                  {copy.approve}
-                </button>
-                <button
-                  type="button"
-                  disabled={busyId === row.id}
-                  onClick={() => void act(row.id, "REJECT")}
-                  className="min-h-10 rounded-md border border-red-200 bg-white px-3 text-sm font-bold text-red-700 disabled:opacity-50"
-                >
-                  {copy.reject}
-                </button>
-              </div>
-            </li>
-          ))}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href={detailsHref}
+                    className="inline-flex min-h-10 items-center rounded-md border border-[#0b1f4b]/25 bg-white px-3 text-sm font-bold text-[#0b1f4b] hover:bg-slate-50"
+                  >
+                    {copy.details}
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={busyId === row.id}
+                    onClick={() => void act(row.id, "APPROVE")}
+                    className="min-h-10 rounded-md bg-[#28a745] px-3 text-sm font-bold text-white disabled:opacity-50"
+                  >
+                    {copy.approve}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyId === row.id}
+                    onClick={() => void act(row.id, "REJECT")}
+                    className="min-h-10 rounded-md border border-red-200 bg-white px-3 text-sm font-bold text-red-700 disabled:opacity-50"
+                  >
+                    {copy.reject}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>
