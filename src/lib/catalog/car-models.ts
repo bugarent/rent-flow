@@ -68,6 +68,10 @@ export const CAR_MAKES_MODELS: CarMakeModels[] = [
     models: ["Continental GT", "Flying Spur", "Bentayga", "Mulsanne"],
   },
   {
+    make: "Bestune",
+    models: ["B70"],
+  },
+  {
     make: "BMW",
     models: [
       "1 Series",
@@ -435,6 +439,7 @@ export const CAR_MAKES_MODELS: CarMakeModels[] = [
     models: [
       "Picanto",
       "Morning",
+      "Pegas",
       "Rio",
       "Ray",
       "Ceed",
@@ -643,6 +648,7 @@ export const CAR_MAKES_MODELS: CarMakeModels[] = [
       "Micra",
       "Note",
       "Almera",
+      "Sunny",
       "Sentra",
       "Altima",
       "Maxima",
@@ -760,6 +766,7 @@ export const CAR_MAKES_MODELS: CarMakeModels[] = [
       "Latitude",
       "Captur",
       "Kadjar",
+      "Kardian",
       "Austral",
       "Arkana",
       "Scenic",
