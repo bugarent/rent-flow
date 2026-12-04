@@ -41,6 +41,17 @@ import { createServerTimer, searchPublicCars } from "@/lib/server/public-cars-se
 async function resolvePartnerForListing(session: {
   user: { id: string; email?: string | null };
 }) {
+  try {
+    const { resolveActivePartner } = await import("@/lib/server/active-partner");
+    const active = await resolveActivePartner(session.user.id, session.user.email);
+    if (active?.isCountryCabinet) {
+      const child = await prisma.partner.findUnique({ where: { id: active.id } });
+      if (child) return child;
+    }
+  } catch {
+    /* fall through to root partner */
+  }
+
   const email = normalizeLogin(session.user.email || "");
   let partner = await prisma.partner.findUnique({ where: { userId: session.user.id } });
   if (partner) return partner;

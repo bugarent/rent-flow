@@ -35,6 +35,13 @@ import { runAfterResponse } from "@/lib/server/after-response";
 
 async function resolvePartnerId(userId: string, email?: string | null): Promise<string> {
   try {
+    const { resolveActivePartner } = await import("@/lib/server/active-partner");
+    const active = await resolveActivePartner(userId, email);
+    if (active?.id) return active.id;
+  } catch (error) {
+    if (!isDbOfflineError(error)) throw error;
+  }
+  try {
     const partner = await prisma.partner.findUnique({ where: { userId } });
     if (partner?.id) return partner.id;
   } catch (error) {
