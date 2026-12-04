@@ -54,10 +54,13 @@ function codesFor(loc: DeliveryLocationView): string[] {
 function locationById(locations: DeliveryLocationView[]) {
   const byId = new Map<string, DeliveryLocationView>();
   for (const loc of locations) {
-    if (loc.isActive === false) continue;
+    // Include inactive catalog rows: partners may price a return before the
+    // place is public-active, and enabledIds already gates what they offer.
     byId.set(loc.id, loc);
     const code = norm(loc.iata);
     if (code && !byId.has(code)) byId.set(code, loc);
+    const airportId = norm(loc.airportId);
+    if (airportId && !byId.has(airportId)) byId.set(airportId, loc);
   }
   return byId;
 }
@@ -72,35 +75,87 @@ function enabledIds(prefs: Array<{ deliveryLocationId: string; enabled: boolean 
   return ids;
 }
 
+function viewFromPair(
+  pickup: DeliveryLocationView,
+  dropoff: DeliveryLocationView,
+  priceEur: number,
+): CrossBorderRouteView | null {
+  const fromCountry = (pickup.countryIso2 || "").toUpperCase();
+  const toCountry = (dropoff.countryIso2 || "").toUpperCase();
+  if (!fromCountry || !toCountry || fromCountry === toCountry) return null;
+  const pickupCode = publicCode(pickup);
+  const dropoffCode = publicCode(dropoff);
+  if (!pickupCode || !dropoffCode || pickupCode === dropoffCode) return null;
+  return {
+    pickup: pickupCode,
+    dropoff: dropoffCode,
+    pickupCodes: codesFor(pickup),
+    returnCodes: codesFor(dropoff),
+    priceEur: Math.max(0, Number(priceEur) || 0),
+  };
+}
+
 function viewsFor(
   routes: CrossBorderRoute[],
   places: Map<string, DeliveryLocationView>,
   on: Set<string>,
+  prefs: Array<{ deliveryLocationId: string; enabled: boolean; priceEur?: number }>,
 ): CrossBorderRouteView[] {
   const out: CrossBorderRouteView[] = [];
   const seen = new Set<string>();
+  const prefPrice = new Map<string, number>();
+  for (const pref of prefs) {
+    if (pref.enabled === false) continue;
+    const id = String(pref.deliveryLocationId || "").trim();
+    if (id) prefPrice.set(id, Math.max(0, Number(pref.priceEur) || 0));
+  }
+
   for (const route of routes) {
     if (!on.has(route.pickupLocationId) || !on.has(route.returnLocationId)) continue;
     const pickup = places.get(route.pickupLocationId);
     const dropoff = places.get(route.returnLocationId);
     if (!pickup || !dropoff) continue;
-    const fromCountry = (pickup.countryIso2 || "").toUpperCase();
-    const toCountry = (dropoff.countryIso2 || "").toUpperCase();
-    if (!fromCountry || !toCountry || fromCountry === toCountry) continue;
-    const pickupCode = publicCode(pickup);
-    const dropoffCode = publicCode(dropoff);
-    if (!pickupCode || !dropoffCode || pickupCode === dropoffCode) continue;
-    const key = `${pickupCode}>${dropoffCode}`;
+    const view = viewFromPair(pickup, dropoff, route.priceEur);
+    if (!view) continue;
+    const key = `${view.pickup}>${view.dropoff}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({
-      pickup: pickupCode,
-      dropoff: dropoffCode,
-      pickupCodes: codesFor(pickup),
-      returnCodes: codesFor(dropoff),
-      priceEur: route.priceEur,
-    });
+    out.push(view);
   }
+
+  // Border-crossing ON + places ON in 2+ countries: every other-country ON place
+  // is a return from this pickup. Explicit routes above keep their own prices;
+  // otherwise the return place's delivery/leave fee is used.
+  const enabledPlaces: DeliveryLocationView[] = [];
+  const placeSeen = new Set<string>();
+  for (const id of on) {
+    const loc = places.get(id);
+    if (!loc) continue;
+    const code = publicCode(loc);
+    if (!code || placeSeen.has(code)) continue;
+    placeSeen.add(code);
+    enabledPlaces.push(loc);
+  }
+  const countries = new Set(
+    enabledPlaces.map((loc) => (loc.countryIso2 || "").toUpperCase()).filter(Boolean),
+  );
+  if (countries.size >= 2) {
+    for (const pickup of enabledPlaces) {
+      for (const dropoff of enabledPlaces) {
+        const price =
+          prefPrice.get(dropoff.id) ??
+          prefPrice.get(norm(dropoff.iata)) ??
+          0;
+        const view = viewFromPair(pickup, dropoff, price);
+        if (!view) continue;
+        const key = `${view.pickup}>${view.dropoff}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push(view);
+      }
+    }
+  }
+
   return out;
 }
 
@@ -161,20 +216,31 @@ export async function loadCrossBorderRouteIndex(): Promise<CrossBorderRouteIndex
       readAllCrossBorderRoutes(),
       readAllPartnerDeliveryPrefs(),
       listCrossBorderEnabledPartnerIds(),
-      listDeliveryLocations({ activeOnly: true }),
+      listDeliveryLocations({ activeOnly: false }),
       partnerKeysWithLiveCars(),
     ]);
     const places = locationById(locations);
     const byPartner = new Map<string, CrossBorderRouteView[]>();
-    for (const [partnerId, routes] of routesByPartner) {
-      const bare = bareId(partnerId);
-      if (!bare || !enabledPartners.has(bare) || !live.has(bare)) continue;
+    const partnerIds = new Set<string>();
+    for (const id of enabledPartners) {
+      const bare = bareId(id);
+      if (bare) partnerIds.add(bare);
+    }
+    for (const id of routesByPartner.keys()) {
+      const bare = bareId(id);
+      if (bare) partnerIds.add(bare);
+    }
+    for (const bare of partnerIds) {
+      if (!enabledPartners.has(bare) || !live.has(bare)) continue;
+      const routes =
+        routesByPartner.get(bare) ||
+        routesByPartner.get(`file-partner-${bare}`) ||
+        [];
       const prefs =
-        prefsByPartner.get(partnerId) ||
         prefsByPartner.get(bare) ||
         prefsByPartner.get(`file-partner-${bare}`) ||
         [];
-      const views = viewsFor(routes, places, enabledIds(prefs));
+      const views = viewsFor(routes, places, enabledIds(prefs), prefs);
       if (!views.length) continue;
       byPartner.set(bare, views);
       byPartner.set(`file-partner-${bare}`, views);

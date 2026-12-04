@@ -10,9 +10,11 @@ import {
   type LocationChoice,
   type SearchAirportOption,
 } from "@/components/search/airport-search";
-import { isCityLocationCode } from "@/lib/catalog/search-places";
+import { findSearchPlace, isCityLocationCode } from "@/lib/catalog/search-places";
 import { returnPlacesForPickup, type CrossBorderReturnMap } from "@/lib/catalog/cross-border-returns";
-import { placeLabel } from "@/lib/i18n/place-label";
+import { placeLabel, regionName } from "@/lib/i18n/place-label";
+import { worldCountryName } from "@/lib/catalog/world-countries";
+import { useCrossBorderReturns } from "@/components/search/use-cross-border-returns";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { cn } from "@/lib/utils";
 import { clampPickupSelection, earliestPickupIsoDate, isPickupSlotAllowed } from "@/lib/bookings/lead-time";
@@ -167,6 +169,7 @@ export function CarsSearchTripEditor({
 }) {
   const router = useRouter();
   const { dictionary, locale } = usePreferences();
+  const returnsMap = useCrossBorderReturns(crossBorderReturns);
   const [minPickupDate, setMinPickupDate] = useState("");
   const [calendarField, setCalendarField] = useState<DateRangeField | null>(null);
   const start = splitDateTime(initialStart);
@@ -275,7 +278,7 @@ export function CarsSearchTripEditor({
     if (dropoff !== SAME_AS_PICKUP) ensure(dropoff);
     ensure(initialDropoff);
 
-    const extraCodes = new Set(returnPlacesForPickup(crossBorderReturns, pickup || initialPickup));
+    const extraCodes = new Set(returnPlacesForPickup(returnsMap, pickup || initialPickup));
     for (const o of options) {
       if (!extraCodes.has(o.iata.toUpperCase()) || map.has(o.iata)) continue;
       map.set(o.iata, {
@@ -285,6 +288,18 @@ export function CarsSearchTripEditor({
         countryIso2: o.countryIso2,
         country: o.country,
         carCount: o.carCount,
+      });
+    }
+    for (const code of extraCodes) {
+      if (map.has(code) || [...map.keys()].some((key) => key.toUpperCase() === code)) continue;
+      const place = findSearchPlace(code);
+      if (!place) continue;
+      map.set(place.code, {
+        value: place.code,
+        label: placeLabel(locale, place.label),
+        kind: place.kind,
+        countryIso2: place.countryIso2,
+        country: regionName(locale, place.countryIso2, worldCountryName(place.countryIso2)),
       });
     }
 
@@ -320,7 +335,7 @@ export function CarsSearchTripEditor({
     initialPickup,
     initialDropoff,
     dictionary.home.sameAsPickup,
-    crossBorderReturns,
+    returnsMap,
   ]);
 
   useEffect(() => {

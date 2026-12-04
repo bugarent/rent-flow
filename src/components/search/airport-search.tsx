@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import { prefetchFullRoute } from "@/lib/client/prefetch-route";
 import { CalendarDays, ChevronDown, Clock3, Globe, MapPin, Plane, PlaneTakeoff, BadgeCheck, ShieldCheck, Zap } from "lucide-react";
 import type { CatalogAirport } from "@/lib/catalog/airports";
-import { isCityLocationCode } from "@/lib/catalog/search-places";
+import { findSearchPlace, isCityLocationCode } from "@/lib/catalog/search-places";
 import { defaultSearchDateRange } from "@/lib/catalog/default-search-dates";
 import {
   clearPendingHomeCategory,
@@ -33,6 +33,7 @@ import { worldCountryName } from "@/lib/catalog/world-countries";
 import { placeLabel, regionName } from "@/lib/i18n/place-label";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { useSearchOptions } from "@/components/search/use-search-options";
+import { useCrossBorderReturns } from "@/components/search/use-cross-border-returns";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { CustomBookingStartModal, loadCustomBookingStartModal } from "@/components/layout/lazy-modals";
 import { preloadProps } from "@/lib/client/preload";
@@ -739,6 +740,7 @@ export function AirportSearch({
 }) {
   const router = useRouter();
   const options = useSearchOptions(serverOptions);
+  const returnsMap = useCrossBorderReturns(crossBorderReturns);
   const popularKey = popularIatas.map((code) => code.trim().toUpperCase()).join(",");
   const popularRank = useMemo(() => {
     const map = new Map<string, number>();
@@ -839,8 +841,8 @@ export function AirportSearch({
   }, [countryIso2]);
 
   const crossBorderCodes = useMemo(
-    () => new Set(returnPlacesForPickup(crossBorderReturns, pickup)),
-    [crossBorderReturns, pickup],
+    () => new Set(returnPlacesForPickup(returnsMap, pickup)),
+    [returnsMap, pickup],
   );
 
   // Pickup stays in the selected country. Return may also be another country
@@ -893,37 +895,53 @@ export function AirportSearch({
   const crossBorderChoices = useMemo<LocationChoice[]>(() => {
     if (!crossBorderCodes.size) return [];
     const have = new Set(locationChoices.map((choice) => choice.value.toUpperCase()));
-    return options
-      .filter((o) => crossBorderCodes.has(o.iata.toUpperCase()) && !have.has(o.iata.toUpperCase()))
-      .sort((a, b) => {
-        const country = a.countryIso2.localeCompare(b.countryIso2);
-        if (country) return country;
-        return compareSearchPlaces(
-          {
-            label: a.label,
-            isCity: a.kind === "city" || isCityLocationCode(a.iata),
-            carCount: a.carCount,
-          },
-          {
-            label: b.label,
-            isCity: b.kind === "city" || isCityLocationCode(b.iata),
-            carCount: b.carCount,
-          },
-        );
-      })
-      .map((o) => ({
+    const byCode = new Map<string, LocationChoice>();
+    for (const o of options) {
+      const code = o.iata.toUpperCase();
+      if (!crossBorderCodes.has(code) || have.has(code) || byCode.has(code)) continue;
+      byCode.set(code, {
         value: o.iata,
         label: placeLabel(locale, o.label),
         kind:
           o.kind === "city" || isCityLocationCode(o.iata)
-            ? ("city" as const)
+            ? "city"
             : o.kind === "airport"
-              ? ("airport" as const)
+              ? "airport"
               : undefined,
         countryIso2: o.countryIso2,
         country: regionName(locale, o.countryIso2, o.country || worldCountryName(o.countryIso2)),
         carCount: o.carCount,
-      }));
+      });
+    }
+    // Routes may target a return-only place not in the bookable pickup list.
+    for (const code of crossBorderCodes) {
+      if (have.has(code) || byCode.has(code)) continue;
+      const place = findSearchPlace(code);
+      if (!place) continue;
+      byCode.set(place.code.toUpperCase(), {
+        value: place.code,
+        label: placeLabel(locale, place.label),
+        kind: place.kind === "city" ? "city" : "airport",
+        countryIso2: place.countryIso2,
+        country: regionName(locale, place.countryIso2, worldCountryName(place.countryIso2)),
+      });
+    }
+    return [...byCode.values()].sort((a, b) => {
+      const country = (a.countryIso2 || "").localeCompare(b.countryIso2 || "");
+      if (country) return country;
+      return compareSearchPlaces(
+        {
+          label: a.label,
+          isCity: a.kind === "city" || isCityLocationCode(a.value),
+          carCount: a.carCount,
+        },
+        {
+          label: b.label,
+          isCity: b.kind === "city" || isCityLocationCode(b.value),
+          carCount: b.carCount,
+        },
+      );
+    });
   }, [options, locationChoices, crossBorderCodes, locale]);
   const dropoffChoices = useMemo<LocationChoice[]>(
     () => [
