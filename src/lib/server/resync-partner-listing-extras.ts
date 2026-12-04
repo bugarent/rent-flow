@@ -14,15 +14,23 @@ import { clearSearchCatalog } from "@/lib/server/search-catalog";
 import { clearPublicCarPayloadCache } from "@/lib/server/public-car-payload";
 import { revalidatePublishedContent } from "@/lib/server/revalidate-public-content";
 
-function normalizePrefs(prefs: PartnerExtraPref[]): PartnerExtraPref[] {
+function normalizePrefs(prefs: PartnerExtraPref[], allCarIds: string[]): PartnerExtraPref[] {
+  const fleet = [...new Set(allCarIds.map((id) => String(id || "").trim()).filter(Boolean))];
   return prefs.map((pref) => {
     const forbidden = Boolean(pref.forbidden);
     const enabled = forbidden ? true : Boolean(pref.enabled);
+    const added = pref.added !== false;
     const emptyCars = Array.isArray(pref.carIds) && pref.carIds.length === 0;
+    const missingCars = !Array.isArray(pref.carIds);
     // Off/forbid with [] must apply fleet-wide (omit carIds).
     if (emptyCars && (forbidden || !enabled)) {
       const { carIds: _drop, ...rest } = pref;
       return { ...rest, enabled, forbidden };
+    }
+    // On + empty/missing → every current car ad (select-all default).
+    // Partial subsets stay (partner unchecked some); one-time deploy backfill heals those.
+    if (added && enabled && !forbidden && (emptyCars || missingCars) && fleet.length) {
+      return { ...pref, enabled, forbidden, carIds: fleet };
     }
     return { ...pref, enabled, forbidden };
   });
@@ -73,11 +81,11 @@ export async function resyncAllPartnerListingExtras(): Promise<{
 
   for (const [partnerId, prefs] of Object.entries(all)) {
     if (!prefs.length) continue;
+    const carIds = await carIdsForPartner(partnerId);
     const before = JSON.stringify(prefs);
-    const normalized = normalizePrefs(prefs);
+    const normalized = normalizePrefs(prefs, carIds);
     if (JSON.stringify(normalized) !== before) prefsNormalized += 1;
     const saved = await writePartnerExtraPrefs(partnerId, normalized);
-    const carIds = await carIdsForPartner(partnerId);
     if (!carIds.length) {
       partners += 1;
       continue;

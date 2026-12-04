@@ -450,6 +450,19 @@ export async function POST(req: Request) {
         console.error("[cars POST] ensurePublishedCarSnapshot", error);
       }
 
+      // While an extra stays On, newly uploaded cars are checked for it too.
+      try {
+        const { attachNewCarToOnExtras } = await import("@/lib/server/ensure-on-extras-car-ids");
+        await attachNewCarToOnExtras({
+          partnerId: partner.id,
+          carId: car.id,
+          userId: session.user.id,
+          email: session.user.email,
+        });
+      } catch (error) {
+        console.warn("[cars POST] attachNewCarToOnExtras", error);
+      }
+
       return NextResponse.json(
         {
           ...car,
@@ -516,6 +529,17 @@ export async function POST(req: Request) {
         );
       } catch (error) {
         console.error("[cars POST file] ensurePublishedCarSnapshot", error);
+      }
+      try {
+        const { attachNewCarToOnExtras } = await import("@/lib/server/ensure-on-extras-car-ids");
+        await attachNewCarToOnExtras({
+          partnerId: partner?.id || fileCar.partnerId,
+          carId: fileCar.id,
+          userId: session.user.id,
+          email: session.user.email,
+        });
+      } catch (error) {
+        console.warn("[cars POST file] attachNewCarToOnExtras", error);
       }
       return NextResponse.json(
         {

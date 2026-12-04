@@ -7,11 +7,38 @@ export type PartnerExtraPrefScope = {
   added?: boolean;
 };
 
+/** Cabinet service is sellable On (not Forbidden, not Off, still on the partner list). */
+export function partnerExtraIsOn(pref: PartnerExtraPrefScope | null | undefined): boolean {
+  if (!pref) return false;
+  if (pref.added === false) return false;
+  if (pref.forbidden) return false;
+  return Boolean(pref.enabled);
+}
+
+/**
+ * Resolve which car ads an On pref should cover.
+ * - omitted / empty carIds → every current car (default when turning On)
+ * - non-empty carIds → only those cars (partner unchecked the rest)
+ */
+export function resolveOnExtraCarIds(
+  pref: PartnerExtraPrefScope | null | undefined,
+  allCarIds: string[],
+): string[] {
+  const fleet = [...new Set(allCarIds.map((id) => String(id || "").trim()).filter(Boolean))];
+  if (!partnerExtraIsOn(pref)) {
+    return Array.isArray(pref?.carIds)
+      ? [...new Set(pref!.carIds.map((id) => String(id || "").trim()).filter(Boolean))]
+      : fleet;
+  }
+  if (!Array.isArray(pref?.carIds) || pref!.carIds.length === 0) return fleet;
+  return [...new Set(pref!.carIds.map((id) => String(id || "").trim()).filter(Boolean))];
+}
+
 /**
  * Whether a cabinet pref should change a specific car listing.
- * - omitted carIds → all cars (legacy)
+ * - omitted carIds → all cars (legacy / On default)
  * - non-empty carIds → only those cars
- * - empty carIds + enabled → applies to no cars (explicitly none selected)
+ * - empty carIds + On → all cars (empty was a bug state; On means select-all by default)
  * - empty carIds + off/forbid → all cars (older saves left [] and listings stayed "on")
  */
 export function partnerExtraPrefAppliesToCar(
@@ -22,7 +49,10 @@ export function partnerExtraPrefAppliesToCar(
   if (!id) return true;
   if (!pref.carIds) return true;
   if (pref.carIds.length === 0) {
-    return Boolean(pref.forbidden) || pref.enabled === false;
+    // Empty array used to mean "nobody" for On and broke priced extras.
+    // Product rule: On/Off/Forbidden with [] apply fleet-wide; partners exclude
+    // cars by saving a non-empty subset, not by clearing every checkbox.
+    return true;
   }
   if (pref.carIds.includes(id)) return true;
   // File listings sometimes keep a bare id while prefs store `file-partner-…` (or the reverse).
