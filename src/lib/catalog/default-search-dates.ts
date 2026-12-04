@@ -1,7 +1,8 @@
 /** Default rental window for public search links (local calendar days). */
 export function defaultSearchDateRange(opts?: { fromOffsetDays?: number; lengthDays?: number }) {
   const fromOffset = opts?.fromOffsetDays ?? 1;
-  const length = Math.max(1, opts?.lengthDays ?? 7);
+  // Homepage calendar auto-fills return as pickup + 3 days.
+  const length = Math.max(1, opts?.lengthDays ?? 3);
   const start = new Date();
   start.setHours(12, 0, 0, 0);
   start.setDate(start.getDate() + fromOffset);

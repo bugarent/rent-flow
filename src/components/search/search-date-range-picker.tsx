@@ -56,9 +56,18 @@ function weekdayLabels(locale: string) {
 }
 
 const HINTS: Record<string, { start: string; end: string }> = {
-  en: { start: "Tap your pick-up date", end: "Now tap your drop-off date" },
-  ka: { start: "აირჩიეთ აღების თარიღი", end: "ახლა აირჩიეთ დაბრუნების თარიღი" },
-  ru: { start: "Выберите дату получения", end: "Теперь выберите дату возврата" },
+  en: {
+    start: "Tap pick-up — return is set +3 days (you can change it)",
+    end: "Tap to change your drop-off date",
+  },
+  ka: {
+    start: "აირჩიეთ აღება — დაბრუნება +3 დღე (შეგიძლიათ შეცვალოთ)",
+    end: "შეცვალეთ დაბრუნების თარიღი",
+  },
+  ru: {
+    start: "Выберите получение — возврат +3 дня (можно изменить)",
+    end: "Измените дату возврата",
+  },
 };
 
 export function SearchDateRangePicker({
@@ -123,12 +132,21 @@ export function SearchDateRangePicker({
   const rangeEnd = phase === "end" && hoverIso && hoverIso >= start ? hoverIso : end;
   const todayIso = toIso(new Date());
 
+  function addDaysIso(iso: string, days: number) {
+    const base = parseIso(iso);
+    if (!base) return iso;
+    base.setDate(base.getDate() + days);
+    return toIso(base);
+  }
+
   function pick(iso: string) {
     if (iso < minDate) return;
+    // Choosing pick-up auto-fills return = pick-up + 3 days (guest can reopen to change).
     if (phase === "start" || iso < start) {
+      const autoEnd = addDaysIso(iso, 3);
       setStart(iso);
-      setEnd(null);
-      setPhase("end");
+      setEnd(autoEnd);
+      onApply({ pickupDate: iso, dropoffDate: autoEnd });
       return;
     }
     onApply({ pickupDate: start, dropoffDate: iso });

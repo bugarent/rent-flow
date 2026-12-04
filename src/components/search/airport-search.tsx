@@ -37,7 +37,13 @@ import { usePreferences } from "@/components/providers/preferences-context";
 import { CustomBookingStartModal, loadCustomBookingStartModal } from "@/components/layout/lazy-modals";
 import { preloadProps } from "@/lib/client/preload";
 import type { CustomBookingChannelsConfig } from "@/lib/catalog/custom-booking-channels";
-import { clampPickupSelection, earliestPickupIsoDate, isPickupSlotAllowed } from "@/lib/bookings/lead-time";
+import {
+  addLocalIsoDays,
+  clampPickupSelection,
+  earliestPickupIsoDate,
+  isPickupSlotAllowed,
+  suggestPickupSelection,
+} from "@/lib/bookings/lead-time";
 import { returnPlacesForPickup, type CrossBorderReturnMap } from "@/lib/catalog/cross-border-returns";
 import {
   SearchDateRangePicker,
@@ -789,11 +795,12 @@ export function AirportSearch({
   const [dropoffTime, setDropoffTime] = useState("10:00");
 
   useEffect(() => {
-    const slot = clampPickupSelection(pickupDate, pickupTime, TIME_OPTIONS);
+    // Auto time = min booking lead + 1h; guest can still pick any legal hour later.
+    const slot = suggestPickupSelection(pickupDate, TIME_OPTIONS);
     setMinPickupDate(earliestPickupIsoDate());
     setPickupDate(slot.date);
     setPickupTime(slot.time);
-    setDropoffDate((current) => (current < slot.date ? slot.date : current));
+    setDropoffDate(addLocalIsoDays(slot.date, 3));
     // Clock-based lead time is applied after mount so server and client markup match.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
