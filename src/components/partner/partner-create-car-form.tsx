@@ -1254,7 +1254,9 @@ export function PartnerCreateCarForm({
 
   const modelOptions = useMemo(() => {
     const entry = CAR_MAKES_MODELS.find((m) => m.make === make);
-    return entry?.models ?? [];
+    return [...(entry?.models ?? [])].sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }),
+    );
   }, [make]);
 
   const onBrandChange = (nextMake: string) => {
