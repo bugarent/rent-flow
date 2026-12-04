@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CountryFlag } from "@/components/ui/country-flag";
+import { useAdminLocale } from "@/components/providers/admin-locale-context";
+import { uiText } from "@/lib/i18n/ui-text";
 import { cn } from "@/lib/utils";
 
 type AppRow = {
@@ -19,10 +21,36 @@ type AppRow = {
 };
 
 /** Admin queue for partner country-cabinet clone applications. */
-export function CountryCabinetsModeration({ className }: { className?: string }) {
+export function CountryCabinetsModeration({
+  className,
+  onPendingCountChange,
+}: {
+  className?: string;
+  onPendingCountChange?: (count: number) => void;
+}) {
+  const { locale } = useAdminLocale();
   const [rows, setRows] = useState<AppRow[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+
+  const copy = {
+    title: uiText(locale, "Country addition", "ქვეყნის დამატება", "Добавление страны"),
+    pending: uiText(locale, "pending", "მოლოდინში", "ожидает"),
+    empty: uiText(
+      locale,
+      "No pending country-addition requests.",
+      "ქვეყნის დამატების მოთხოვნა მოლოდინში არ არის.",
+      "Нет заявок на добавление страны.",
+    ),
+    approve: uiText(locale, "Approve", "დამტკიცება", "Одобрить"),
+    reject: uiText(locale, "Reject", "უარყოფა", "Отклонить"),
+    rejectPrompt: uiText(
+      locale,
+      "Rejection note (optional)",
+      "უარყოფის შენიშვნა (არასავალდებულო)",
+      "Примечание об отклонении (необязательно)",
+    ),
+  };
 
   const reload = useCallback(() => {
     fetch("/api/admin/country-cabinets", { cache: "no-store" })
@@ -38,12 +66,18 @@ export function CountryCabinetsModeration({ className }: { className?: string })
     reload();
   }, [reload]);
 
+  const pending = rows.filter((row) => row.status === "PENDING");
+
+  useEffect(() => {
+    onPendingCountChange?.(pending.length);
+  }, [pending.length, onPendingCountChange]);
+
   const act = async (id: string, action: "APPROVE" | "REJECT") => {
     setBusyId(id);
     setError("");
     try {
       const note =
-        action === "REJECT" ? window.prompt("Rejection note (optional)") || "" : undefined;
+        action === "REJECT" ? window.prompt(copy.rejectPrompt) || "" : undefined;
       const res = await fetch("/api/admin/country-cabinets", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -59,36 +93,42 @@ export function CountryCabinetsModeration({ className }: { className?: string })
     }
   };
 
-  const pending = rows.filter((row) => row.status === "PENDING");
   if (!pending.length && !rows.length) return null;
 
   return (
-    <section className={cn("rounded-xl border border-slate-200 bg-white p-4 shadow-sm", className)}>
+    <section
+      className={cn(
+        "rounded-xl border-2 border-amber-300 bg-amber-50 p-3 shadow-sm sm:p-4",
+        className,
+      )}
+    >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-extrabold text-[#0b1f4b]">Country cabinets</h2>
-        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
-          {pending.length} pending
+        <h2 className="text-base font-extrabold text-amber-950">{copy.title}</h2>
+        <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-amber-950">
+          {pending.length} {copy.pending}
         </span>
       </div>
       {error ? <p className="mb-2 text-sm text-red-600">{error}</p> : null}
       {!pending.length ? (
-        <p className="text-sm text-slate-500">No pending country-cabinet applications.</p>
+        <p className="text-sm text-amber-900/70">{copy.empty}</p>
       ) : (
         <ul className="space-y-2">
           {pending.map((row) => (
             <li
               key={row.id}
-              className="flex flex-col gap-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
+              className="flex flex-col gap-2 rounded-lg border border-amber-200 bg-white/90 px-3 py-2 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="min-w-0">
-                <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-amber-950">
                   <CountryFlag iso2={row.countryIso2} className="h-3.5 w-5" />
                   {row.countryName}
                   {row.unreadForAdmin ? (
-                    <span className="rounded bg-red-100 px-1.5 text-[10px] font-extrabold text-red-700">NEW</span>
+                    <span className="rounded bg-red-100 px-1.5 text-[10px] font-extrabold text-red-700">
+                      NEW
+                    </span>
                   ) : null}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-slate-600">
+                <p className="mt-0.5 truncate text-xs text-amber-900/80">
                   {row.parentCompanyName} · {row.parentEmail}
                 </p>
               </div>
@@ -99,7 +139,7 @@ export function CountryCabinetsModeration({ className }: { className?: string })
                   onClick={() => void act(row.id, "APPROVE")}
                   className="min-h-10 rounded-md bg-[#28a745] px-3 text-sm font-bold text-white disabled:opacity-50"
                 >
-                  Approve
+                  {copy.approve}
                 </button>
                 <button
                   type="button"
@@ -107,7 +147,7 @@ export function CountryCabinetsModeration({ className }: { className?: string })
                   onClick={() => void act(row.id, "REJECT")}
                   className="min-h-10 rounded-md border border-red-200 bg-white px-3 text-sm font-bold text-red-700 disabled:opacity-50"
                 >
-                  Reject
+                  {copy.reject}
                 </button>
               </div>
             </li>

@@ -139,15 +139,27 @@ export async function GET() {
   }
 
   const profileIds = await profilesOnModeration();
-  const [partnerCounts, listings, reviews] = await Promise.all([
+  const [partnerCounts, listings, reviews, countryCabinets] = await Promise.all([
     countPartners(profileIds),
     countListings(),
     countReviews(),
+    (async () => {
+      try {
+        const { listCountryCabinetApplications } = await import(
+          "@/lib/server/partner-country-cabinets-store"
+        );
+        const rows = await listCountryCabinetApplications();
+        return rows.filter((row) => row.status === "PENDING").length;
+      } catch {
+        return 0;
+      }
+    })(),
   ]);
   const profiles = profileIds.size;
 
   const partners = partnerCounts.directory + partnerCounts.primary;
-  const unreadTotal = partnerCounts.primary + listings + profiles + reviews;
+  const unreadTotal =
+    partnerCounts.primary + listings + profiles + reviews + countryCabinets;
 
   return NextResponse.json(
     {
@@ -157,6 +169,7 @@ export async function GET() {
       listings,
       profiles,
       reviews,
+      countryCabinets,
       unreadTotal,
     },
     { headers: { "Cache-Control": "no-store" } },
