@@ -237,6 +237,7 @@ export function ModerationHub({
   );
 
   const [removedCarIds, setRemovedCarIds] = useState<string[]>([]);
+  const [countryPendingCount, setCountryPendingCount] = useState(0);
   const visibleCars = cars.filter((car) => !removedCarIds.includes(car.id));
 
   const primaryPartners = partners.filter((p) => PRIMARY_STATUSES.has(p.status));
@@ -247,14 +248,16 @@ export function ModerationHub({
   ]);
   const tabCounts = {
     listings: visibleCars.length,
-    profiles: profileIds.size,
+    profiles: profileIds.size + countryPendingCount,
     reviews: reviews.length,
   } as const;
 
   const tabPending = {
     listings: visibleCars.length,
     profiles:
-      primaryPartners.reduce((sum, p) => sum + partnerAttention(p), 0) + profiles.length,
+      primaryPartners.reduce((sum, p) => sum + partnerAttention(p), 0) +
+      profiles.length +
+      countryPendingCount,
     reviews: reviewsBadgeCount ?? reviews.filter((r) => r.status === "PENDING").length,
   } as const;
 
@@ -333,7 +336,10 @@ export function ModerationHub({
             </div>
           )}
           <PartnersManager initialPartners={partners} mode="primary" />
-          <CountryCabinetsModeration className="mt-4" />
+          <CountryCabinetsModeration
+            className="mt-4"
+            onPendingCountChange={setCountryPendingCount}
+          />
           <ModerationProfilesPanel
             embedded
             profiles={profiles}

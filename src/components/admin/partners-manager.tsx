@@ -265,10 +265,12 @@ export function PartnersManager({
         listedCars: "განცხადებები / მანქანები",
         noCars: "მანქანის განცხადება ჯერ არ არის",
         fleetDeclared: "ფლოტის ზომა (განაცხადი)",
-        fleetListed: "ჩამონათვალში",        empty: "ამ სიაში პარტნიორი არ არის.",
+        fleetListed: "ჩამონათვალში",
+        empty: "ამ სიაში პარტნიორი არ არის.",
         taxId: "კომპანიის საგადასახადო / საიდენტიფიკაციო ნომერი",
         personalId: "პირადი ნომერი",
         partnerCode: "პარტნიორის კოდი",
+        applicationPanel: "პარტნიორის განაცხადი",
       };
     }
     if (locale === "ru") {
@@ -297,10 +299,12 @@ export function PartnersManager({
         listedCars: "Объявления / автомобили",
         noCars: "Объявлений пока нет",
         fleetDeclared: "Размер флота (заявка)",
-        fleetListed: "В каталоге",        empty: "В этом списке нет партнёров.",
+        fleetListed: "В каталоге",
+        empty: "В этом списке нет партнёров.",
         taxId: "Налоговый / идентификационный номер компании",
         personalId: "Личный номер",
         partnerCode: "Код партнёра",
+        applicationPanel: "Заявка партнёра",
       };
     }
     return {
@@ -328,10 +332,12 @@ export function PartnersManager({
       listedCars: "Listings / cars",
       noCars: "No car listings yet",
       fleetDeclared: "Fleet size (application)",
-      fleetListed: "Listed",      empty: "No partners in this list.",
+      fleetListed: "Listed",
+      empty: "No partners in this list.",
       taxId: "Company tax / identification number",
       personalId: "Personal identification number",
       partnerCode: "Partner code",
+      applicationPanel: "Partner application",
     };
   }, [locale]);
 
@@ -670,7 +676,8 @@ export function PartnersManager({
         const hideId = filter === "DIRECTORY";
         const colCount = 8 + (hideId ? 0 : 1) + (showCountry ? 1 : 0);
         const allPicked = visibleKeys.length > 0 && selectedVisibleCount === visibleKeys.length;
-        return (
+        const isPrimaryQueue = mode === "primary";
+        const list = (
       <>
       <PartnerSelectionBar
         locale={locale}
@@ -683,9 +690,14 @@ export function PartnersManager({
       <ResponsiveDataList
         breakpoint="lg"
         desktop={
-          <div className="rounded-xl border bg-white">
+          <div
+            className={cn(
+              "rounded-xl border",
+              isPrimaryQueue ? "border-emerald-200 bg-white/90" : "bg-white",
+            )}
+          >
             <table className="w-full table-auto text-left text-xs">
-              <thead className="bg-slate-100">
+              <thead className={isPrimaryQueue ? "bg-emerald-100/80" : "bg-slate-100"}>
                 <tr>
                   <th className="w-8 px-2 py-1">
                     <input
@@ -714,7 +726,13 @@ export function PartnersManager({
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={colCount} className="p-6 text-center text-slate-500">
+                    <td
+                      colSpan={colCount}
+                      className={cn(
+                        "p-6 text-center",
+                        isPrimaryQueue ? "text-emerald-900/70" : "text-slate-500",
+                      )}
+                    >
                       {t.empty}
                     </td>
                   </tr>
@@ -731,7 +749,9 @@ export function PartnersManager({
                             p.status === "PENDING_REMODERATION"
                               ? "border-l-amber-400 bg-amber-100"
                               : attention > 0
-                                ? "border-l-orange-500 bg-orange-100"
+                                ? isPrimaryQueue
+                                  ? "border-l-emerald-500 bg-emerald-100"
+                                  : "border-l-orange-500 bg-orange-100"
                                 : "border-l-transparent bg-white",
                             isPicked(p) && "bg-sky-50",
                           )}
@@ -755,12 +775,16 @@ export function PartnersManager({
                           <td
                             className={cn(
                               "max-w-[9rem] px-2 py-1 align-middle font-mono font-bold leading-tight",
-                              attention > 0 ? "text-orange-950" : "",
+                              attention > 0
+                                ? isPrimaryQueue
+                                  ? "text-emerald-950"
+                                  : "text-orange-950"
+                                : "",
                             )}
                           >
                             <span className="block break-all">{p.idNumber}</span>
                             {p.partnerCodeLabel ? (
-                              mode === "queue" ? (
+                              mode === "queue" || isPrimaryQueue ? (
                                 <button
                                   type="button"
                                   onClick={() => openDetail(p.id)}
@@ -790,7 +814,11 @@ export function PartnersManager({
                               onClick={() => openDetail(p.id)}
                               className={cn(
                                 "block text-left font-semibold [overflow-wrap:anywhere] hover:underline",
-                                attention > 0 ? "font-extrabold text-orange-950" : "text-sky-800",
+                                attention > 0
+                                  ? isPrimaryQueue
+                                    ? "font-extrabold text-emerald-950"
+                                    : "font-extrabold text-orange-950"
+                                  : "text-sky-800",
                               )}
                             >
                               {p.displayName}
@@ -798,7 +826,11 @@ export function PartnersManager({
                             <span
                               className={cn(
                                 "block break-all text-[10px]",
-                                attention > 0 ? "font-semibold text-orange-900/80" : "text-slate-500",
+                                attention > 0
+                                  ? isPrimaryQueue
+                                    ? "font-semibold text-emerald-900/80"
+                                    : "font-semibold text-orange-900/80"
+                                  : "text-slate-500",
                               )}
                             >
                               {p.email}
@@ -824,10 +856,26 @@ export function PartnersManager({
                               {p.country || "—"}
                             </td>
                           ) : null}
-                          <td className={cn("whitespace-nowrap px-2 py-0.5 align-middle", attention > 0 && "font-semibold text-orange-950")}>
+                          <td
+                            className={cn(
+                              "whitespace-nowrap px-2 py-0.5 align-middle",
+                              attention > 0 &&
+                                (isPrimaryQueue
+                                  ? "font-semibold text-emerald-950"
+                                  : "font-semibold text-orange-950"),
+                            )}
+                          >
                             {p.kind === "COMPANY" ? t.companyType : t.privateType}
                           </td>
-                          <td className={cn("whitespace-nowrap px-2 py-0.5 align-middle", attention > 0 && "font-semibold text-orange-950")}>
+                          <td
+                            className={cn(
+                              "whitespace-nowrap px-2 py-0.5 align-middle",
+                              attention > 0 &&
+                                (isPrimaryQueue
+                                  ? "font-semibold text-emerald-950"
+                                  : "font-semibold text-orange-950"),
+                            )}
+                          >
                             <span className="font-bold">{p.fleet.primary}</span>
                           </td>
                           <td className="whitespace-nowrap px-2 py-0.5 align-middle">
@@ -844,13 +892,20 @@ export function PartnersManager({
                                         p.status === "PENDING_FINAL" ||
                                         p.status === "NEEDS_CORRECTION" ||
                                         p.status === "PENDING_REMODERATION"
-                                      ? "bg-amber-400 text-amber-950"
+                                      ? isPrimaryQueue
+                                        ? "bg-emerald-500 text-white"
+                                        : "bg-amber-400 text-amber-950"
                                       : "bg-slate-100",
                               )}
                             >
                               {localizedPartnerStatus(locale, p.status)}
                               {attention > 0 ? (
-                                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-extrabold text-white">
+                                <span
+                                  className={cn(
+                                    "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-extrabold text-white",
+                                    isPrimaryQueue ? "bg-emerald-700" : "bg-orange-500",
+                                  )}
+                                >
                                   {attention > 99 ? "99+" : attention}
                                 </span>
                               ) : null}
@@ -872,7 +927,10 @@ export function PartnersManager({
                                   type="button"
                                   className={cn(
                                     "inline-flex items-center gap-1 rounded-lg border px-3 py-1 text-xs font-bold",
-                                    attention > 0 && "border-orange-400 bg-white text-orange-950",
+                                    attention > 0 &&
+                                      (isPrimaryQueue
+                                        ? "border-emerald-400 bg-white text-emerald-950"
+                                        : "border-orange-400 bg-white text-orange-950"),
                                   )}
                                   onClick={() => void toggleExpand(p.id)}
                                 >
@@ -975,7 +1033,14 @@ export function PartnersManager({
         }
         mobile={
           rows.length === 0 ? (
-            <p className="rounded-xl border bg-white p-6 text-center text-sm text-slate-500">
+            <p
+              className={cn(
+                "rounded-xl border p-6 text-center text-sm",
+                isPrimaryQueue
+                  ? "border-emerald-200 bg-white/90 text-emerald-900/70"
+                  : "bg-white text-slate-500",
+              )}
+            >
               {t.empty}
             </p>
           ) : (
@@ -991,7 +1056,9 @@ export function PartnersManager({
                     p.status === "PENDING_REMODERATION"
                       ? "border-l-amber-400 bg-amber-50"
                       : attention > 0
-                        ? "border-l-orange-500 bg-orange-50"
+                        ? isPrimaryQueue
+                          ? "border-l-emerald-500 bg-emerald-50"
+                          : "border-l-orange-500 bg-orange-50"
                         : "border-l-transparent",
                     isPicked(p) && "ring-2 ring-sky-300",
                   )}
@@ -1018,10 +1085,15 @@ export function PartnersManager({
                     {hideId ? (
                       <div className="text-end font-semibold text-slate-800">{p.country || "—"}</div>
                     ) : (
-                    <div className={cn("text-end font-mono font-bold", attention > 0 && "text-orange-950")}>
+                    <div
+                      className={cn(
+                        "text-end font-mono font-bold",
+                        attention > 0 && (isPrimaryQueue ? "text-emerald-950" : "text-orange-950"),
+                      )}
+                    >
                       <div>{p.idNumber}</div>
                       {p.partnerCodeLabel ? (
-                        mode === "queue" ? (
+                        mode === "queue" || isPrimaryQueue ? (
                           <button
                             type="button"
                             onClick={() => openDetail(p.id)}
@@ -1053,7 +1125,11 @@ export function PartnersManager({
                         onClick={() => openDetail(p.id)}
                         className={cn(
                           "font-semibold hover:underline",
-                          attention > 0 ? "font-extrabold text-orange-950" : "text-sky-800",
+                          attention > 0
+                            ? isPrimaryQueue
+                              ? "font-extrabold text-emerald-950"
+                              : "font-extrabold text-orange-950"
+                            : "text-sky-800",
                         )}
                       >
                         {p.displayName}
@@ -1061,7 +1137,11 @@ export function PartnersManager({
                       <p
                         className={cn(
                           "text-xs",
-                          attention > 0 ? "font-semibold text-orange-900/80" : "text-slate-500",
+                          attention > 0
+                            ? isPrimaryQueue
+                              ? "font-semibold text-emerald-900/80"
+                              : "font-semibold text-orange-900/80"
+                            : "text-slate-500",
                         )}
                       >
                         {p.email}
@@ -1080,12 +1160,27 @@ export function PartnersManager({
                     />
                   </MobileDataRow>
                   <MobileDataRow label={t.typeCol}>
-                    <span className={cn(attention > 0 && "font-semibold text-orange-950")}>
+                    <span
+                      className={cn(
+                        attention > 0 &&
+                          (isPrimaryQueue
+                            ? "font-semibold text-emerald-950"
+                            : "font-semibold text-orange-950"),
+                      )}
+                    >
                       {p.kind === "COMPANY" ? t.companyType : t.privateType}
                     </span>
                   </MobileDataRow>
                   <MobileDataRow label={t.fleetCol}>
-                    <div className={cn("text-end", attention > 0 && "font-semibold text-orange-950")}>
+                    <div
+                      className={cn(
+                        "text-end",
+                        attention > 0 &&
+                          (isPrimaryQueue
+                            ? "font-semibold text-emerald-950"
+                            : "font-semibold text-orange-950"),
+                      )}
+                    >
                       <span className="font-bold">{p.fleet.primary}</span>
                     </div>
                   </MobileDataRow>
@@ -1103,13 +1198,20 @@ export function PartnersManager({
                                 p.status === "PENDING_FINAL" ||
                                 p.status === "NEEDS_CORRECTION" ||
                                 p.status === "PENDING_REMODERATION"
-                              ? "bg-amber-400 text-amber-950"
+                              ? isPrimaryQueue
+                                ? "bg-emerald-500 text-white"
+                                : "bg-amber-400 text-amber-950"
                               : "bg-slate-100",
                       )}
                     >
                       {localizedPartnerStatus(locale, p.status)}
                       {attention > 0 ? (
-                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1 text-[10px] font-extrabold text-white">
+                        <span
+                          className={cn(
+                            "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-extrabold text-white",
+                            isPrimaryQueue ? "bg-emerald-700" : "bg-orange-500",
+                          )}
+                        >
                           {attention > 99 ? "99+" : attention}
                         </span>
                       ) : null}
@@ -1126,7 +1228,10 @@ export function PartnersManager({
                         type="button"
                         className={cn(
                           "inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 text-xs font-bold",
-                          attention > 0 && "border-orange-400 bg-white text-orange-950",
+                          attention > 0 &&
+                            (isPrimaryQueue
+                              ? "border-emerald-400 bg-white text-emerald-950"
+                              : "border-orange-400 bg-white text-orange-950"),
                         )}
                         onClick={() => void toggleExpand(p.id)}
                       >
@@ -1222,6 +1327,21 @@ export function PartnersManager({
       />
       {selectedVisibleCount > 0 ? <div aria-hidden className="h-24" /> : null}
       </>
+        );
+        if (!isPrimaryQueue) return list;
+        const pendingCount = rows.reduce((sum, p) => sum + partnerAttention(p), 0);
+        return (
+          <section className="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-3 shadow-sm sm:p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-base font-extrabold text-emerald-950">{t.applicationPanel}</h3>
+              {pendingCount > 0 ? (
+                <span className="rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-extrabold text-white">
+                  {pendingCount > 99 ? "99+" : pendingCount}
+                </span>
+              ) : null}
+            </div>
+            {list}
+          </section>
         );
       })() : null}
       {broadcastTargets ? (
