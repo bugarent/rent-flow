@@ -20,7 +20,7 @@ export type CrossBorderRouteIndex = {
   routesFor(partnerId: string): CrossBorderRouteView[];
 };
 
-const cache = createTtlCache<CrossBorderRouteIndex>(15_000);
+const cache = createTtlCache<CrossBorderRouteIndex>(60_000);
 
 export function clearCrossBorderRouteIndex() {
   cache.clear();

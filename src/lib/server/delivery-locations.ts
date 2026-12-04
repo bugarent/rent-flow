@@ -33,7 +33,11 @@ import { publicListingStatusWhere, publicPartnerWhere } from "@/lib/cars/listing
 
 const DATA_DIR = dataRoot();
 const DATA_FILE = join(DATA_DIR, "delivery-locations.json");
-const searchAirportsCache = createTtlCache<SearchAirportOption[]>(15_000);
+/** Public search places change rarely; 60s cuts Neon wakeups from homepage + /cars fan-out. */
+const searchAirportsCache = createTtlCache<SearchAirportOption[]>(60_000);
+/** Full catalog (active + inactive). Callers that need activeOnly filter in memory. */
+const deliveryLocationsCache = createTtlCache<DeliveryLocationView[]>(60_000);
+let deliveryLocationsInflight: Promise<DeliveryLocationView[]> | null = null;
 
 type StoredDeliveryLocation = DeliveryLocationView & {
   createdAt: string;
@@ -106,12 +110,18 @@ function normalizeStoredRows(parsed: unknown[]): StoredDeliveryLocation[] {
 async function writeFileStore(rows: StoredDeliveryLocation[]) {
   await mkdir(DATA_DIR, { recursive: true });
   await writeFile(DATA_FILE, JSON.stringify(rows, null, 2), "utf8");
-  searchAirportsCache.clear();
+  clearDeliveryLocationsCache();
   revalidatePublishedContent();
 }
 
-export function clearSearchAirportsCache() {
+export function clearDeliveryLocationsCache() {
+  deliveryLocationsCache.clear();
+  deliveryLocationsInflight = null;
   searchAirportsCache.clear();
+}
+
+export function clearSearchAirportsCache() {
+  clearDeliveryLocationsCache();
   revalidatePublicData();
 }
 
@@ -223,19 +233,12 @@ function enrichLocationView(loc: DeliveryLocationView): DeliveryLocationView {
   };
 }
 
-/**
- * Global delivery locations for admin, every partner, and homepage search.
- * Prefers Postgres; falls back to `.data/delivery-locations.json` when DB is offline.
- */
-export async function listDeliveryLocations(opts?: {
-  activeOnly?: boolean;
-}): Promise<DeliveryLocationView[]> {
+async function loadAllDeliveryLocations(): Promise<DeliveryLocationView[]> {
   const { isDbCircuitOpen } = await import("@/lib/prisma");
   if (isDbCircuitOpen()) {
     try {
       const fileRows = await readFileStore();
-      const mapped = fileRows.map(({ createdAt: _c, updatedAt: _u, ...view }) => enrichLocationView(view));
-      return opts?.activeOnly ? mapped.filter((x) => x.isActive) : mapped;
+      return fileRows.map(({ createdAt: _c, updatedAt: _u, ...view }) => enrichLocationView(view));
     } catch {
       return [];
     }
@@ -243,7 +246,6 @@ export async function listDeliveryLocations(opts?: {
 
   try {
     const rows = await prisma.deliveryLocation.findMany({
-      where: opts?.activeOnly ? { isActive: true } : undefined,
       include: {
         airport: { include: { city: { include: { country: true } } } },
       },
@@ -252,8 +254,7 @@ export async function listDeliveryLocations(opts?: {
 
     if (rows.length === 0) {
       const fileRows = await readFileStore();
-      const mapped = fileRows.map(({ createdAt: _c, updatedAt: _u, ...view }) => enrichLocationView(view));
-      return opts?.activeOnly ? mapped.filter((x) => x.isActive) : mapped;
+      return fileRows.map(({ createdAt: _c, updatedAt: _u, ...view }) => enrichLocationView(view));
     }
 
     const fileRows = await readFileStore().catch(() => [] as Awaited<ReturnType<typeof readFileStore>>);
@@ -289,10 +290,8 @@ export async function listDeliveryLocations(opts?: {
       return true;
     });
     const extraViews = extras.map(({ createdAt: _c, updatedAt: _u, ...view }) => enrichLocationView(view));
-    const merged = [...mapped, ...extraViews];
-
     // Read-only hot path — do not rewrite .data on every homepage/search load.
-    return opts?.activeOnly ? merged.filter((x) => x.isActive) : merged;
+    return [...mapped, ...extraViews];
   } catch (error) {
     if (isDbOfflineError(error)) {
       const { markDbCircuitOpen } = await import("@/lib/prisma");
@@ -301,8 +300,38 @@ export async function listDeliveryLocations(opts?: {
       console.warn("[delivery-locations] list DB error, using file store:", error);
     }
     const fileRows = await readFileStore();
-    const mapped = fileRows.map(({ createdAt: _c, updatedAt: _u, ...view }) => enrichLocationView(view));
-    return opts?.activeOnly ? mapped.filter((x) => x.isActive) : mapped;
+    return fileRows.map(({ createdAt: _c, updatedAt: _u, ...view }) => enrichLocationView(view));
+  }
+}
+
+/**
+ * Global delivery locations for admin, every partner, and homepage search.
+ * Prefers Postgres; falls back to `.data/delivery-locations.json` when DB is offline.
+ * Cached 60s and coalesced across concurrent callers (homepage + /cars fan-out).
+ */
+export async function listDeliveryLocations(opts?: {
+  activeOnly?: boolean;
+}): Promise<DeliveryLocationView[]> {
+  const cached = deliveryLocationsCache.get();
+  if (cached) {
+    return opts?.activeOnly ? cached.filter((x) => x.isActive) : cached;
+  }
+  if (!deliveryLocationsInflight) {
+    deliveryLocationsInflight = loadAllDeliveryLocations()
+      .then((rows) => {
+        deliveryLocationsCache.set(rows);
+        return rows;
+      })
+      .finally(() => {
+        deliveryLocationsInflight = null;
+      });
+  }
+  try {
+    const rows = await deliveryLocationsInflight;
+    return opts?.activeOnly ? rows.filter((x) => x.isActive) : rows;
+  } catch {
+    const stale = deliveryLocationsCache.peek() ?? [];
+    return opts?.activeOnly ? stale.filter((x) => x.isActive) : stale;
   }
 }
 

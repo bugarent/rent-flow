@@ -50,7 +50,7 @@ export function AdminBookingsPillTabs({ tabs }: { tabs: AdminPillTab[] }) {
       }
     };
     void load();
-    const timer = window.setInterval(() => void load(), 8000);
+    const timer = window.setInterval(() => void load(), 20_000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);

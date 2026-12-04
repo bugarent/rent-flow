@@ -95,7 +95,8 @@ export function AdminOperationsNav() {
       }
     };
     void load();
-    const timer = window.setInterval(() => void load(), 5000);
+    // 20s is enough for admin badges and avoids waking Neon every few seconds.
+    const timer = window.setInterval(() => void load(), 20_000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);

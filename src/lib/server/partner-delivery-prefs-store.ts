@@ -4,6 +4,7 @@ import "server-only";
 import { mkdir, readFile, readFileForUpdate, withStoreLock, writeFile } from "@/lib/server/durable-fs";
 import { join } from "node:path";
 import { capFreeAfterDays } from "@/lib/delivery/pricing";
+import { createTtlCache } from "@/lib/server/ttl-cache";
 
 const STORE = join(dataRoot(), "partner-delivery-prefs.json");
 
@@ -21,6 +22,8 @@ type StoreFile = Record<string, PartnerDeliveryPref[]>;
 
 /** Last copy read or written by this instance; used only when the saved store cannot be reached. */
 let lastGood: StoreFile | null = null;
+/** Serve the same JsonStore blob for 30s across /cars + cross-border index fan-out. */
+const storeTtl = createTtlCache<StoreFile>(30_000);
 /** A slow database must not stall search pages when a recent copy is already in memory. */
 const FRESH_READ_WAIT_MS = 4000;
 
@@ -34,8 +37,11 @@ function parseStore(raw: string | null): StoreFile | null {
 /**
  * Prices must be the latest saved ones: a stale per-instance copy would show a
  * partner their old prices after saving and charge customers the old fee.
+ * Writes clear the TTL immediately so the next read is fresh.
  */
 async function readStore(): Promise<StoreFile> {
+  const cached = storeTtl.get();
+  if (cached) return cached;
   try {
     const fresh = readFileForUpdate(STORE).then(parseStore);
     const store = lastGood
@@ -46,17 +52,24 @@ async function readStore(): Promise<StoreFile> {
       : await fresh;
     if (store) {
       lastGood = store;
+      storeTtl.set(store);
       return store;
     }
     void fresh.then((late) => {
-      if (late) lastGood = late;
+      if (late) {
+        lastGood = late;
+        storeTtl.set(late);
+      }
     }, () => undefined);
   } catch (error) {
     console.warn("[partner-delivery-prefs] fresh read failed", error);
   }
   if (lastGood) return lastGood;
   try {
-    return parseStore(await readFile(STORE, "utf8")) ?? {};
+    const store = parseStore(await readFile(STORE, "utf8")) ?? {};
+    lastGood = store;
+    storeTtl.set(store);
+    return store;
   } catch {
     return {};
   }
@@ -66,6 +79,7 @@ async function writeStore(data: StoreFile) {
   await mkdir(dataRoot(), { recursive: true });
   await writeFile(STORE, JSON.stringify(data, null, 2), "utf8");
   lastGood = data;
+  storeTtl.set(data);
   const { clearSearchCatalog } = await import("@/lib/server/search-catalog");
   clearSearchCatalog();
 }

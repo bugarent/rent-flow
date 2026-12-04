@@ -3,7 +3,7 @@ import "server-only";
 import type { DeliveryPlace } from "@/lib/delivery/trip-fees";
 import { createTtlCache } from "@/lib/server/ttl-cache";
 
-const cache = createTtlCache<ReadonlyMap<string, DeliveryPlace>>(15_000);
+const cache = createTtlCache<ReadonlyMap<string, DeliveryPlace>>(60_000);
 
 /** Every delivery catalog place (airports and city delivery) by location id, for fee calculation. */
 export async function loadDeliveryPlaces(): Promise<ReadonlyMap<string, DeliveryPlace>> {

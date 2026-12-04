@@ -159,7 +159,7 @@ export function AdminBookingsDashboard({ bookings: initialBookings }: { bookings
     const timer = window.setInterval(() => {
       void loadList();
       void loadAttention();
-    }, 8000);
+    }, 20_000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);

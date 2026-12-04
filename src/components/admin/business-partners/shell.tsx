@@ -74,7 +74,7 @@ export function BusinessPartnersShell() {
       }
     };
     void loadUnread();
-    const timer = window.setInterval(() => void loadUnread(), 8000);
+    const timer = window.setInterval(() => void loadUnread(), 20_000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);

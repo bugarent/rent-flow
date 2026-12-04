@@ -44,8 +44,8 @@ export type SearchCatalog = {
   places: ReadonlyMap<string, DeliveryPlace>;
 };
 
-/** Fresh for 30s; an older copy (up to 5 min) answers instantly while a refresh runs in the background. */
-const FRESH_MS = 30_000;
+/** Fresh for 90s; an older copy (up to 5 min) answers instantly while a refresh runs in the background. */
+const FRESH_MS = 90_000;
 const STALE_MS = 5 * 60_000;
 /** A partial read during a database hiccup is retried quickly and never replaces a good copy. */
 const DEGRADED_FRESH_MS = 5_000;
@@ -85,13 +85,22 @@ export function clearSearchCatalog() {
   state.generation += 1;
   crossBorderReturnCache.clear();
   clearCrossBorderRouteIndex();
+  void import("@/lib/server/delivery-locations")
+    .then((m) => m.clearDeliveryLocationsCache())
+    .catch(() => undefined);
+  void import("@/lib/server/search-place-coverage")
+    .then((m) => m.clearLiveListingCountsCache())
+    .catch(() => undefined);
+  void import("@/lib/server/partner-search-coverage")
+    .then((m) => m.clearApprovedPartnerPlaceGroupsCache())
+    .catch(() => undefined);
 }
 
 const FALLBACK_MS = 30 * 60_000;
 const MAX_READS = 200;
 
 /**
- * Same 30s fresh / 5 min stale-while-refresh cache as the catalog, for other reads the
+ * Same 90s fresh / 5 min stale-while-refresh cache as the catalog, for other reads the
  * search page needs. A thrown error is never cached, and `keep` can refuse an empty
  * result so a database hiccup is not served for minutes.
  */

@@ -27,7 +27,7 @@ type Snapshot = {
   channels: Interval[];
 };
 
-const TTL_MS = 20_000;
+const TTL_MS = 45_000;
 const FLOOR_MS = 24 * 60 * 60 * 1000;
 
 let snapshot: Snapshot | null = null;

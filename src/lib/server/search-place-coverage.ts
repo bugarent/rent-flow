@@ -4,6 +4,10 @@ import { publicListingStatusWhere, publicPartnerWhere } from "@/lib/cars/listing
 import { findSearchPlace, normalizeLocationCode } from "@/lib/catalog/search-places";
 import type { DeliveryLocationView } from "@/lib/delivery/pricing";
 import { prisma } from "@/lib/prisma";
+import { createTtlCache } from "@/lib/server/ttl-cache";
+
+const liveListingCountsCache = createTtlCache<Map<string, number>>(60_000);
+let liveListingCountsInflight: Promise<Map<string, number>> | null = null;
 
 function partnerKey(raw: string | null | undefined) {
   return String(raw || "").trim().replace(/^file-partner-/, "");
@@ -43,7 +47,7 @@ function placeKeyExpander(locations: DeliveryLocationView[]) {
 }
 
 /** Customer-visible listings per partner (database and file listings). */
-async function liveListingCounts(): Promise<Map<string, number>> {
+async function loadLiveListingCounts(): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
   const seen = new Set<string>();
   const add = (partnerId: string) => {
@@ -71,6 +75,32 @@ async function liveListingCounts(): Promise<Map<string, number>> {
     /* ignore */
   }
   return counts;
+}
+
+async function liveListingCounts(): Promise<Map<string, number>> {
+  const hit = liveListingCountsCache.get();
+  if (hit) return hit;
+  if (!liveListingCountsInflight) {
+    liveListingCountsInflight = loadLiveListingCounts()
+      .then((counts) => {
+        liveListingCountsCache.set(counts);
+        return counts;
+      })
+      .finally(() => {
+        liveListingCountsInflight = null;
+      });
+  }
+  try {
+    return await liveListingCountsInflight;
+  } catch {
+    return liveListingCountsCache.peek() ?? new Map();
+  }
+}
+
+/** Drop cached live-car counts after listing publish/hide. */
+export function clearLiveListingCountsCache() {
+  liveListingCountsCache.clear();
+  liveListingCountsInflight = null;
 }
 
 /** Partner ids (without the file-partner prefix) that have at least one public car. */

@@ -11,12 +11,24 @@ import {
 } from "@/lib/server/admin-booking-unread-store";
 import { listAllFileBookings } from "@/lib/server/customer-bookings-store";
 import { isDbOfflineError } from "@/lib/server/db-errors";
+import { createTtlCache } from "@/lib/server/ttl-cache";
 
-async function existingBookingIds(): Promise<Set<string>> {
+/** Avoid re-pruning (and waking Neon) on every 15–20s admin poll. */
+const pruneCache = createTtlCache<{ unreadTotal: number; unreadIds: string[]; partnerCancelledIds: string[] }>(
+  30_000,
+);
+
+/** Only check whether the unread candidates still exist — never scan every booking id. */
+async function existingAmong(candidateIds: string[]): Promise<Set<string>> {
   const ids = new Set<string>();
+  const candidates = [...new Set(candidateIds.map(String).filter(Boolean))];
+  if (!candidates.length) return ids;
   try {
     const { prisma } = await import("@/lib/prisma");
-    const rows = await prisma.booking.findMany({ select: { id: true } });
+    const rows = await prisma.booking.findMany({
+      where: { id: { in: candidates } },
+      select: { id: true },
+    });
     for (const row of rows) ids.add(row.id);
   } catch (error) {
     if (!isDbOfflineError(error)) {
@@ -24,7 +36,10 @@ async function existingBookingIds(): Promise<Set<string>> {
     }
   }
   try {
-    for (const b of await listAllFileBookings()) ids.add(b.id);
+    const wanted = new Set(candidates);
+    for (const b of await listAllFileBookings()) {
+      if (wanted.has(b.id)) ids.add(b.id);
+    }
   } catch {
     /* ignore */
   }
@@ -38,21 +53,33 @@ export async function GET() {
   }
 
   try {
-    const existing = await existingBookingIds();
-    const unreadTotal = await pruneBookingUnread(existing);
+    const cached = pruneCache.get();
+    if (cached) {
+      return NextResponse.json(cached, { headers: { "Cache-Control": "no-store" } });
+    }
+
     const [unreadIds, partnerCancelledIds] = await Promise.all([
       listUnreadBookingIds(),
       listPartnerCancelledUnreadIds(),
     ]);
-    return NextResponse.json(
-      { unreadTotal, unreadIds, partnerCancelledIds },
-      { headers: { "Cache-Control": "no-store" } },
-    );
+    const existing = await existingAmong([...unreadIds, ...partnerCancelledIds]);
+    const unreadTotal = await pruneBookingUnread(existing);
+    const [freshUnread, freshCancelled] = await Promise.all([
+      listUnreadBookingIds(),
+      listPartnerCancelledUnreadIds(),
+    ]);
+    const payload = {
+      unreadTotal,
+      unreadIds: freshUnread,
+      partnerCancelledIds: freshCancelled,
+    };
+    pruneCache.set(payload);
+    return NextResponse.json(payload, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.warn("[admin/bookings/unread] GET", error);
     const unreadTotal = await getBookingUnreadTotal();
     return NextResponse.json(
-      { unreadTotal, unreadIds: [] },
+      { unreadTotal, unreadIds: [] as string[], partnerCancelledIds: [] as string[] },
       { headers: { "Cache-Control": "no-store" } },
     );
   }
@@ -79,6 +106,7 @@ export async function POST(req: Request) {
       await markBookingRead(String(body.markRead));
     }
 
+    pruneCache.clear();
     const unreadTotal = await getBookingUnreadTotal();
     return NextResponse.json(
       { ok: true, unreadTotal },

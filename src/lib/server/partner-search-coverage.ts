@@ -22,6 +22,10 @@ import {
   readAdminDisabledPlaces,
 } from "@/lib/server/delivery-admin-disabled-store";
 import { writeCompanySettingsFile, readCompanySettingsFile } from "@/lib/server/partner-company-settings-store";
+import { createTtlCache } from "@/lib/server/ttl-cache";
+
+const approvedPlaceGroupsCache = createTtlCache<PartnerPlaceGroup[]>(60_000);
+let approvedPlaceGroupsInflight: Promise<PartnerPlaceGroup[]> | null = null;
 
 /** Keep only catalog airports and city places that belong to the chosen countries. */
 export function normalizeRequestedLocationCodes(countryIso2s: string[], rawCodes: string[]): string[] {
@@ -215,7 +219,27 @@ function listedPartnerPlaceGroups(): Promise<PartnerPlaceGroup[]> {
 
 /** Places of partners an administrator approved (live profile snapshot while remoderation is pending). */
 export function approvedPartnerPlaceGroups(): Promise<PartnerPlaceGroup[]> {
-  return partnerPlaceGroups(["APPROVED", "PENDING_REMODERATION"], new Set(["APPROVED"]));
+  const hit = approvedPlaceGroupsCache.get();
+  if (hit) return Promise.resolve(hit);
+  if (!approvedPlaceGroupsInflight) {
+    approvedPlaceGroupsInflight = partnerPlaceGroups(
+      ["APPROVED", "PENDING_REMODERATION"],
+      new Set(["APPROVED"]),
+    )
+      .then((groups) => {
+        approvedPlaceGroupsCache.set(groups);
+        return groups;
+      })
+      .finally(() => {
+        approvedPlaceGroupsInflight = null;
+      });
+  }
+  return approvedPlaceGroupsInflight.catch(() => approvedPlaceGroupsCache.peek() ?? []);
+}
+
+export function clearApprovedPartnerPlaceGroupsCache() {
+  approvedPlaceGroupsCache.clear();
+  approvedPlaceGroupsInflight = null;
 }
 
 async function partnerPlaceGroups(
