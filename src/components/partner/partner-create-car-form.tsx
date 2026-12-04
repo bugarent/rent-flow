@@ -828,6 +828,8 @@ export function PartnerCreateCarForm({
             const cabinetPrefs = cabinetRowsToPrefs(car.cabinetExtras);
             const listing = selectionsForCar(extras, cabinetPrefs, carId, {
               whenUntrusted: "mandatory",
+              // Show partner Off (e.g. TPL) as გამორთული instead of forcing ჩართული.
+              includeOff: true,
             });
             setExtrasCatalog(listing.catalog);
             setExtrasReady(true);
@@ -2243,8 +2245,8 @@ export function PartnerCreateCarForm({
                   if (service.isActive === false) return false;
                   if (partnerStatusLocked(service)) return true;
                   const row = extraSelections.find((s) => s.extraServiceId === service.id);
-                  // Cabinet or per-listing Off: keep in state for save stamps, hide in the UI.
-                  if (row && !row.forbidden && !row.enabled) return false;
+                  // Partner listing form hides Off; admin remodeation keeps it visible as გამორთული.
+                  if (!isAdminReview && row && !row.forbidden && !row.enabled) return false;
                   return true;
                 })
                 .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));

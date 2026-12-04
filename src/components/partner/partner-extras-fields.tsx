@@ -279,6 +279,11 @@ export function extrasVisibleOnCarForm(
     carId?: string | null;
     /** Empty cabinet that did load: mandatory services only, not the whole catalog. */
     whenUntrusted?: "all" | "mandatory";
+    /**
+     * Admin remodeation: keep cabinet Off rows visible so the review UI can show
+     * გამორთული instead of forcing ჩართული / hiding the service.
+     */
+    includeOff?: boolean;
   },
 ): ExtraServicePricing[] {
   const prefs = indexExtraPrefs(opts.prefs);
@@ -296,6 +301,18 @@ export function extrasVisibleOnCarForm(
       return true;
     }
     if (pref) {
+      if (
+        opts.includeOff &&
+        pref.added !== false &&
+        partnerExtraPrefAppliesToCar(
+          { carIds: pref.carIds, enabled: pref.enabled, forbidden: pref.forbidden },
+          opts.carId,
+        ) &&
+        !pref.forbidden &&
+        pref.enabled === false
+      ) {
+        return true;
+      }
       return partnerExtraOfferedOnListing(
         {
           added: pref.added,
@@ -319,12 +336,13 @@ export function selectionsForCar(
   catalog: ExtraServicePricing[],
   prefItems: CarFormExtraPref[],
   carId: string,
-  opts?: { whenUntrusted?: "all" | "mandatory" },
+  opts?: { whenUntrusted?: "all" | "mandatory"; includeOff?: boolean },
 ): { catalog: ExtraServicePricing[]; selections: PartnerExtraSelection[] } {
   const visible = extrasVisibleOnCarForm(catalog, {
     prefs: prefItems,
     carId,
     whenUntrusted: opts?.whenUntrusted,
+    includeOff: opts?.includeOff,
   });
   const prefs = indexExtraPrefs(prefItems);
   const selections = selectionsFromCabinet(visible, prefItems).map((row) => {
