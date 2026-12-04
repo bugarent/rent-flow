@@ -26,16 +26,19 @@ const REORDER_COPY = {
     hint: "Drag a photo (or hold it on a phone) or use the arrows to change the order. The first photo is the cover.",
     left: "Move left",
     right: "Move right",
+    cover: "Cover",
   },
   ka: {
     hint: "რიგის შესაცვლელად გადაათრიეთ ფოტო (ტელეფონზე ცოტა ხანს დააჭირეთ) ან გამოიყენეთ ისრები. პირველი ფოტო მთავარია.",
     left: "მარცხნივ გადატანა",
     right: "მარჯვნივ გადატანა",
+    cover: "მთავარი",
   },
   ru: {
     hint: "Перетащите фото (на телефоне удерживайте) или используйте стрелки, чтобы изменить порядок. Первое фото — обложка.",
     left: "Сдвинуть влево",
     right: "Сдвинуть вправо",
+    cover: "Обложка",
   },
 } as const;
 
@@ -271,6 +274,11 @@ export function PartnerCarPhotoGallery({
                         setLightboxIndex(index);
                       }}
                     />
+                    {index === 0 ? (
+                      <span className="absolute start-1.5 top-1.5 rounded bg-sky-600/95 px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white shadow">
+                        {copy.cover}
+                      </span>
+                    ) : null}
                     <button
                       type="button"
                       disabled={uploading}
@@ -278,10 +286,10 @@ export function PartnerCarPhotoGallery({
                         e.stopPropagation();
                         openPicker(index);
                       }}
-                      className="absolute end-1.5 top-1.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/70 disabled:opacity-60"
+                      className="absolute end-1.5 top-1.5 inline-flex h-10 w-10 items-center justify-center rounded-full bg-black/55 text-white hover:bg-black/70 disabled:opacity-60 sm:h-8 sm:w-8"
                       title={labels.upload}
                     >
-                      <Upload className="h-3.5 w-3.5" />
+                      <Upload className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                     </button>
                   </>
                 ) : (
@@ -299,16 +307,16 @@ export function PartnerCarPhotoGallery({
                 )}
               </div>
 
-              <div className="flex shrink-0 items-center justify-between gap-1 border-t border-slate-100 bg-white px-1 py-1">
+              <div className="flex shrink-0 items-center justify-between gap-1 border-t border-slate-100 bg-white px-1 py-1.5 sm:py-1">
                 <button
                   type="button"
                   disabled={!filled || uploading || index === 0}
                   onClick={() => commitSlots(moveSlot(photosRef.current, index, index - 1))}
                   aria-label={copy.left}
                   title={copy.left}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 enabled:hover:bg-slate-100 disabled:opacity-25"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-md text-slate-600 enabled:hover:bg-slate-100 disabled:opacity-25 sm:h-8 sm:w-8"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-5 w-5 sm:h-4 sm:w-4" />
                 </button>
                 <button
                   type="button"
@@ -318,9 +326,9 @@ export function PartnerCarPhotoGallery({
                     next.splice(index, 1);
                     commitSlots(next);
                   }}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-bold text-red-700 enabled:hover:bg-red-50 disabled:opacity-30"
+                  className="inline-flex min-h-10 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-bold text-red-700 enabled:hover:bg-red-50 disabled:opacity-30 sm:min-h-0 sm:px-2 sm:py-0.5 sm:text-[10px]"
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Trash2 className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
                   {labels.remove}
                 </button>
                 <button
@@ -329,9 +337,9 @@ export function PartnerCarPhotoGallery({
                   onClick={() => commitSlots(moveSlot(photosRef.current, index, index + 1))}
                   aria-label={copy.right}
                   title={copy.right}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-slate-600 enabled:hover:bg-slate-100 disabled:opacity-25"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-md text-slate-600 enabled:hover:bg-slate-100 disabled:opacity-25 sm:h-8 sm:w-8"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight className="h-5 w-5 sm:h-4 sm:w-4" />
                 </button>
               </div>
 

@@ -260,7 +260,7 @@ export function ModerationHub({
   } as const;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
+    <div className="mx-auto max-w-6xl overflow-x-clip px-3 py-6 sm:px-4 sm:py-10">
       <h1 className="mb-2 text-3xl font-extrabold text-[#0b1f4b]">{labels.title}</h1>
       <p className="mb-5 text-sm text-slate-600">{labels.body}</p>
 

@@ -1834,14 +1834,14 @@ export function PartnerCreateCarForm({
         }}
       >
         {isAdminReview && adminReview ? (
-          <div className="flex flex-wrap items-center gap-2 border-b border-black/10 px-3 py-2 sm:px-5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-black/10 px-3 py-2 sm:px-5">
             <Link
               href={adminReview.backHref}
-              className="rounded bg-white/50 px-2 py-0.5 text-xs font-bold"
+              className="inline-flex min-h-10 shrink-0 items-center rounded-md bg-white/70 px-3 py-2 text-xs font-bold sm:min-h-0 sm:px-2 sm:py-0.5"
             >
               {adminReview.backLabel}
             </Link>
-            <p className="text-sm font-extrabold">
+            <p className="min-w-0 flex-1 break-words text-sm font-extrabold">
               {uiText(locale, "Listing moderation", "განცხადების მოდერაცია", "Модерация объявления")}
             </p>
             {isNewListing ? (
@@ -1909,7 +1909,7 @@ export function PartnerCreateCarForm({
       <div
         className={cn(
           "relative z-10 mx-auto w-full flex-1 px-2 py-2 sm:px-3",
-          isAdminReview ? "pb-44" : "pb-28",
+          isAdminReview ? "pb-[min(22rem,48dvh)] sm:pb-44" : "pb-28",
           CONTENT_MAX,
         )}
       >
@@ -2941,12 +2941,12 @@ export function PartnerCreateCarForm({
             </div>
           ) : null}
           {isAdminReview && adminReview ? (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <textarea
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
                 rows={2}
-                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 sm:text-sm"
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-3 text-base text-slate-900 sm:py-2 sm:text-sm"
                 placeholder={uiText(
                   locale,
                   "Comment for partner (required when rejecting)…",
@@ -2954,31 +2954,34 @@ export function PartnerCreateCarForm({
                   "Комментарий для партнёра (обязателен при отклонении)…",
                 )}
               />
-              <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+              {/* Mobile: Approve alone on first row; Reject/Back separated to avoid mis-taps. */}
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 <button
                   type="button"
                   disabled={adminBusy || loading}
                   onClick={() => void runAdminAction("APPROVED")}
-                  className="inline-flex min-h-11 items-center justify-center rounded-md bg-green-600 px-3 py-1.5 text-xs font-extrabold text-white disabled:opacity-60 sm:px-4"
+                  className="inline-flex min-h-12 w-full items-center justify-center rounded-md bg-green-600 px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60 sm:min-h-11 sm:w-auto sm:py-1.5 sm:text-xs sm:px-4"
                 >
                   {loading
                     ? uiText(locale, "Saving…", "ინახება…", "Сохранение…")
                     : uiText(locale, "Approve", "თანხმობა", "Одобрить")}
                 </button>
-                <button
-                  type="button"
-                  disabled={adminBusy || loading}
-                  onClick={() => setRejectModalOpen(true)}
-                  className="inline-flex min-h-10 items-center justify-center rounded-md bg-amber-500 px-3 py-1.5 text-xs font-extrabold text-white disabled:opacity-60 sm:px-4"
-                >
-                  {uiText(locale, "Reject", "უარყოფა", "Отклонить")}
-                </button>
-                <Link
-                  href={adminReview.backHref}
-                  className="inline-flex min-h-10 items-center justify-center min-w-0 break-words rounded-md border border-slate-300 bg-white px-3 py-1.5 text-center text-xs font-bold text-slate-700 sm:px-4"
-                >
-                  {adminReview.backLabel}
-                </Link>
+                <div className="grid grid-cols-2 gap-2 sm:contents">
+                  <button
+                    type="button"
+                    disabled={adminBusy || loading}
+                    onClick={() => setRejectModalOpen(true)}
+                    className="inline-flex min-h-11 items-center justify-center rounded-md bg-amber-500 px-3 py-2.5 text-sm font-extrabold text-white disabled:opacity-60 sm:min-h-10 sm:px-4 sm:py-1.5 sm:text-xs"
+                  >
+                    {uiText(locale, "Reject", "უარყოფა", "Отклонить")}
+                  </button>
+                  <Link
+                    href={adminReview.backHref}
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center break-words rounded-md border border-slate-300 bg-white px-3 py-2.5 text-center text-sm font-bold text-slate-700 sm:min-h-10 sm:px-4 sm:py-1.5 sm:text-xs"
+                  >
+                    {adminReview.backLabel}
+                  </Link>
+                </div>
               </div>
             </div>
           ) : (
@@ -3038,35 +3041,37 @@ export function PartnerCreateCarForm({
 
       {isAdminReview && rejectModalOpen ? (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4 pointer-events-auto"
+          className="pointer-events-auto fixed inset-0 z-[60] flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4"
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl">
-            <h2 className="text-lg font-extrabold text-[#0b1f4b]">
-              {uiText(locale, "Rejection reason", "უარყოფის მიზეზი", "Причина отклонения")}
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              {uiText(
-                locale,
-                "Explain why the update was denied. The partner will see this message.",
-                "მიუთითეთ, რის გამო არ მოხდა განახლება. შეტყობინება გაეგზავნება პარტნიორს.",
-                "Укажите, почему обновление отклонено. Партнёр увидит это сообщение.",
-              )}
-            </p>
-            <textarea
-              value={adminNote}
-              onChange={(e) => setAdminNote(e.target.value)}
-              rows={4}
-              className="mt-3 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-              autoFocus
-            />
-            <div className="mt-4 flex flex-wrap gap-2">
+          <div className="flex w-full max-h-[90dvh] flex-col rounded-t-2xl border border-slate-200 bg-white shadow-xl pb-[max(1rem,env(safe-area-inset-bottom))] sm:max-w-md sm:rounded-xl sm:pb-5">
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-5 sm:px-5">
+              <h2 className="text-lg font-extrabold text-[#0b1f4b]">
+                {uiText(locale, "Rejection reason", "უარყოფის მიზეზი", "Причина отклонения")}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                {uiText(
+                  locale,
+                  "Explain why the update was denied. The partner will see this message.",
+                  "მიუთითეთ, რის გამო არ მოხდა განახლება. შეტყობინება გაეგზავნება პარტნიორს.",
+                  "Укажите, почему обновление отклонено. Партнёр увидит это сообщение.",
+                )}
+              </p>
+              <textarea
+                value={adminNote}
+                onChange={(e) => setAdminNote(e.target.value)}
+                rows={4}
+                className="mt-3 w-full rounded-md border border-slate-300 px-3 py-3 text-base sm:py-2 sm:text-sm"
+                autoFocus
+              />
+            </div>
+            <div className="flex flex-col gap-2 border-t border-slate-100 px-4 pt-3 sm:flex-row sm:flex-wrap sm:px-5">
               <button
                 type="button"
                 disabled={adminBusy || !adminNote.trim()}
                 onClick={() => void runAdminAction("REJECTED")}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-extrabold text-white disabled:opacity-60"
+                className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-red-600 px-4 py-3 text-sm font-extrabold text-white disabled:opacity-60 sm:min-h-11 sm:w-auto sm:py-2"
               >
                 {uiText(locale, "Send & reject", "გაგზავნა და უარყოფა", "Отправить и отклонить")}
               </button>
@@ -3074,7 +3079,7 @@ export function PartnerCreateCarForm({
                 type="button"
                 disabled={adminBusy}
                 onClick={() => setRejectModalOpen(false)}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 sm:w-auto"
               >
                 {common.cancel}
               </button>

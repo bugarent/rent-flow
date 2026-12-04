@@ -23,12 +23,12 @@ export function ModerationListingCard({
 }) {
   const L = useBpLabels();
   return (
-    <article className="flex flex-col gap-3 rounded-xl border-2 border-amber-400 bg-amber-50/80 p-3 shadow-sm sm:flex-row sm:items-center">
-      <div className="h-16 w-24 shrink-0 overflow-hidden rounded-md bg-white ring-1 ring-red-200">
+    <article className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-xl border-2 border-amber-400 bg-amber-50/80 p-3 shadow-sm sm:flex-row sm:items-start sm:p-4">
+      <div className="mx-auto h-28 w-full max-w-[11rem] shrink-0 overflow-hidden rounded-md bg-white ring-1 ring-red-200 sm:mx-0 sm:h-16 sm:w-24 sm:max-w-none">
         {car.photos[0]?.url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={displayImageUrl(car.photos[0].url, 128)}
+            src={displayImageUrl(car.photos[0].url, 320)}
             alt=""
             className="h-full w-full object-cover"
             loading="lazy"
@@ -51,10 +51,10 @@ export function ModerationListingCard({
             </span>
           ) : null}
         </div>
-        <p className="truncate text-base font-extrabold text-[#0b1f4b]">
+        <p className="break-words text-base font-extrabold text-[#0b1f4b]">
           {car.make} {car.model}
         </p>
-        <p className="truncate text-sm font-semibold text-slate-700">
+        <p className="break-words text-sm font-semibold text-slate-700">
           {car.year} · {car.country} · {car.bodyType || "—"}
           {car.registrationNumber ? ` · ${car.registrationNumber}` : ""}
         </p>
@@ -67,7 +67,7 @@ export function ModerationListingCard({
             {car.partnerId ? (
               <Link
                 href={`${ADMIN_BASE}/moderation/partners/${encodeURIComponent(car.partnerId)}?returnTab=listings`}
-                className="mt-1.5 inline-flex min-h-10 max-w-full items-center break-all rounded-lg bg-[#0b1f4b] px-3 py-2 text-left text-xs font-bold text-white hover:bg-[#16336e]"
+                className="mt-1.5 inline-flex min-h-11 max-w-full items-center break-all rounded-lg bg-[#0b1f4b] px-3 py-2.5 text-left text-xs font-bold text-white hover:bg-[#16336e] sm:min-h-10"
                 aria-label={`${openPersonalInfoLabel}: ${car.partnerEmail || car.partnerName || openUserLabel}`}
               >
                 {car.partnerEmail || openUserLabel}
@@ -76,7 +76,7 @@ export function ModerationListingCard({
           </>
         ) : null}
       </div>
-      <div className="relative z-10 shrink-0 sm:ms-auto">
+      <div className="relative z-10 w-full min-w-0 shrink-0 border-t border-amber-200/80 pt-3 sm:ms-auto sm:w-auto sm:max-w-[16rem] sm:border-0 sm:pt-0">
         <ListingModerationActions carId={car.id} onDone={onDone} />
       </div>
     </article>
