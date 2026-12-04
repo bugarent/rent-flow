@@ -197,6 +197,16 @@ export async function applyPartnerExtraOfferModes(
   if (!id || !extras.length) return extras;
 
   try {
+    // Heal On + empty/partial carIds once per deploy (does not block when already done).
+    const { runOnceOnExtrasSelectAllBackfill } = await import(
+      "@/lib/server/ensure-on-extras-car-ids"
+    );
+    await runOnceOnExtrasSelectAllBackfill();
+  } catch {
+    /* non-blocking */
+  }
+
+  try {
     const { readPartnerExtraPrefs, partnerExtraPrefAppliesToCar } = await import(
       "@/lib/server/partner-extras-prefs-store"
     );

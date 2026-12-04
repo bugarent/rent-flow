@@ -296,7 +296,11 @@ export function PartnerEquipmentServicePanel({
                         : "",
                   adminMinDaily: item.service.minPriceEur,
                   adminMaxDaily: dailyMax,
-                  carIds: Array.isArray(item.carIds) ? item.carIds.map(String) : allIds,
+                  // On + empty/missing → every car checked (matches API backfill).
+                  carIds:
+                    Array.isArray(item.carIds) && item.carIds.length
+                      ? item.carIds.map(String)
+                      : allIds,
                 };
               },
             ),

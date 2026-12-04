@@ -97,9 +97,20 @@ export async function GET() {
     ]);
     const catalog = withTplPartnerChoice(catalogRaw, canToggleTpl);
     const cars = fleet.cars;
+    const allCarIds = cars.map((c) => c.id);
+    // Heal On + empty/missing carIds so already-published listings show every car checked.
+    const { ensurePartnerOnExtrasSelectAll } = await import(
+      "@/lib/server/ensure-on-extras-car-ids"
+    );
+    const healedPrefs = await ensurePartnerOnExtrasSelectAll({
+      partnerId,
+      allCarIds,
+      userId: session.user.id,
+      email: session.user.email,
+    });
     const catalogById = new Map(catalog.map((service) => [service.id, service]));
-    // Clamp in memory for the response only — never write prefs on GET (was slowing every open).
-    const prefs = prefsRaw.map((pref) => {
+    // Clamp in memory for the response only — price clamps stay GET-only.
+    const prefs = healedPrefs.map((pref) => {
       const service = catalogById.get(pref.extraServiceId);
       if (!service) return pref;
       if (isPeriodForcedFreeExtra(service) && !pref.forbidden) {
@@ -119,7 +130,9 @@ export async function GET() {
       return { ...pref, maxPeriodEur, minPeriodEur, priceEur };
     });
     const prefById = new Map(prefs.map((p) => [p.extraServiceId, p]));
-    const allCarIds = cars.map((c) => c.id);
+    const { partnerExtraIsOn, resolveOnExtraCarIds } = await import(
+      "@/lib/extras/partner-extra-pref"
+    );
 
     const items = catalog
       .filter((service) => {
@@ -137,7 +150,13 @@ export async function GET() {
         fleet.usedOnCar(service),
       );
       const max = service.maxPriceEur;
-      const carIds = Array.isArray(pref?.carIds) ? pref.carIds.map(String) : allCarIds;
+      // On → every car checked; omitted/empty heal to the full fleet.
+      const carIds =
+        mandatory || partnerExtraIsOn(pref)
+          ? resolveOnExtraCarIds(pref, allCarIds)
+          : Array.isArray(pref?.carIds)
+            ? pref.carIds.map(String)
+            : allCarIds;
       return {
         service,
         added,
@@ -147,7 +166,7 @@ export async function GET() {
         maxPriceEur: max,
         minPeriodEur: mandatoryFree || forbidden ? null : pref?.minPeriodEur ?? null,
         maxPeriodEur: mandatoryFree || forbidden ? null : pref?.maxPeriodEur ?? null,
-        carIds: mandatory ? allCarIds : carIds,
+        carIds,
       };
     });
 
@@ -191,14 +210,15 @@ export async function PUT(req: Request) {
       const forbidden = locked ? false : Boolean(row?.forbidden);
       const cleanedIds = cleanCarIds(row?.carIds, allowedCarIds);
       const allIds = [...allowedCarIds];
-      // undefined = legacy "all cars"; [] = explicitly none for "on";
-      // off/forbid with [] must still hit every listing (otherwise cars stay "enabled").
+      const enabled = locked ? true : forbidden ? true : Boolean(row?.enabled);
+      // On with omitted/empty carIds → every car. Partner excludes cars via a non-empty subset.
+      // Off/forbid with [] must still hit every listing (otherwise cars stay "enabled").
       const carIds = fleetWideChoice
         ? undefined
         : mandatory
         ? allIds
         : cleanedIds !== undefined
-          ? cleanedIds.length === 0 && (forbidden || !Boolean(row?.enabled))
+          ? cleanedIds.length === 0
             ? allIds
             : cleanedIds
           : allIds;
@@ -224,7 +244,7 @@ export async function PUT(req: Request) {
           : undefined;
       next.push({
         extraServiceId: id,
-        enabled: locked ? true : forbidden ? true : Boolean(row?.enabled),
+        enabled,
         forbidden,
         ...(added !== undefined ? { added } : {}),
         priceEur:

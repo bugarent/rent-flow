@@ -71,6 +71,14 @@ export async function POST(req: Request) {
     const prefs = await readPartnerExtraPrefs(partnerId);
     const without = prefs.filter((p) => p.extraServiceId !== row.id);
     const forbidden = body.mode === "forbidden";
+    const { listPartnerCarsForExtras } = await import("@/lib/server/partner-extras-fleet");
+    const fleet = await listPartnerCarsForExtras(session, partnerId);
+    const allCarIds = fleet.cars.map((car) => car.id);
+    const requestedCarIds = Array.isArray(body.carIds)
+      ? body.carIds.map(String).filter(Boolean)
+      : [];
+    // New custom extra On/Forbidden → every car checked unless the partner sent a subset.
+    const carIds = requestedCarIds.length ? requestedCarIds : allCarIds;
     without.push({
       extraServiceId: row.id,
       enabled: true,
@@ -79,7 +87,7 @@ export async function POST(req: Request) {
       priceEur: forbidden ? 0 : row.defaultPriceEur,
       minPeriodEur: forbidden ? null : optionalPeriodMoney(body.minPeriodEur),
       maxPeriodEur: forbidden ? null : optionalPeriodMoney(body.maxPeriodEur),
-      ...(Array.isArray(body.carIds) ? { carIds: body.carIds.map(String).filter(Boolean) } : {}),
+      carIds,
     });
     const savedPrefs = await writePartnerExtraPrefs(partnerId, without);
     after(async () => {
@@ -88,9 +96,7 @@ export async function POST(req: Request) {
     });
 
     try {
-      const { listPartnerCarsForExtras } = await import("@/lib/server/partner-extras-fleet");
       const { syncListingExtraPrices } = await import("@/lib/server/sync-listing-extra-prices");
-      const fleet = await listPartnerCarsForExtras(session, partnerId);
       const pref = savedPrefs.find((p) => p.extraServiceId === row.id);
       if (pref && fleet.cars.length) {
         await syncListingExtraPrices({
@@ -120,7 +126,7 @@ export async function POST(req: Request) {
       {
         service: partnerCustomToPricing(row),
         mode: body.mode,
-        carIds: body.carIds || [],
+        carIds,
       },
       { status: 201 },
     );
