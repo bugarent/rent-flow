@@ -1,7 +1,37 @@
 import { findSearchPlace, normalizeLocationCode } from "@/lib/catalog/search-places";
 
-/** Pickup place code → other-country place codes a partner has switched on as well. */
+/** Pickup place code → other-country place codes from explicit priced routes. */
 export type CrossBorderReturnMap = Record<string, string[]>;
+
+/** Pickup → dropoff → cheapest partner route price (EUR). */
+export type CrossBorderReturnFeeMap = Record<string, Record<string, number>>;
+
+export type CrossBorderReturnsData = {
+  returns: CrossBorderReturnMap;
+  fees: CrossBorderReturnFeeMap;
+};
+
+export function emptyCrossBorderReturnsData(): CrossBorderReturnsData {
+  return { returns: {}, fees: {} };
+}
+
+/** Accepts the new `{ returns, fees }` payload or the legacy code-only map. */
+export function parseCrossBorderReturnsData(raw: unknown): CrossBorderReturnsData {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return emptyCrossBorderReturnsData();
+  const obj = raw as Record<string, unknown>;
+  if (obj.returns && typeof obj.returns === "object" && !Array.isArray(obj.returns)) {
+    const fees =
+      obj.fees && typeof obj.fees === "object" && !Array.isArray(obj.fees)
+        ? (obj.fees as CrossBorderReturnFeeMap)
+        : {};
+    return { returns: obj.returns as CrossBorderReturnMap, fees };
+  }
+  const values = Object.values(obj);
+  if (!values.length || values.every((value) => Array.isArray(value))) {
+    return { returns: obj as CrossBorderReturnMap, fees: {} };
+  }
+  return emptyCrossBorderReturnsData();
+}
 
 export type CrossBorderPlace = {
   id: string;

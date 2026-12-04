@@ -208,7 +208,7 @@ export default async function CarsPage({
     keep: nonEmpty,
   }).catch(() => null);
   const searchOptionsPromise = getSearchDeliveryAirports().catch(() => []);
-  const crossBorderReturnsPromise = getCrossBorderReturnPlaces().catch(() => ({}));
+  const crossBorderReturnsPromise = getCrossBorderReturnPlaces().catch(() => ({ returns: {}, fees: {} }));
   const discountCountry = pickupCode ? locationCountryIso2(pickupCode) : countryIso2;
   const siteDiscountPromise = cachedSearchRead(`site-discount:${discountCountry || "default"}`, () =>
     loadSiteDiscountPercent(discountCountry),

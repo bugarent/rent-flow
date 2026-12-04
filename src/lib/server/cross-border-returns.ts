@@ -1,17 +1,22 @@
 import "server-only";
 
+import {
+  emptyCrossBorderReturnsData,
+  type CrossBorderReturnsData,
+} from "@/lib/catalog/cross-border-returns";
 import { loadCrossBorderRouteIndex } from "@/lib/server/cross-border-route-index";
 
 /**
- * Return places outside the pickup country: pairs the partner saved on the
- * Delivery page after switching on border crossing, while they have a live car.
+ * Return places outside the pickup country: only pairs the partner saved under
+ * “return shows only other-country places”, with border-crossing switched on
+ * and a live car on the platform.
  */
-export async function getCrossBorderReturnPlaces() {
+export async function getCrossBorderReturnPlaces(): Promise<CrossBorderReturnsData> {
   try {
     const index = await loadCrossBorderRouteIndex();
-    return index.returnMap;
+    return { returns: index.returnMap, fees: index.feeMap };
   } catch (error) {
     console.warn("[cross-border-returns] unavailable", error);
-    return {};
+    return emptyCrossBorderReturnsData();
   }
 }
