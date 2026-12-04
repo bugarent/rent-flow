@@ -412,12 +412,14 @@ export function PartnerEquipmentServicePanel({
       setError(t.boundsError);
       return;
     }
+    const allCarIds = cars.map((car) => car.id);
     const patch: Partial<RowState> = {
       mode,
       priceEur: mode === "forbidden" ? "0" : row.priceEur,
       ...(mode === "forbidden" ? { minPeriodEur: "", maxPeriodEur: "" } : {}),
-      // Empty carIds + off/forbid used to apply to nobody, so listings stayed enabled.
-      carIds: row.carIds.length === 0 ? cars.map((car) => car.id) : row.carIds,
+      // On → every car ad starts checked; partner may uncheck afterward.
+      // Off/Forbidden with [] used to hit nobody — fill the fleet so listings update.
+      carIds: mode === "on" || row.carIds.length === 0 ? allCarIds : row.carIds,
     };
     const next = rowsRef.current.map((item) =>
       item.service.id === row.service.id ? { ...item, ...patch } : item,
@@ -432,7 +434,8 @@ export function PartnerEquipmentServicePanel({
       ? {
           added: true,
           mode: "on",
-          carIds: row.carIds.length ? row.carIds : cars.map((car) => car.id),
+          // Same as clicking On: start with every car selected.
+          carIds: cars.map((car) => car.id),
         }
       : { added: false, mode: "off" };
     const next = rowsRef.current.map((item) =>
@@ -868,6 +871,9 @@ export function PartnerEquipmentServicePanel({
                             onClick={() => {
                               if (creating) {
                                 setDraftMode(mode);
+                                if (mode === "on") {
+                                  setDraftCarIds(cars.map((c) => c.id));
+                                }
                                 if (mode === "forbidden") {
                                   setDraftPrice("0");
                                   setDraftMin("");
