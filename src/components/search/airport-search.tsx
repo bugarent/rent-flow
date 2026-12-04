@@ -45,7 +45,10 @@ import {
   isPickupSlotAllowed,
   suggestPickupSelection,
 } from "@/lib/bookings/lead-time";
-import { returnPlacesForPickup, type CrossBorderReturnMap } from "@/lib/catalog/cross-border-returns";
+import {
+  returnPlacesForPickup,
+  type CrossBorderReturnsData,
+} from "@/lib/catalog/cross-border-returns";
 import {
   SearchDateRangePicker,
   formatRangeDay,
@@ -369,6 +372,8 @@ export type LocationChoice = {
   /** Lower ranks list first within their group (popular airports); unranked sort by label. */
   rank?: number;
   carCount?: number;
+  /** Cheapest explicit cross-border return fee for this place (EUR), when known. */
+  crossBorderFeeEur?: number;
 };
 
 function isCityChoice(option: LocationChoice) {
@@ -733,14 +738,16 @@ export function AirportSearch({
   /** Homepage popular airports order — these list first in the selected country. */
   popularIatas?: string[];
   /**
-   * Other-country places a partner switched on together with this pickup.
-   * Shown only in the return list.
+   * Other-country places from partners with border-crossing ON and an explicit
+   * priced return route. Shown only in the return list.
    */
-  crossBorderReturns?: CrossBorderReturnMap;
+  crossBorderReturns?: CrossBorderReturnsData | Record<string, string[]>;
 }) {
   const router = useRouter();
   const options = useSearchOptions(serverOptions);
-  const returnsMap = useCrossBorderReturns(crossBorderReturns);
+  const crossBorder = useCrossBorderReturns(crossBorderReturns);
+  const returnsMap = crossBorder.returns;
+  const returnFees = crossBorder.fees;
   const popularKey = popularIatas.map((code) => code.trim().toUpperCase()).join(",");
   const popularRank = useMemo(() => {
     const map = new Map<string, number>();
@@ -749,7 +756,7 @@ export function AirportSearch({
     });
     return map;
   }, [popularKey]);
-  const { dictionary, locale } = usePreferences();
+  const { dictionary, locale, formatPrice } = usePreferences();
   const countries = useMemo(() => countriesFromOptions(options, locale), [options, locale]);
   const locked = countries.length <= 1;
   // Empty until the visitor picks a country or a place; a single-country site needs no choice.
@@ -894,14 +901,29 @@ export function AirportSearch({
   }, [locations, locale, popularRank]);
   const crossBorderChoices = useMemo<LocationChoice[]>(() => {
     if (!crossBorderCodes.size) return [];
+    const pickupKey = String(pickup || "").trim().toUpperCase();
+    const feesForPickup = pickupKey ? returnFees[pickupKey] || {} : {};
+    const feeFor = (code: string) => {
+      const key = code.trim().toUpperCase();
+      const fee = feesForPickup[key];
+      return typeof fee === "number" && Number.isFinite(fee) ? Math.max(0, fee) : undefined;
+    };
+    const withFeeLabel = (base: string, fee?: number) => {
+      if (fee == null) return base;
+      if (fee <= 0) {
+        return locale === "ka" ? `${base} · უფასო დაბრუნება` : locale === "ru" ? `${base} · бесплатный возврат` : `${base} · free return`;
+      }
+      return `${base} · ${formatPrice(fee)}`;
+    };
     const have = new Set(locationChoices.map((choice) => choice.value.toUpperCase()));
     const byCode = new Map<string, LocationChoice>();
     for (const o of options) {
       const code = o.iata.toUpperCase();
       if (!crossBorderCodes.has(code) || have.has(code) || byCode.has(code)) continue;
+      const fee = feeFor(code);
       byCode.set(code, {
         value: o.iata,
-        label: placeLabel(locale, o.label),
+        label: withFeeLabel(placeLabel(locale, o.label), fee),
         kind:
           o.kind === "city" || isCityLocationCode(o.iata)
             ? "city"
@@ -911,6 +933,7 @@ export function AirportSearch({
         countryIso2: o.countryIso2,
         country: regionName(locale, o.countryIso2, o.country || worldCountryName(o.countryIso2)),
         carCount: o.carCount,
+        crossBorderFeeEur: fee,
       });
     }
     // Routes may target a return-only place not in the bookable pickup list.
@@ -918,12 +941,14 @@ export function AirportSearch({
       if (have.has(code) || byCode.has(code)) continue;
       const place = findSearchPlace(code);
       if (!place) continue;
+      const fee = feeFor(place.code);
       byCode.set(place.code.toUpperCase(), {
         value: place.code,
-        label: placeLabel(locale, place.label),
+        label: withFeeLabel(placeLabel(locale, place.label), fee),
         kind: place.kind === "city" ? "city" : "airport",
         countryIso2: place.countryIso2,
         country: regionName(locale, place.countryIso2, worldCountryName(place.countryIso2)),
+        crossBorderFeeEur: fee,
       });
     }
     return [...byCode.values()].sort((a, b) => {
@@ -942,7 +967,7 @@ export function AirportSearch({
         },
       );
     });
-  }, [options, locationChoices, crossBorderCodes, locale]);
+  }, [options, locationChoices, crossBorderCodes, locale, pickup, returnFees, formatPrice]);
   const dropoffChoices = useMemo<LocationChoice[]>(
     () => [
       { value: SAME_AS_PICKUP, label: dictionary.home.sameAsPickup, kind: "special" },

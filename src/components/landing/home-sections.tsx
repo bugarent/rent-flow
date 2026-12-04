@@ -83,7 +83,7 @@ export async function HomeHeroSection() {
     savedOrStatic(cachedHomepageAirports, staticHomepageAirports, DATA_WAIT_MS),
     readOr(cachedCountryCovers, BUILT_IN_COUNTRY_COVERS, DATA_WAIT_MS),
     // Prefer a real map even if slow; the hero also refreshes this on the client.
-    softTimeout(getCrossBorderReturnPlaces(), {}, Math.max(HERO_PLACES_WAIT_MS, 2500)),
+    softTimeout(getCrossBorderReturnPlaces(), { returns: {}, fees: {} }, Math.max(HERO_PLACES_WAIT_MS, 2500)),
   ]);
   // A map cached before a built-in cover was added would hide that country's photo.
   const countryCovers = { ...BUILT_IN_COUNTRY_COVERS, ...cachedCovers };

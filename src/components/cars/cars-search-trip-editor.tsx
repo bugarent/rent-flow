@@ -11,7 +11,7 @@ import {
   type SearchAirportOption,
 } from "@/components/search/airport-search";
 import { findSearchPlace, isCityLocationCode } from "@/lib/catalog/search-places";
-import { returnPlacesForPickup, type CrossBorderReturnMap } from "@/lib/catalog/cross-border-returns";
+import { returnPlacesForPickup, type CrossBorderReturnsData } from "@/lib/catalog/cross-border-returns";
 import { placeLabel, regionName } from "@/lib/i18n/place-label";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 import { useCrossBorderReturns } from "@/components/search/use-cross-border-returns";
@@ -164,12 +164,12 @@ export function CarsSearchTripEditor({
   dropoffAddress?: string;
   category?: string;
   filtersSlot?: ReactNode;
-  /** Other-country return places switched on by a partner who also serves the pickup. */
-  crossBorderReturns?: CrossBorderReturnMap;
+  /** Other-country return places from explicit priced border-crossing routes. */
+  crossBorderReturns?: CrossBorderReturnsData | Record<string, string[]>;
 }) {
   const router = useRouter();
   const { dictionary, locale } = usePreferences();
-  const returnsMap = useCrossBorderReturns(crossBorderReturns);
+  const returnsMap = useCrossBorderReturns(crossBorderReturns).returns;
   const [minPickupDate, setMinPickupDate] = useState("");
   const [calendarField, setCalendarField] = useState<DateRangeField | null>(null);
   const start = splitDateTime(initialStart);

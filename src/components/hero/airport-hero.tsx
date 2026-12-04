@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AirportSearch, type SearchAirportOption } from "@/components/search/airport-search";
-import type { CrossBorderReturnMap } from "@/lib/catalog/cross-border-returns";
+import type { CrossBorderReturnsData } from "@/lib/catalog/cross-border-returns";
 import { HeroCountryHeadline } from "@/components/hero/hero-country-headline";
 import type { CustomBookingChannelsConfig } from "@/lib/catalog/custom-booking-channels";
 import { HOME_RESET_EVENT } from "@/lib/catalog/home-country-store";
@@ -22,7 +22,7 @@ export function AirportHero({
   customBookingChannels?: CustomBookingChannelsConfig;
   popularIatas?: string[];
   countryCovers?: CountryCoverMap;
-  crossBorderReturns?: CrossBorderReturnMap;
+  crossBorderReturns?: CrossBorderReturnsData | Record<string, string[]>;
 }) {
   const [formKey, setFormKey] = useState(0);
   useEffect(() => {

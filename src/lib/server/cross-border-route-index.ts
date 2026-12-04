@@ -13,6 +13,8 @@ import { createTtlCache } from "@/lib/server/ttl-cache";
 export type CrossBorderRouteIndex = {
   byPartner: Map<string, CrossBorderRouteView[]>;
   returnMap: ReturnType<typeof returnMapFromRoutes>;
+  /** Pickup → dropoff → cheapest explicit route price across partners (EUR). */
+  feeMap: Record<string, Record<string, number>>;
   fee(partnerId: string, pickup: string, dropoff: string): number | null;
   allows(partnerId: string, pickup: string, dropoff: string): boolean;
   /** Bare partner ids that priced this pickup → return pair. */
@@ -95,20 +97,17 @@ function viewFromPair(
   };
 }
 
+/**
+ * Only routes the partner saved under “return shows only other-country places”.
+ * Toggle ON alone is not enough — each pickup→return pair needs an explicit price.
+ */
 function viewsFor(
   routes: CrossBorderRoute[],
   places: Map<string, DeliveryLocationView>,
   on: Set<string>,
-  prefs: Array<{ deliveryLocationId: string; enabled: boolean; priceEur?: number }>,
 ): CrossBorderRouteView[] {
   const out: CrossBorderRouteView[] = [];
   const seen = new Set<string>();
-  const prefPrice = new Map<string, number>();
-  for (const pref of prefs) {
-    if (pref.enabled === false) continue;
-    const id = String(pref.deliveryLocationId || "").trim();
-    if (id) prefPrice.set(id, Math.max(0, Number(pref.priceEur) || 0));
-  }
 
   for (const route of routes) {
     if (!on.has(route.pickupLocationId) || !on.has(route.returnLocationId)) continue;
@@ -123,40 +122,26 @@ function viewsFor(
     out.push(view);
   }
 
-  // Border-crossing ON + places ON in 2+ countries: every other-country ON place
-  // is a return from this pickup. Explicit routes above keep their own prices;
-  // otherwise the return place's delivery/leave fee is used.
-  const enabledPlaces: DeliveryLocationView[] = [];
-  const placeSeen = new Set<string>();
-  for (const id of on) {
-    const loc = places.get(id);
-    if (!loc) continue;
-    const code = publicCode(loc);
-    if (!code || placeSeen.has(code)) continue;
-    placeSeen.add(code);
-    enabledPlaces.push(loc);
-  }
-  const countries = new Set(
-    enabledPlaces.map((loc) => (loc.countryIso2 || "").toUpperCase()).filter(Boolean),
-  );
-  if (countries.size >= 2) {
-    for (const pickup of enabledPlaces) {
-      for (const dropoff of enabledPlaces) {
-        const price =
-          prefPrice.get(dropoff.id) ??
-          prefPrice.get(norm(dropoff.iata)) ??
-          0;
-        const view = viewFromPair(pickup, dropoff, price);
-        if (!view) continue;
-        const key = `${view.pickup}>${view.dropoff}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push(view);
+  return out;
+}
+
+function feeMapFromPartners(byPartner: Map<string, CrossBorderRouteView[]>) {
+  const fees: Record<string, Record<string, number>> = {};
+  for (const [id, routes] of byPartner) {
+    if (id.startsWith("file-partner-")) continue;
+    for (const route of routes) {
+      const target = norm(route.dropoff || route.returnCodes[0]);
+      if (!target) continue;
+      for (const from of route.pickupCodes) {
+        const key = norm(from);
+        if (!key || key === target) continue;
+        const bucket = (fees[key] ??= {});
+        const price = Math.max(0, Number(route.priceEur) || 0);
+        if (bucket[target] == null || price < bucket[target]) bucket[target] = price;
       }
     }
   }
-
-  return out;
+  return fees;
 }
 
 function buildIndex(
@@ -166,6 +151,7 @@ function buildIndex(
     .filter(([id]) => !id.startsWith("file-partner-"))
     .map(([, routes]) => ({ routes }));
   const returnMap = returnMapFromRoutes(partners);
+  const feeMap = feeMapFromPartners(byPartner);
   const routesFor = (partnerId: string) => {
     const bare = bareId(partnerId);
     return byPartner.get(bare) || byPartner.get(partnerId) || byPartner.get(`file-partner-${bare}`) || [];
@@ -173,6 +159,7 @@ function buildIndex(
   return {
     byPartner,
     returnMap,
+    feeMap,
     routesFor,
     fee(partnerId, pickup, dropoff) {
       return crossBorderRouteFee(routesFor(partnerId), pickup, dropoff);
@@ -240,7 +227,7 @@ export async function loadCrossBorderRouteIndex(): Promise<CrossBorderRouteIndex
         prefsByPartner.get(bare) ||
         prefsByPartner.get(`file-partner-${bare}`) ||
         [];
-      const views = viewsFor(routes, places, enabledIds(prefs), prefs);
+      const views = viewsFor(routes, places, enabledIds(prefs));
       if (!views.length) continue;
       byPartner.set(bare, views);
       byPartner.set(`file-partner-${bare}`, views);

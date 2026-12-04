@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CarsSearchTripEditor } from "@/components/cars/cars-search-trip-editor";
-import type { CrossBorderReturnMap } from "@/lib/catalog/cross-border-returns";
+import type { CrossBorderReturnsData } from "@/lib/catalog/cross-border-returns";
 import {
   SEARCH_RESULTS_PAGE_SIZE,
   SearchResultsPagination,
@@ -913,7 +913,7 @@ export function CarsSearchResults({
   extrasCatalog?: SearchFilterExtra[];
   crossBorderFilter?: { id: string; name: string } | null;
   searchOptions?: SearchAirportOption[];
-  crossBorderReturns?: CrossBorderReturnMap;
+  crossBorderReturns?: CrossBorderReturnsData | Record<string, string[]>;
   startDate: string;
   endDate: string;
   pickup: string;
