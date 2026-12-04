@@ -16,6 +16,7 @@ import { cabinetExtrasForCar } from "@/lib/server/cabinet-extras-for-car";
 import { readCarInsuranceDoc, readCarInsuranceUrl } from "@/lib/server/car-insurance-store";
 import { ensureExtrasExistInDb, extrasRowsForCarFk, listExtraServices } from "@/lib/server/extras-store";
 import { isDbOfflineError } from "@/lib/server/db-errors";
+import { sessionOwnsPartnerId } from "@/lib/server/active-partner";
 import {
   deleteFileCar,
   fileCarToApiShape,
@@ -187,7 +188,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return NextResponse.json(await withPublishedSnapshotForAdmin(payload));
   }
 
-  const isOwner = Boolean(partnerSession?.user && car.partner?.userId === partnerSession.user.id);
+  const isOwner = Boolean(
+    partnerSession?.user &&
+      (car.partner?.userId === partnerSession.user.id ||
+        (car.partnerId &&
+          (await sessionOwnsPartnerId(
+            car.partnerId,
+            partnerSession.user.id,
+            partnerSession.user.email,
+          )))),
+  );
   const publicOk = isPubliclyVisibleListing(car);
   if (!publicOk && !isAdmin && !isOwner) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -504,7 +514,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     });
   }
 
-  const isOwner = Boolean(partnerSession && car.partner?.userId === partnerSession.user.id);
+  const isOwner = Boolean(
+    partnerSession &&
+      (car.partner?.userId === partnerSession.user.id ||
+        (car.partnerId &&
+          (await sessionOwnsPartnerId(
+            car.partnerId,
+            partnerSession.user.id,
+            partnerSession.user.email,
+          )))),
+  );
   const isAdmin = adminSession?.user.role === "ADMIN";
   if (!isOwner && !isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
@@ -884,7 +903,16 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   }
 
   if (car) {
-    const isOwner = Boolean(partnerSession && car.partner?.userId === partnerSession.user.id);
+    const isOwner = Boolean(
+      partnerSession &&
+        (car.partner?.userId === partnerSession.user.id ||
+          (car.partnerId &&
+            (await sessionOwnsPartnerId(
+              car.partnerId,
+              partnerSession.user.id,
+              partnerSession.user.email,
+            )))),
+    );
     if (!isOwner && !isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     try {
       await prisma.car.delete({ where: { id } });

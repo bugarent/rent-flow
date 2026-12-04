@@ -121,7 +121,8 @@ export function PersonalInfoCountryNav({
         body: JSON.stringify({ partnerId }),
       });
       if (!res.ok) return;
-      window.location.href = PARTNER_BASE;
+      // Land on personal-info: clone keeps personal fields; fleet/pricing filled per country.
+      window.location.href = `${PARTNER_BASE}/personal-info`;
     } finally {
       setBusyId(null);
       setMenuOpen(false);
@@ -139,14 +140,23 @@ export function PersonalInfoCountryNav({
           onClick={() => setFormOpen(true)}
           className={cn(
             tabClass,
-            "bg-[#28a745] font-extrabold text-white shadow-sm hover:bg-[#23923d]",
+            "font-extrabold shadow-sm",
+            pending.length
+              ? "bg-[#eab308] text-[#713f12] hover:bg-[#ca8a04]"
+              : "bg-[#28a745] text-white hover:bg-[#23923d]",
           )}
           title={t.clone}
+          aria-busy={pending.length > 0}
         >
           <span className="hidden sm:inline">{t.clone}</span>
           <span className="sm:hidden">{t.cloneShort}</span>
           {pending.length ? (
-            <span className="rounded-full bg-white/25 px-1.5 text-[10px] font-extrabold">
+            <span
+              className={cn(
+                "rounded-full px-1.5 text-[10px] font-extrabold",
+                "bg-[#713f12]/15 text-[#713f12]",
+              )}
+            >
               {pending.length}
             </span>
           ) : null}

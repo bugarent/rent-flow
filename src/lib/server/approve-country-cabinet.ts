@@ -2,8 +2,11 @@ import "server-only";
 
 import type { Messenger } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { defaultCompanySettings, parseCompanySettings } from "@/lib/partners/company-settings";
-import { nextPartnerSequentialNumber } from "@/lib/sequential-ids";
+import {
+  defaultCompanySettings,
+  parseCompanySettings,
+} from "@/lib/partners/company-settings";
+import { emptySeasonalPricing } from "@/lib/partners/seasonal-pricing";
 import {
   getCountryCabinetById,
   updateCountryCabinetApplication,
@@ -16,13 +19,82 @@ function asMessenger(value: string | undefined): Messenger {
   return "WHATSAPP";
 }
 
-function brandName(firstName: string, lastName: string, parentCompany: string, iso2: string) {
-  const person = `${firstName} ${lastName}`.trim();
-  const base = parentCompany.trim() || person || "Partner";
-  return `${base} (${iso2})`.slice(0, 120);
+/**
+ * Fresh country cabinet: keep personal-info fields from the clone application,
+ * leave fleet / delivery / extras / seasonal empty for the partner to fill.
+ * Shares the parent PRT sequential number.
+ */
+function cleanCabinetSettings(input: {
+  companyName: string;
+  email: string;
+  snap: {
+    firstName: string;
+    lastName: string;
+    officeCountry: string;
+    address: string;
+    clientLanguages: string[];
+    phone: string;
+    secondaryPhone: string;
+    messengers: string[];
+    secondaryMessengers: string[];
+    website: string;
+    noWebsite: boolean;
+  };
+  iso2: string;
+}) {
+  const { companyName, email, snap, iso2 } = input;
+  const messengers = snap.messengers.length ? snap.messengers : ["WHATSAPP"];
+  const contactName = `${snap.firstName} ${snap.lastName}`.trim() || companyName;
+  const base = defaultCompanySettings({
+    companyName,
+    email,
+    phone: snap.phone,
+    secondaryPhone: snap.secondaryPhone || null,
+    deliveryCountryIso2s: [iso2],
+    primaryMessengers: messengers,
+    secondaryMessengers: snap.secondaryMessengers || [],
+  });
+  return parseCompanySettings(
+    {
+      ...base,
+      title: companyName,
+      firstName: snap.firstName,
+      lastName: snap.lastName,
+      legalName: contactName,
+      country: snap.officeCountry || iso2,
+      centralOffice: "",
+      address: snap.address,
+      clientLanguages: snap.clientLanguages.length ? snap.clientLanguages : ["en"],
+      logoUrl: "",
+      deliveryCountryIso2s: [iso2],
+      deliveryLocationIds: [],
+      primaryPhone: snap.phone,
+      secondaryPhone: snap.secondaryPhone || "",
+      primaryMessengers: messengers,
+      secondaryMessengers: snap.secondaryMessengers || [],
+      website: snap.noWebsite ? "" : snap.website,
+      seasonalPricing: emptySeasonalPricing(),
+      yearFullySeasonal: true,
+      contractUrl: "",
+      partnerContractActive: false,
+      useSiteContract: true,
+      // Fresh partner defaults for pricing sections — filled per country later.
+      tariffs: base.tariffs,
+      prepMinutes: 90,
+      publicHolidays: [],
+      offHoursService: false,
+      offHoursPrice: "15",
+      rentPaymentMethods: ["Cash"],
+      requireCreditCard: false,
+      depositMethods: ["Cash"],
+      cashDepositRefundDays: 0,
+      minRentalDays: 1,
+    },
+    { companyName, email, phone: snap.phone },
+  );
 }
 
-/** Admin approve: create a child Partner fleet for one country and link the application. */
+/** Admin approve: create a clean child Partner fleet for one country (same PRT as parent). */
 export async function approveCountryCabinetApplication(applicationId: string) {
   const app = await getCountryCabinetById(applicationId);
   if (!app) throw new Error("not_found");
@@ -32,43 +104,29 @@ export async function approveCountryCabinetApplication(applicationId: string) {
   const snap = app.snapshot;
   const iso2 = app.countryIso2;
   const contactName = `${snap.firstName} ${snap.lastName}`.trim() || app.parentCompanyName;
-  const companyName = brandName(snap.firstName, snap.lastName, app.parentCompanyName, iso2);
+  const companyName = (app.parentCompanyName.trim() || contactName || "Partner").slice(0, 120);
   const messengers = snap.messengers.length ? snap.messengers : ["WHATSAPP"];
   const idSeed = `${snap.firstName}${snap.lastName}`.replace(/\s+/g, "");
   const personalId = (idSeed.length >= 5 ? idSeed : `${idSeed}00000`).slice(0, 40);
 
-  const baseSettings = defaultCompanySettings({
+  const settings = cleanCabinetSettings({
     companyName,
     email: app.parentEmail,
-    phone: snap.phone,
-    deliveryCountryIso2s: [iso2],
-    primaryMessengers: messengers,
-    secondaryMessengers: snap.secondaryMessengers || [],
+    snap,
+    iso2,
   });
-  const settings = parseCompanySettings(
-    {
-      ...baseSettings,
-      title: companyName,
-      firstName: snap.firstName,
-      lastName: snap.lastName,
-      legalName: contactName,
-      country: snap.officeCountry || iso2,
-      address: snap.address,
-      clientLanguages: snap.clientLanguages,
-      deliveryCountryIso2s: [iso2],
-      deliveryLocationIds: [],
-      primaryPhone: snap.phone,
-      secondaryPhone: snap.secondaryPhone || "",
-      primaryMessengers: messengers,
-      secondaryMessengers: snap.secondaryMessengers || [],
-      website: snap.noWebsite ? "" : snap.website,
-    },
-    { companyName, email: app.parentEmail, phone: snap.phone },
-  );
 
   let childId = app.childPartnerId;
 
   try {
+    const parent = await prisma.partner.findUnique({
+      where: { id: app.parentPartnerId },
+      select: { companyName: true, kind: true },
+    });
+    if (!parent) throw new Error("parent_missing");
+
+    const brand = (parent.companyName || companyName).slice(0, 120);
+
     if (childId) {
       await prisma.partner.update({
         where: { id: childId },
@@ -78,20 +136,21 @@ export async function approveCountryCabinetApplication(applicationId: string) {
           operationCountryIso2: iso2,
           operatingCountryIso2s: [iso2],
           companySettings: settings,
-          companyName,
+          companyName: brand,
           contactName,
+          // PRT stays on the parent row (unique); UI always shows the parent code.
+          sequentialNumber: null,
           approvedAt: new Date(),
         },
       });
     } else {
-      const sequentialNumber = await nextPartnerSequentialNumber();
       const created = await prisma.partner.create({
         data: {
           userId: null,
           parentPartnerId: app.parentPartnerId,
           operationCountryIso2: iso2,
-          kind: "COMPANY",
-          companyName,
+          kind: parent.kind === "PRIVATE" ? "PRIVATE" : "COMPANY",
+          companyName: brand,
           contactName,
           personalId,
           representativeFirstName: snap.firstName,
@@ -103,18 +162,19 @@ export async function approveCountryCabinetApplication(applicationId: string) {
           secondaryPhoneCountryIso2: snap.secondaryPhoneCountryIso2 || null,
           messenger: asMessenger(messengers[0]),
           messengers,
-          fleetSize: 1,
+          fleetSize: 0,
           fleetAgeRange: "AGE_0_5",
           status: "APPROVED",
           operatingCountryIso2s: [iso2],
           companySettings: settings,
-          sequentialNumber,
+          sequentialNumber: null,
           approvedAt: new Date(),
         },
       });
       childId = created.id;
     }
   } catch (error) {
+    if (error instanceof Error && error.message === "parent_missing") throw error;
     if (isDbOfflineError(error)) throw new Error("db_offline");
     throw error;
   }

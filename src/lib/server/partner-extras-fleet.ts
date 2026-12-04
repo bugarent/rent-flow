@@ -37,10 +37,17 @@ export async function listPartnerCarsForExtras(
   };
 
   try {
-    const partner = await prisma.partner.findUnique({ where: { userId: session.user.id } });
-    if (partner?.id) {
+    const fleetPartnerId =
+      partnerId ||
+      (
+        await (async () => {
+          const { resolveActivePartner } = await import("@/lib/server/active-partner");
+          return resolveActivePartner(session.user.id, session.user.email);
+        })()
+      )?.id;
+    if (fleetPartnerId) {
       const dbCars = await prisma.car.findMany({
-        where: { partnerId: partner.id },
+        where: { partnerId: fleetPartnerId },
         select: {
           id: true,
           title: true,

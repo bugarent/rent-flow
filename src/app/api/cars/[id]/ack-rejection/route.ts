@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getPartnerSession } from "@/lib/auth/sessions";
 import { prisma } from "@/lib/prisma";
 import { isDbOfflineError } from "@/lib/server/db-errors";
+import { sessionOwnsPartnerId } from "@/lib/server/active-partner";
 import { getFileCar, isFileCarOwner } from "@/lib/server/partner-cars-store";
 import { acknowledgeCarRejectionNotice } from "@/lib/server/car-rejection-store";
 
@@ -18,7 +19,11 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       where: { id },
       include: { partner: { select: { userId: true } } },
     });
-    if (!car || car.partner.userId !== session.user.id) {
+    const owns =
+      car &&
+      (car.partner.userId === session.user.id ||
+        (await sessionOwnsPartnerId(car.partnerId, session.user.id, session.user.email)));
+    if (!owns) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
   } catch (error) {

@@ -120,3 +120,29 @@ export async function resolveActivePartner(
 
   return root;
 }
+
+/**
+ * True when the session may manage this partner row: the login partner itself,
+ * or a country-cabinet child of that login.
+ */
+export async function sessionOwnsPartnerId(
+  partnerId: string,
+  userId: string,
+  email?: string | null,
+): Promise<boolean> {
+  const id = String(partnerId || "").trim();
+  if (!id) return false;
+  const root = await resolveRootPartner(userId, email);
+  if (!root) return false;
+  if (root.id === id) return true;
+  try {
+    const child = await prisma.partner.findUnique({
+      where: { id },
+      select: { parentPartnerId: true },
+    });
+    return Boolean(child && child.parentPartnerId === root.id);
+  } catch (error) {
+    if (!isDbOfflineError(error)) throw error;
+  }
+  return false;
+}

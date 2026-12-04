@@ -14,6 +14,7 @@ import { getFxRates, defaultFxRates } from "@/lib/server/preferences";
 import { formatPartnerCode } from "@/lib/ids";
 import { ensurePartnerSequentialNumber } from "@/lib/sequential-ids";
 import { LOCAL_PARTNER_ID, loadLocalPartner } from "@/lib/auth/local-partner-store";
+import { resolveActivePartner, resolveRootPartner } from "@/lib/server/active-partner";
 
 export default async function PartnerPersonalInfoPage() {
   const session = await requirePartner();
@@ -31,27 +32,44 @@ export default async function PartnerPersonalInfoPage() {
   let catalogCountries: Array<{ iso2: string; name: string; hoverRegion: "Europe" | "Asia" }> = [];
   let fxRates = defaultFxRates();
 
-  const [fxResult, countriesResult, partner] = await Promise.all([
+  const [fxResult, countriesResult, rootRef, activeRef] = await Promise.all([
     getFxRates().catch(() => defaultFxRates()),
     listPartnerOperatingCountries().catch(
       () => [] as Array<{ iso2: string; name: string; hoverRegion: "Europe" | "Asia" }>,
     ),
-    prisma.partner.findUnique({ where: { userId: session.user.id } }).catch(() => null),
+    resolveRootPartner(session.user.id, session.user.email).catch(() => null),
+    resolveActivePartner(session.user.id, session.user.email).catch(() => null),
   ]);
   fxRates = fxResult;
   catalogCountries = countriesResult;
+
+  const rootId = rootRef?.id || null;
+  const activeId = activeRef?.id || rootId;
+  const partner =
+    activeId
+      ? await prisma.partner.findUnique({ where: { id: activeId } }).catch(() => null)
+      : null;
+  const rootPartner =
+    rootId && rootId !== activeId
+      ? await prisma.partner.findUnique({ where: { id: rootId } }).catch(() => null)
+      : partner && !partner.parentPartnerId
+        ? partner
+        : rootId
+          ? await prisma.partner.findUnique({ where: { id: rootId } }).catch(() => null)
+          : null;
 
   let loaded = false;
   try {
     if (partner) {
       loaded = true;
       partnerStatus = partner.status;
-      // Prefer existing code — do not block page open on sequential-id write.
-      partnerCode = formatPartnerCode(partner.sequentialNumber);
-      if (!partnerCode) {
+      // One PRT for all country cabinets — always the parent login’s code.
+      const codeSource = rootPartner || partner;
+      partnerCode = formatPartnerCode(codeSource.sequentialNumber);
+      if (!partnerCode && codeSource.id) {
         try {
-          const seq = await ensurePartnerSequentialNumber(partner.id);
-          partnerCode = formatPartnerCode(seq ?? partner.sequentialNumber);
+          const seq = await ensurePartnerSequentialNumber(codeSource.id);
+          partnerCode = formatPartnerCode(seq ?? codeSource.sequentialNumber);
         } catch {
           partnerCode = null;
         }

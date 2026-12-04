@@ -28,6 +28,7 @@ import {
 } from "@/lib/server/partner-profile-moderation-store";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 import { LOCAL_PARTNER_ID, loadLocalPartner } from "@/lib/auth/local-partner-store";
+import { resolveActivePartner } from "@/lib/server/active-partner";
 
 type PartnerLite = {
   id: string;
@@ -64,6 +65,17 @@ function countriesLockMeta(partner: { status: string; approvedAt?: Date | null }
 }
 
 async function resolvePartnerForSession(userId: string, email?: string | null): Promise<PartnerLite | null> {
+  // Active country cabinet (cookie) when set — otherwise the login (root) partner.
+  try {
+    const active = await resolveActivePartner(userId, email);
+    if (active) {
+      const partner = await prisma.partner.findUnique({ where: { id: active.id } });
+      if (partner) return partner as PartnerLite;
+    }
+  } catch (error) {
+    if (!isDbOfflineError(error)) throw error;
+  }
+
   try {
     const partner = await prisma.partner.findUnique({ where: { userId } });
     if (partner) return partner as PartnerLite;
