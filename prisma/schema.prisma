@@ -220,6 +220,12 @@ model Partner {
   companySettings           Json?
   /// Profile remodeation + timed unlock for delivery countries (JSON).
   profileModeration         Json           @default("{}")
+  /// Parent cabinet when this row is a country clone (separate fleet under the same login).
+  parentPartnerId           String?
+  parentPartner             Partner?       @relation("CountryCabinets", fields: [parentPartnerId], references: [id], onDelete: Cascade)
+  countryCabinets           Partner[]      @relation("CountryCabinets")
+  /// Primary ISO2 for a cloned country cabinet.
+  operationCountryIso2      String?
   approvedAt                DateTime?
   invitedAt                 DateTime?
   registrationSubmittedAt   DateTime?
@@ -234,6 +240,7 @@ model Partner {
   @@index([status, kind])
   @@index([email])
   @@index([telegramChatId])
+  @@index([parentPartnerId, status])
 }
 
 /// Independent counters for partner codes (PRT-1000+), customer IDs (1000+), and bookings (RE-10000+).

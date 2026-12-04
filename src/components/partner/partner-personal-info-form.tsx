@@ -39,6 +39,7 @@ import { publishPartnerChromeSettings } from "@/components/partner/partner-chrom
 import { PartnerMessengerLinks, PartnerPhoneChat } from "@/components/admin/partner-phone-chat";
 import { PhoneMessengerIcons } from "@/components/partner/phone-messenger-icons";
 import { PartnerOperatingCountriesField } from "@/components/partner/partner-operating-countries-field";
+import { PersonalInfoCountryNav } from "@/components/partner/personal-info-country-nav";
 import { requestableCountryOptions } from "@/components/partner/personal-info-locations";
 import type { PartnerSocialPlatform } from "@/lib/partner";
 
@@ -1041,6 +1042,23 @@ export function PartnerPersonalInfoForm({
               {sectionNavLabel(s.id)}
             </button>
           ))}
+          {!isAdminReview ? (
+            <PersonalInfoCountryNav
+              className="ms-1 border-s border-black/10 ps-1"
+              prefill={{
+                firstName: settings.firstName,
+                lastName: settings.lastName,
+                officeCountry: settings.country,
+                address: settings.address,
+                languages: settings.clientLanguages,
+                primaryPhone: settings.primaryPhone,
+                primaryMessengers: settings.primaryMessengers,
+                managerPhone: settings.secondaryPhone,
+                managerMessengers: settings.secondaryMessengers,
+                website: settings.website,
+              }}
+            />
+          ) : null}
         </nav>
       </header>
 

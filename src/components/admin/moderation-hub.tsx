@@ -7,6 +7,7 @@ import { uiText } from "@/lib/i18n/ui-text";
 import { ModerationListingCard } from "@/components/admin/moderation-listing-card";
 import { ModerationProfilesPanel } from "@/components/admin/moderation-profiles-panel";
 import { PartnersManager } from "@/components/admin/partners-manager";
+import { CountryCabinetsModeration } from "@/components/admin/country-cabinets-moderation";
 import { cn } from "@/lib/utils";
 import {
   ResponsiveDataList,
@@ -334,6 +335,7 @@ export function ModerationHub({
             </div>
           )}
           <PartnersManager initialPartners={partners} mode="primary" />
+          <CountryCabinetsModeration className="mt-4" />
           <ModerationProfilesPanel
             embedded
             profiles={profiles}

@@ -1,0 +1,122 @@
+import "server-only";
+
+import { cookies } from "next/headers";
+import { prisma } from "@/lib/prisma";
+import { ACTIVE_CABINET_COOKIE } from "@/lib/partners/active-cabinet-cookie";
+import { LOCAL_PARTNER_ID, loadLocalPartner } from "@/lib/auth/local-partner-store";
+import { isDbOfflineError } from "@/lib/server/db-errors";
+import { partnerCanAccessPortal } from "@/lib/auth/partner-access";
+
+export type SessionPartnerRef = {
+  id: string;
+  email: string;
+  companyName: string;
+  status: string;
+  parentPartnerId: string | null;
+  operationCountryIso2: string | null;
+  isCountryCabinet: boolean;
+  rootPartnerId: string;
+};
+
+async function loadRootPartner(userId: string, email?: string | null) {
+  try {
+    const partner = await prisma.partner.findUnique({
+      where: { userId },
+      select: {
+        id: true,
+        email: true,
+        companyName: true,
+        status: true,
+        parentPartnerId: true,
+        operationCountryIso2: true,
+      },
+    });
+    if (partner) return partner;
+  } catch (error) {
+    if (!isDbOfflineError(error)) throw error;
+  }
+
+  const local = loadLocalPartner();
+  if (userId === LOCAL_PARTNER_ID || local?.id === userId || (email && local?.email === email)) {
+    return {
+      id: LOCAL_PARTNER_ID,
+      email: email || local?.email || "",
+      companyName: local?.companyName || "Partner",
+      status: "APPROVED",
+      parentPartnerId: null as string | null,
+      operationCountryIso2: null as string | null,
+    };
+  }
+  return null;
+}
+
+/** Root (login) partner for the session — never a country clone. */
+export async function resolveRootPartner(
+  userId: string,
+  email?: string | null,
+): Promise<SessionPartnerRef | null> {
+  const root = await loadRootPartner(userId, email);
+  if (!root) return null;
+  return {
+    id: root.id,
+    email: root.email,
+    companyName: root.companyName,
+    status: root.status,
+    parentPartnerId: null,
+    operationCountryIso2: null,
+    isCountryCabinet: false,
+    rootPartnerId: root.id,
+  };
+}
+
+/**
+ * Partner id used for cars / delivery / extras: cookie cabinet when it belongs to this login,
+ * otherwise the root partner.
+ */
+export async function resolveActivePartner(
+  userId: string,
+  email?: string | null,
+): Promise<SessionPartnerRef | null> {
+  const root = await resolveRootPartner(userId, email);
+  if (!root) return null;
+
+  let activeId = "";
+  try {
+    const jar = await cookies();
+    activeId = (jar.get(ACTIVE_CABINET_COOKIE)?.value || "").trim();
+  } catch {
+    activeId = "";
+  }
+
+  if (!activeId || activeId === root.id) return root;
+
+  try {
+    const child = await prisma.partner.findUnique({
+      where: { id: activeId },
+      select: {
+        id: true,
+        email: true,
+        companyName: true,
+        status: true,
+        parentPartnerId: true,
+        operationCountryIso2: true,
+      },
+    });
+    if (child && child.parentPartnerId === root.id && partnerCanAccessPortal(child.status)) {
+      return {
+        id: child.id,
+        email: child.email,
+        companyName: child.companyName,
+        status: child.status,
+        parentPartnerId: child.parentPartnerId,
+        operationCountryIso2: child.operationCountryIso2,
+        isCountryCabinet: true,
+        rootPartnerId: root.id,
+      };
+    }
+  } catch (error) {
+    if (!isDbOfflineError(error)) throw error;
+  }
+
+  return root;
+}
