@@ -29,7 +29,6 @@ export function PartnerDeliveryPanel() {
   const [rows, setRows] = useState<DeliveryRowState[]>([]);
   const [countries, setCountries] = useState<string[]>([]);
   const [options, setOptions] = useState<Record<string, DeliveryAddOption[]>>({});
-  const [openCountries, setOpenCountries] = useState<Set<string> | null>(null);
   const [crossBorderEnabled, setCrossBorderEnabled] = useState(false);
   const [routes, setRoutes] = useState<CrossBorderRoute[]>([]);
   const [loading, setLoading] = useState(true);
@@ -90,16 +89,6 @@ export function PartnerDeliveryPanel() {
     }
     return list;
   }, [countries, enabledRows]);
-
-  // First country starts expanded; the others stay collapsed until opened.
-  const isOpen = (iso: string) => (openCountries ? openCountries.has(iso) : iso === sectionCountries[0]);
-  const setOpen = (iso: string, open: boolean) =>
-    setOpenCountries((prev) => {
-      const next = new Set(prev ?? (sectionCountries[0] ? [sectionCountries[0]] : []));
-      if (open) next.add(iso);
-      else next.delete(iso);
-      return next;
-    });
 
   const updateRow = (id: string, patch: Partial<DeliveryRowState>) => {
     setRows((prev) => prev.map((row) => (row.location.id === id ? { ...row, ...patch } : row)));
@@ -270,17 +259,16 @@ export function PartnerDeliveryPanel() {
           </div>
         ) : (
           <div className="space-y-3">
-            {sectionCountries.map((iso2) => (
+            {sectionCountries.map((iso2, index) => (
               <DeliveryCountrySection
                 key={iso2}
                 iso2={iso2}
                 rows={enabledRows.filter((row) => (row.location.countryIso2 || "").toUpperCase() === iso2)}
                 options={options[iso2] || []}
-                open={isOpen(iso2)}
+                defaultOpen={index === 0}
                 adding={addingCountry === iso2}
                 locale={locale}
                 t={t}
-                onOpenChange={(open) => setOpen(iso2, open)}
                 onAdd={(ids) => addPlaces(iso2, ids)}
                 togglingId={togglingId}
                 onToggle={(id, enabled) => void toggleEnabled(id, enabled)}
