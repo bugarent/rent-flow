@@ -439,6 +439,7 @@ export const CAR_MAKES_MODELS: CarMakeModels[] = [
     models: [
       "Picanto",
       "Morning",
+      "Pegas",
       "Rio",
       "Ray",
       "Ceed",
@@ -647,6 +648,7 @@ export const CAR_MAKES_MODELS: CarMakeModels[] = [
       "Micra",
       "Note",
       "Almera",
+      "Sunny",
       "Sentra",
       "Altima",
       "Maxima",
