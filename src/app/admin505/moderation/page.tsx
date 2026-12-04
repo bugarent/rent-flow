@@ -109,6 +109,8 @@ async function loadCars(): Promise<{
         passportBackUrl: passport?.backUrl ?? null,
         country: countriesFromCarDescription(car.description),
         bodyType: bodyTypeFromCarDescription(car.description),
+        categorySlug: car.categorySlug,
+        registrationNumber: car.registrationNumber,
       };
     });
     const seen = new Set(prismaCars.map((c) => c.id));
@@ -136,6 +138,8 @@ async function loadCars(): Promise<{
               (car.deliveryPrices || []).map((row) => isoByLocationId.get(row.deliveryLocationId) || ""),
             ),
             bodyType: bodyTypeFromCarDescription(car.description),
+            categorySlug: car.categorySlug,
+            registrationNumber: car.registrationNumber,
           };
         }),
     ];
@@ -176,6 +180,8 @@ async function loadCars(): Promise<{
             (car.deliveryPrices || []).map((row) => isoByLocationId.get(row.deliveryLocationId) || ""),
           ),
           bodyType: bodyTypeFromCarDescription(car.description),
+          categorySlug: car.categorySlug,
+          registrationNumber: car.registrationNumber,
         };
       }),
       dbOffline,

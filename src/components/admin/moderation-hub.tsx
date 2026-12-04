@@ -29,6 +29,8 @@ export type ModerationCarView = {
   passportBackUrl: string | null;
   country: string;
   bodyType: string;
+  categorySlug?: string | null;
+  registrationNumber?: string | null;
 };
 
 export type ModerationReviewView = {

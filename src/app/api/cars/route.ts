@@ -340,6 +340,12 @@ export async function POST(req: Request) {
         const rawSlug = String(categorySlugRaw ?? "").trim();
         categorySlug = rawSlug || null;
       }
+      if (forSale && !String(categorySlug || "").trim()) {
+        return NextResponse.json(
+          { error: "Car category is required (e.g. Economy, Compact, SUV)", code: "CATEGORY_REQUIRED" },
+          { status: 400 },
+        );
+      }
       try {
         extraRows = await resolveCarExtras(extras, partner.id);
       } catch (error) {

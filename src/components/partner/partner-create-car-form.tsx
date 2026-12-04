@@ -48,6 +48,15 @@ import {
   normalizeRegistrationNumber,
   sanitizeRegistrationInput,
 } from "@/lib/cars/registration-number";
+import { suggestCategorySlugForMakeModel } from "@/lib/catalog/categories";
+import {
+  isValidEngineVolume,
+  isValidFuelConsumption,
+  LISTING_DRIVE_OPTIONS,
+  listingConsistencyWarnings,
+  listingWarningLabel,
+  normalizeListingDrive,
+} from "@/lib/cars/listing-field-checks";
 import {
   DEFAULT_PARTNER_PRICING_CURRENCY,
   DEFAULT_PARTNER_TARIFFS,
@@ -807,7 +816,7 @@ export function PartnerCreateCarForm({
           setParkingAssist(Boolean(details?.parkingAssist));
           setEngineVolume(String(details?.engineVolume || ""));
           setConsumption(String(details?.consumption || ""));
-          setDrive(String(details?.drive || ""));
+          setDrive(normalizeListingDrive(String(details?.drive || "")));
           setAbs(Boolean(details?.abs));
           setEbd(Boolean(details?.ebd));
           setEsp(Boolean(details?.esp));
@@ -1085,7 +1094,7 @@ export function PartnerCreateCarForm({
           setParkingAssist(Boolean(details?.parkingAssist));
           setEngineVolume(String(details?.engineVolume || ""));
           setConsumption(String(details?.consumption || ""));
-          setDrive(String(details?.drive || ""));
+          setDrive(normalizeListingDrive(String(details?.drive || "")));
           setAbs(Boolean(details?.abs));
           setEbd(Boolean(details?.ebd));
           setEsp(Boolean(details?.esp));
@@ -1226,6 +1235,15 @@ export function PartnerCreateCarForm({
     };
   }, [sourceId, isAdminReview, isClone]);
 
+  // When make/model is chosen and category is still empty, suggest a standard rental class.
+  useEffect(() => {
+    if (!make.trim() || !model.trim()) return;
+    if (categorySlug.trim()) return;
+    const suggested = suggestCategorySlugForMakeModel(make, model);
+    if (!suggested) return;
+    if (categoryOptions.some((c) => c.slug === suggested)) setCategorySlug(suggested);
+  }, [make, model, categorySlug, categoryOptions]);
+
   useEffect(() => {
     const nodes = SECTION_IDS.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     if (!nodes.length) return;
@@ -1364,8 +1382,11 @@ export function PartnerCreateCarForm({
     }
 
     if (forSale && !engineVolume.trim()) mark("specs", ["engineVolume"]);
+    else if (forSale && !isValidEngineVolume(engineVolume, fuel)) mark("specs", ["engineVolume"]);
     if (forSale && !consumption.trim()) mark("specs", ["consumption"]);
-    if (forSale && !drive.trim()) mark("specs", ["drive"]);
+    else if (forSale && !isValidFuelConsumption(consumption, fuel)) mark("specs", ["consumption"]);
+    if (forSale && !normalizeListingDrive(drive)) mark("specs", ["drive"]);
+    if (forSale && !String(year || "").trim()) mark("main-info", ["year"]);
 
     if (forSale && filledPhotoCount(photos) < MIN_PUBLIC_PHOTOS) mark("photo", ["photos"]);
     if (forSale && !passportFront) mark("certificate", ["passport-front", "passport"]);
@@ -1387,7 +1408,13 @@ export function PartnerCreateCarForm({
         else if (uniqueGroups.has("body")) message = cc.errColorBody;
         else if (uniqueGroups.has("plate") && plateNormalized) message = cc.errPlateFormat;
         else if (uniqueGroups.has("plate")) message = cc.errPlateRequired;
-        else if (uniqueGroups.has("price")) message = cc.errDailyPrice;
+        else if (uniqueGroups.has("engineVolume")) {
+          message = listingWarningLabel("invalid_engine_volume", locale === "ka" || locale === "ru" ? locale : "en");
+        } else if (uniqueGroups.has("consumption")) {
+          message = listingWarningLabel("invalid_consumption", locale === "ka" || locale === "ru" ? locale : "en");
+        } else if (uniqueGroups.has("drive")) {
+          message = listingWarningLabel("missing_drive", locale === "ka" || locale === "ru" ? locale : "en");
+        } else if (uniqueGroups.has("price")) message = cc.errDailyPrice;
         else if (uniqueGroups.has("photos")) message = cc.errPhotos.replace("{n}", String(MIN_PUBLIC_PHOTOS));
         else if (uniqueGroups.has("passport")) message = cc.errCertificate;
       } else if (uniqueGroups.has("passport")) {
@@ -1430,6 +1457,7 @@ export function PartnerCreateCarForm({
       const selectedCategory =
         categoryOptions.find((c) => c.slug === categorySlug) ||
         categoryOptions.find((c) => c.name === categorySlug);
+      const driveNormalized = normalizeListingDrive(drive) || drive.trim();
       const details = {
         plate: plateNormalized || plate,
         color,
@@ -1487,7 +1515,7 @@ export function PartnerCreateCarForm({
         engineHp: "",
         tank: "",
         consumption,
-        drive,
+        drive: driveNormalized,
         abs,
         ebd,
         esp,
@@ -1742,6 +1770,36 @@ export function PartnerCreateCarForm({
         )
       : error;
 
+  const reviewWarnings = useMemo(() => {
+    if (!isAdminReview) return [] as string[];
+    const warnLocale = locale === "ka" || locale === "ru" ? locale : "en";
+    return listingConsistencyWarnings({
+      categorySlug,
+      color,
+      plate,
+      year,
+      fuelType: fuel,
+      engineVolume,
+      consumption,
+      drive,
+      make,
+      model,
+    }).map((code) => listingWarningLabel(code, warnLocale));
+  }, [
+    isAdminReview,
+    locale,
+    categorySlug,
+    color,
+    plate,
+    year,
+    fuel,
+    engineVolume,
+    consumption,
+    drive,
+    make,
+    model,
+  ]);
+
   const mainInfoChanged =
     isChanged("make") ||
     isChanged("model") ||
@@ -1866,6 +1924,22 @@ export function PartnerCreateCarForm({
         {shownError ? <div className="rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700">{shownError}</div> : null}
         {saveNotice ? (
           <div className="rounded-lg bg-emerald-50 p-3 text-sm font-medium text-emerald-800">{saveNotice}</div>
+        ) : null}
+        {isAdminReview && reviewWarnings.length ? (
+          <div className="rounded-lg border border-amber-500 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+            <p className="font-extrabold">
+              {locale === "ka"
+                ? "შემოწმების გაფრთხილებები"
+                : locale === "ru"
+                  ? "Предупреждения для проверки"
+                  : "Review warnings"}
+            </p>
+            <ul className="mt-2 list-disc space-y-1 ps-5 font-semibold">
+              {reviewWarnings.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         {awaitingAdminModeration ? (
           <div className="rounded-lg border border-red-600 bg-red-100 px-4 py-3 text-sm font-extrabold text-red-950">
@@ -2001,7 +2075,11 @@ export function PartnerCreateCarForm({
             >
               <select
                 className={cn(inputClass, fieldInvalid("bodyType") && "border-red-500 ring-2 ring-red-200")}
-                value={categorySlug}
+                value={
+                  categoryOptions.some((c) => c.slug === categorySlug)
+                    ? categorySlug
+                    : categoryOptions.find((c) => c.name === categorySlug)?.slug || categorySlug
+                }
                 onChange={(e) => setCategorySlug(e.target.value)}
                 required
               >
@@ -2619,10 +2697,22 @@ export function PartnerCreateCarForm({
                 </select>
               </Field>
               <Field label={cc.engineVolume} required invalid={fieldInvalid("engineVolume")}>
-                <input className={inputClass} value={engineVolume} onChange={(e) => setEngineVolume(e.target.value)} />
+                <input
+                  className={cn(inputClass, fieldInvalid("engineVolume") && "border-red-500 ring-2 ring-red-200")}
+                  value={engineVolume}
+                  onChange={(e) => setEngineVolume(e.target.value)}
+                  placeholder={fuel === "ELECTRIC" ? "0" : "1.6"}
+                  inputMode="decimal"
+                />
               </Field>
               <Field label={cc.fuelConsumption} required invalid={fieldInvalid("consumption")}>
-                <input className={inputClass} value={consumption} onChange={(e) => setConsumption(e.target.value)} />
+                <input
+                  className={cn(inputClass, fieldInvalid("consumption") && "border-red-500 ring-2 ring-red-200")}
+                  value={consumption}
+                  onChange={(e) => setConsumption(e.target.value)}
+                  placeholder={fuel === "ELECTRIC" ? "15" : "6.5"}
+                  inputMode="decimal"
+                />
               </Field>
               <p className="pt-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">{cc.chassis}</p>
               <Field label={cc.transmission} required>
@@ -2632,10 +2722,17 @@ export function PartnerCreateCarForm({
                 </select>
               </Field>
               <Field label={cc.drive} required invalid={fieldInvalid("drive")}>
-                <select className={inputClass} value={drive} onChange={(e) => setDrive(e.target.value)}>
+                <select
+                  className={cn(inputClass, fieldInvalid("drive") && "border-red-500 ring-2 ring-red-200")}
+                  value={drive}
+                  onChange={(e) => setDrive(e.target.value)}
+                >
                   <option value="">{common.select}</option>
-                  <option value="4x4">4x4</option>
-                  <option value="2WD">2WD</option>
+                  {LISTING_DRIVE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </Field>
               <div className="space-y-0.5 pt-0.5">

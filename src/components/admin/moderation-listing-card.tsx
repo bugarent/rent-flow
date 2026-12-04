@@ -55,8 +55,12 @@ export function ModerationListingCard({
           {car.make} {car.model}
         </p>
         <p className="truncate text-sm font-semibold text-slate-700">
-          {car.year} · {car.country} · {car.bodyType}
+          {car.year} · {car.country} · {car.bodyType || "—"}
+          {car.registrationNumber ? ` · ${car.registrationNumber}` : ""}
         </p>
+        {!String(car.bodyType || car.categorySlug || "").trim() ? (
+          <p className="mt-1 text-xs font-bold text-red-700">Missing car category</p>
+        ) : null}
         {showPartner ? (
           <>
             <p className="truncate text-xs text-slate-500">{car.partnerName}</p>

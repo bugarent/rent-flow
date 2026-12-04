@@ -376,6 +376,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         nextCategorySlug = fileCar.categorySlug;
       }
     }
+    if (
+      nextStatus !== "DRAFT" &&
+      nextStatus !== "HIDDEN" &&
+      !String(nextCategorySlug || "").trim()
+    ) {
+      return NextResponse.json(
+        { error: "Car category is required (e.g. Economy, Compact, SUV)", code: "CATEGORY_REQUIRED" },
+        { status: 400 },
+      );
+    }
     let nextDescription = fileBody.description ?? fileCar.description;
     if (typeof fileBody.description === "string") {
       const { alignPublicListingDescription } = await import("@/lib/server/align-listing-tariffs");
@@ -679,6 +689,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         } catch {
           nextCategorySlug = car.categorySlug;
         }
+      }
+
+      const resolvedCategory =
+        nextCategorySlug !== undefined ? nextCategorySlug : car.categorySlug;
+      if (
+        nextStatus !== "DRAFT" &&
+        nextStatus !== "HIDDEN" &&
+        !String(resolvedCategory || "").trim()
+      ) {
+        return NextResponse.json(
+          { error: "Car category is required (e.g. Economy, Compact, SUV)", code: "CATEGORY_REQUIRED" },
+          { status: 400 },
+        );
       }
 
       if (typeof body.description === "string") {
