@@ -124,10 +124,10 @@ async function markDbListingRemoderation(input: {
 }
 
 /**
- * Copy cabinet daily prices and offer modes onto every listing of this partner,
- * add/remove CarExtra rows to match On/Forbidden/Off, and send changed APPROVED
- * listings back to re-moderation so search only shows them after admin approval.
- * Partner cabinet and admin review always read the live prefs.
+ * Copy cabinet daily prices and offer modes onto every listing of this partner
+ * and add/remove CarExtra rows to match On/Forbidden/Off.
+ * Does not send cars to admin remoderation unless `remoderate: true` — Additional
+ * Services edits are not car-ad edits.
  */
 export async function syncListingExtraPrices(input: {
   carIds: string[];
@@ -138,14 +138,14 @@ export async function syncListingExtraPrices(input: {
   /** Remoderate APPROVED cars even when the description blob was already up to date. */
   forceRemoderation?: boolean;
   /**
-   * Partner cabinet saves send changed APPROVED listings to re-moderation (default).
-   * Fleet maintenance resyncs set this false so every car is not queued for review.
+   * When true, changed APPROVED listings go to PENDING_REMODERATION.
+   * Default false: extras cabinet / fleet sync must not queue ads for review.
    */
   remoderate?: boolean;
 }): Promise<{ updated: number; remoderated: number }> {
   const prices = input.prices.filter((price) => Number.isFinite(Number(price.priceEur)));
   const carIds = [...new Set(input.carIds.map((id) => String(id || "").trim()).filter(Boolean))];
-  const allowRemoderation = input.remoderate !== false;
+  const allowRemoderation = input.remoderate === true;
   let updated = 0;
   let remoderated = 0;
   const touched = new Set<string>();

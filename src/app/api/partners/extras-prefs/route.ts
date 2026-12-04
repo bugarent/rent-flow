@@ -247,43 +247,16 @@ export async function PUT(req: Request) {
       next.push(pref);
     }
 
-    const beforeKey = JSON.stringify(
-      existing
-        .map((pref) => ({
-          id: pref.extraServiceId,
-          added: pref.added !== false,
-          enabled: Boolean(pref.enabled),
-          forbidden: Boolean(pref.forbidden),
-          priceEur: Number(pref.priceEur) || 0,
-          minPeriodEur: pref.minPeriodEur ?? null,
-          maxPeriodEur: pref.maxPeriodEur ?? null,
-          carIds: pref.carIds || null,
-        }))
-        .sort((a, b) => a.id.localeCompare(b.id)),
-    );
     const saved = await writePartnerExtraPrefs(partnerId, next);
-    const afterKey = JSON.stringify(
-      saved
-        .map((pref) => ({
-          id: pref.extraServiceId,
-          added: pref.added !== false,
-          enabled: Boolean(pref.enabled),
-          forbidden: Boolean(pref.forbidden),
-          priceEur: Number(pref.priceEur) || 0,
-          minPeriodEur: pref.minPeriodEur ?? null,
-          maxPeriodEur: pref.maxPeriodEur ?? null,
-          carIds: pref.carIds || null,
-        }))
-        .sort((a, b) => a.id.localeCompare(b.id)),
-    );
-    const prefsChanged = beforeKey !== afterKey;
     const catalogById = new Map(catalog.map((service) => [service.id, service]));
+    // Extras cabinet changes must not queue car ads for admin remoderation —
+    // only real car-ad edits should. Sync still updates CarExtra prices/rows.
     const sync = await syncListingExtraPrices({
       carIds: cars.map((car) => car.id),
       userId: session.user.id,
       email: session.user.email,
       partnerId,
-      forceRemoderation: prefsChanged,
+      remoderate: false,
       prices: saved.map((pref) => {
         const service = catalogById.get(pref.extraServiceId);
         const forbidden = Boolean(pref.forbidden);
