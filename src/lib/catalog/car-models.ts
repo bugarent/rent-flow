@@ -68,6 +68,10 @@ export const CAR_MAKES_MODELS: CarMakeModels[] = [
     models: ["Continental GT", "Flying Spur", "Bentayga", "Mulsanne"],
   },
   {
+    make: "Bestune",
+    models: ["B70"],
+  },
+  {
     make: "BMW",
     models: [
       "1 Series",
@@ -760,6 +764,7 @@ export const CAR_MAKES_MODELS: CarMakeModels[] = [
       "Latitude",
       "Captur",
       "Kadjar",
+      "Kardian",
       "Austral",
       "Arkana",
       "Scenic",
