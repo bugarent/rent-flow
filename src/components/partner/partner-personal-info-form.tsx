@@ -1014,37 +1014,39 @@ export function PartnerPersonalInfoForm({
             </p>
           </div>
         ) : null}
-        <nav
-          className="flex gap-0.5 overflow-x-auto px-2 py-0.5 text-[11px] font-semibold sm:px-4 lg:px-6"
-          aria-label={dictionary.calendar.personalInfo}
-        >
-          {navSections.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => scrollTo(s.id)}
-              className={cn(
-                "shrink-0 rounded px-2 py-0.5 whitespace-nowrap",
-                sectionHasInvalid(s.id) || sectionHasChanges(s.id)
-                  ? "bg-red-100 text-red-800 ring-1 ring-red-400 underline decoration-2 underline-offset-2"
-                  : active === s.id
-                    ? "underline decoration-2 underline-offset-2"
-                    : "opacity-65 hover:bg-black/5 hover:opacity-100",
-              )}
-              style={
-                sectionHasInvalid(s.id) || sectionHasChanges(s.id)
-                  ? undefined
-                  : active === s.id
-                    ? { backgroundColor: "rgba(40,167,69,0.14)" }
-                    : undefined
-              }
-            >
-              {sectionNavLabel(s.id)}
-            </button>
-          ))}
+        <div className="flex items-stretch gap-1 px-2 py-0.5 sm:px-4 lg:px-6">
+          <nav
+            className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto text-[11px] font-semibold"
+            aria-label={dictionary.calendar.personalInfo}
+          >
+            {navSections.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => scrollTo(s.id)}
+                className={cn(
+                  "shrink-0 rounded px-2 py-0.5 whitespace-nowrap",
+                  sectionHasInvalid(s.id) || sectionHasChanges(s.id)
+                    ? "bg-red-100 text-red-800 ring-1 ring-red-400 underline decoration-2 underline-offset-2"
+                    : active === s.id
+                      ? "underline decoration-2 underline-offset-2"
+                      : "opacity-65 hover:bg-black/5 hover:opacity-100",
+                )}
+                style={
+                  sectionHasInvalid(s.id) || sectionHasChanges(s.id)
+                    ? undefined
+                    : active === s.id
+                      ? { backgroundColor: "rgba(40,167,69,0.14)" }
+                      : undefined
+                }
+              >
+                {sectionNavLabel(s.id)}
+              </button>
+            ))}
+          </nav>
           {!isAdminReview ? (
             <PersonalInfoCountryNav
-              className="ms-1 border-s border-black/10 ps-1"
+              className="shrink-0 border-s border-black/15 ps-1.5"
               prefill={{
                 firstName: settings.firstName,
                 lastName: settings.lastName,
@@ -1059,7 +1061,7 @@ export function PartnerPersonalInfoForm({
               }}
             />
           ) : null}
-        </nav>
+        </div>
       </header>
 
       <div
@@ -1096,6 +1098,24 @@ export function PartnerPersonalInfoForm({
                 {locale === "ka" ? "დახურვა" : locale === "ru" ? "Закрыть" : "Dismiss"}
               </button>
             </div>
+          ) : null}
+          {!isAdminReview ? (
+            <PersonalInfoCountryNav
+              variant="card"
+              className="mb-4"
+              prefill={{
+                firstName: settings.firstName,
+                lastName: settings.lastName,
+                officeCountry: settings.country,
+                address: settings.address,
+                languages: settings.clientLanguages,
+                primaryPhone: settings.primaryPhone,
+                primaryMessengers: settings.primaryMessengers,
+                managerPhone: settings.secondaryPhone,
+                managerMessengers: settings.secondaryMessengers,
+                website: settings.website,
+              }}
+            />
           ) : null}
           <div className="grid gap-8 lg:grid-cols-2">
             <div className="space-y-4">

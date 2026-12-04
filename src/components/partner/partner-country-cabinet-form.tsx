@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 function copyFor(locale: string) {
   if (locale === "ka") {
     return {
-      title: "ახალი ქვეყნის კაბინეტი",
+      title: "მომხმარებლის კლონირება",
       close: "დახურვა",
       help: "შეავსეთ განაცხადი იმ ქვეყნისთვის, სადაც ცალკე ავტოპარკი გაქვთ. მოდერაციის შემდეგ ქვეყნის ტაბი გამოჩნდება პირადი ინფოს ზოლში.",
       firstName: "სახელი",
@@ -43,7 +43,7 @@ function copyFor(locale: string) {
   }
   if (locale === "ru") {
     return {
-      title: "Кабинет новой страны",
+      title: "Клонирование кабинета",
       close: "Закрыть",
       help: "Заполните заявку для страны с отдельным автопарком. После модерации вкладка страны появится в полосе личной информации.",
       firstName: "Имя",
@@ -70,7 +70,7 @@ function copyFor(locale: string) {
     };
   }
   return {
-    title: "New country cabinet",
+    title: "Clone cabinet",
     close: "Close",
     help: "Apply for a country where you run a separate fleet. After moderation, a country tab appears on the personal-info bar.",
     firstName: "First name",
