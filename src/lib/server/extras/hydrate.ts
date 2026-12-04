@@ -249,11 +249,9 @@ export async function applyPartnerExtraOfferModes(
 
       if (pref) {
         if (pref.added === false && !mandatoryPriced) continue;
-        if (!partnerExtraPrefAppliesToCar(pref, carId)) {
-          // Pref scoped to other cars — leave the car's own extra row as-is.
-          next.push(row);
-          continue;
-        }
+        // Pref scoped away from this car (= Off on the car form) — never keep a
+        // stale Free/€0 listing row for customers.
+        if (!partnerExtraPrefAppliesToCar(pref, carId)) continue;
         if (!pref.enabled && !mandatoryPriced) {
           continue;
         }
@@ -287,12 +285,17 @@ export async function applyPartnerExtraOfferModes(
         name: row.extraService?.name,
       }) === "full";
       const carPrice = Number(row.priceEur);
-      // Full coverage is priced per car. A saved amount on the listing beats the cabinet default.
+      const prefPrice =
+        pref.priceEur != null && Number.isFinite(Number(pref.priceEur))
+          ? Number(pref.priceEur)
+          : null;
+      // Full coverage may be overridden per car when the listing already has a
+      // positive price. A stale €0 row must not beat the cabinet daily price.
       const dailyPrice =
         fullCover && Number.isFinite(carPrice) && carPrice > 0
           ? carPrice
-          : pref.priceEur != null && Number.isFinite(Number(pref.priceEur))
-            ? Number(pref.priceEur)
+          : prefPrice != null
+            ? prefPrice
             : carPrice || 0;
       next.push({
         extraServiceId: row.extraServiceId,

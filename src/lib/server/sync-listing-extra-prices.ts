@@ -196,9 +196,6 @@ export async function syncListingExtraPrices(input: {
 
         for (const car of cars) {
           const scoped = pricesForCar(prices, car.id);
-          // Only listings this cabinet row applies to — not the whole fleet by accident.
-          if (!scoped.length) continue;
-
           const beforeExtras = extrasByCar.get(car.id) || [];
           const byExtraId = new Map(beforeExtras.map((row) => [row.extraServiceId, row]));
           const description = scoped.length
@@ -210,8 +207,18 @@ export async function syncListingExtraPrices(input: {
           const createRows: Array<{ carId: string; extraServiceId: string; priceEur: number }> = [];
           const deleteIds: string[] = [];
 
+          // Cabinet scoped this service to other cars (or Off elsewhere) — drop stale
+          // Free/€0 rows so Astra does not keep Full coverage when only Corsa is On.
+          for (const pref of prices) {
+            if (pref.keepRow) continue;
+            if (partnerExtraPrefAppliesToCar(pref, car.id)) continue;
+            const existing = byExtraId.get(pref.extraServiceId);
+            if (existing) deleteIds.push(existing.id);
+          }
+
           for (const pref of scoped) {
             const existing = byExtraId.get(pref.extraServiceId);
+            if (existing && deleteIds.includes(existing.id)) continue;
             const offered = Boolean(pref.forbidden) || pref.enabled !== false;
             if (!offered) {
               if (existing && !pref.keepRow) deleteIds.push(existing.id);
@@ -312,11 +319,21 @@ export async function syncListingExtraPrices(input: {
       for (const car of fileCars) {
         if (carIds.length && !carIds.includes(car.id)) continue;
         const scoped = pricesForCar(prices, car.id);
-        if (!scoped.length) continue;
 
         const beforeExtras = car.extras || [];
         let extras = [...beforeExtras];
         let extrasChanged = false;
+
+        for (const pref of prices) {
+          if (pref.keepRow) continue;
+          if (partnerExtraPrefAppliesToCar(pref, car.id)) continue;
+          const next = extras.filter((row) => row.extraServiceId !== pref.extraServiceId);
+          if (next.length !== extras.length) {
+            extras = next;
+            extrasChanged = true;
+          }
+        }
+
         for (const pref of scoped) {
           const index = extras.findIndex((row) => row.extraServiceId === pref.extraServiceId);
           const offered = Boolean(pref.forbidden) || pref.enabled !== false;

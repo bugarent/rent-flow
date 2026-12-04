@@ -472,17 +472,22 @@ export function BookingInfoModal({
       for (const ex of resolvedCatalog) {
         if (!selectedExtraIds.has(ex.id) && !ex.locked) continue;
         const booked = bookedExtraById.get(ex.id);
-        // Keep the rate the guest already paid for; live catalog prices only for new extras.
+        const bookedLine = booked ? Number(booked.priceEur) || 0 : 0;
+        const bookedPerDay =
+          booked && days > 0 ? roundMoney(bookedLine / days) : 0;
+        // Prefer the booked daily rate when the guest already paid; if the line
+        // was stored as Free/€0 but the live catalog has a price, bill the uplift
+        // (matches selected-services display in car-aside).
         const perDay =
-          booked && days > 0
-            ? roundMoney((Number(booked.priceEur) || 0) / days)
-            : ex.priceEurPerDay;
+          bookedPerDay > 0 ? bookedPerDay : Number(ex.priceEurPerDay) || 0;
         const line = roundMoney(
           extraPeriodCharge(perDay, newDays, 1, ex.maxPeriodEur, ex.minPeriodEur),
         );
         projectedExtras += line;
         if (!originalExtraIds.has(ex.id)) {
           newExtrasCommissionableEur += line;
+        } else if (bookedLine + 0.02 < line) {
+          newExtrasCommissionableEur += roundMoney(line - bookedLine);
         }
       }
       projectedExtras = roundMoney(projectedExtras);
