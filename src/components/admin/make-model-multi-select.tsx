@@ -22,13 +22,23 @@ export function MakeModelMultiSelect({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return CAR_MAKES_MODELS;
-    return CAR_MAKES_MODELS.map((entry) => ({
-      make: entry.make,
-      models: entry.models.filter(
-        (model) => entry.make.toLowerCase().includes(q) || model.toLowerCase().includes(q),
-      ),
-    })).filter((entry) => entry.models.length > 0 || entry.make.toLowerCase().includes(q));
+    const sorted = [...CAR_MAKES_MODELS]
+      .map((entry) => ({
+        make: entry.make,
+        models: [...entry.models].sort((a, b) =>
+          a.localeCompare(b, undefined, { sensitivity: "base", numeric: true }),
+        ),
+      }))
+      .sort((a, b) => a.make.localeCompare(b.make, undefined, { sensitivity: "base" }));
+    if (!q) return sorted;
+    return sorted
+      .map((entry) => ({
+        make: entry.make,
+        models: entry.models.filter(
+          (model) => entry.make.toLowerCase().includes(q) || model.toLowerCase().includes(q),
+        ),
+      }))
+      .filter((entry) => entry.models.length > 0 || entry.make.toLowerCase().includes(q));
   }, [query]);
 
   const toggle = (make: string, model: string) => {
