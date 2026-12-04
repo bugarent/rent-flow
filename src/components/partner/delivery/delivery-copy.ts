@@ -55,6 +55,8 @@ export function deliveryCopyFor(locale: string) {
       noOptions: "ამ ქვეყნისთვის ადგილები ჯერ არ არის კატალოგში.",
       placesCount: "{n} ადგილი",
       offHint: "გამორთვისას ადგილი სიიდან გაქრება, ფასები კი შეინახება — „+“ ღილაკით ისევ დაამატებთ.",
+      collapseCountry: "ქვეყნის აკეცვა",
+      expandCountry: "ქვეყნის გაშლა",
     };
   }
   if (locale === "ru") {
@@ -111,6 +113,8 @@ export function deliveryCopyFor(locale: string) {
       noOptions: "Для этой страны в каталоге пока нет мест.",
       placesCount: "{n} мест",
       offHint: "При выключении место уходит из списка, цены сохраняются — его можно снова добавить кнопкой «+».",
+      collapseCountry: "Свернуть страну",
+      expandCountry: "Развернуть страну",
     };
   }
   return {
@@ -166,5 +170,7 @@ export function deliveryCopyFor(locale: string) {
     noOptions: "No places are in the catalog for this country yet.",
     placesCount: "{n} places",
     offHint: "Switching a place off removes it from the list; its prices are kept and it can be added again with “+”.",
+    collapseCountry: "Collapse country",
+    expandCountry: "Expand country",
   };
 }

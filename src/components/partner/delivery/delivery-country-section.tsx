@@ -17,24 +17,23 @@ export function DeliveryCountrySection({
   iso2,
   rows,
   options,
-  open,
+  defaultOpen = false,
   adding,
   locale,
   t,
-  onOpenChange,
   onAdd,
   ...table
 }: {
   iso2: string;
   rows: DeliveryRowState[];
   options: DeliveryAddOption[];
-  open: boolean;
+  defaultOpen?: boolean;
   adding: boolean;
   locale: string;
   t: DeliveryCopy;
-  onOpenChange: (open: boolean) => void;
   onAdd: (ids: string[]) => Promise<boolean>;
 } & TableHandlers) {
+  const [open, setOpen] = useState(defaultOpen);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
 
@@ -42,8 +41,17 @@ export function DeliveryCountrySection({
   const airports = available.filter((opt) => opt.kind === "airport");
   const cities = available.filter((opt) => opt.kind === "city");
 
+  const toggleOpen = () => {
+    if (open) {
+      setOpen(false);
+      setPickerOpen(false);
+      return;
+    }
+    setOpen(true);
+  };
+
   const openPicker = () => {
-    onOpenChange(true);
+    setOpen(true);
     setPickerOpen((v) => !v);
     setPicked([]);
   };
@@ -94,7 +102,7 @@ export function DeliveryCountrySection({
       <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
         <button
           type="button"
-          onClick={() => onOpenChange(!open)}
+          onClick={toggleOpen}
           aria-expanded={open}
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left"
         >
@@ -104,9 +112,6 @@ export function DeliveryCountrySection({
           <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
             {t.placesCount.replace("{n}", String(rows.length))}
           </span>
-          <ChevronDown
-            className={cn("ml-auto h-5 w-5 shrink-0 text-slate-500 transition-transform", open && "rotate-180")}
-          />
         </button>
         <button
           type="button"
@@ -119,6 +124,16 @@ export function DeliveryCountrySection({
           )}
         >
           <Plus className={cn("h-5 w-5 transition-transform", pickerOpen && "rotate-45")} />
+        </button>
+        <button
+          type="button"
+          onClick={toggleOpen}
+          aria-expanded={open}
+          aria-label={open ? t.collapseCountry : t.expandCountry}
+          title={open ? t.collapseCountry : t.expandCountry}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+        >
+          <ChevronDown className={cn("h-5 w-5 transition-transform", open && "rotate-180")} aria-hidden />
         </button>
       </div>
 
