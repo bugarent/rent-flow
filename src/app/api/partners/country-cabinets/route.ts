@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requirePartnerApi } from "@/lib/auth/sessions";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 import { normalizeCabinetIso2 } from "@/lib/partners/country-cabinet";
-import { resolveRootPartner } from "@/lib/server/active-partner";
+import { resolveActivePartner, resolveRootPartner } from "@/lib/server/active-partner";
 import {
   createCountryCabinetApplication,
   listCountryCabinetsForParent,
@@ -36,9 +36,11 @@ export async function GET() {
   const root = await resolveRootPartner(session.user.id, session.user.email);
   if (!root) return NextResponse.json({ error: "Partner not found" }, { status: 404 });
 
+  const active = await resolveActivePartner(session.user.id, session.user.email);
   const rows = await listCountryCabinetsForParent(root.id);
   return NextResponse.json({
     parentPartnerId: root.id,
+    activePartnerId: active?.id || root.id,
     applications: rows.map((row) => ({
       id: row.id,
       status: row.status,

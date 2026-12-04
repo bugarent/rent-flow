@@ -1047,6 +1047,9 @@ export function PartnerPersonalInfoForm({
           {!isAdminReview ? (
             <PersonalInfoCountryNav
               className="shrink-0 border-s border-black/15 ps-1.5"
+              homeCountryIso2={
+                (settings.deliveryCountryIso2s?.[0] || officeCountryIso2 || "").toUpperCase() || undefined
+              }
               prefill={{
                 firstName: settings.firstName,
                 lastName: settings.lastName,
@@ -1098,24 +1101,6 @@ export function PartnerPersonalInfoForm({
                 {locale === "ka" ? "დახურვა" : locale === "ru" ? "Закрыть" : "Dismiss"}
               </button>
             </div>
-          ) : null}
-          {!isAdminReview ? (
-            <PersonalInfoCountryNav
-              variant="card"
-              className="mb-4"
-              prefill={{
-                firstName: settings.firstName,
-                lastName: settings.lastName,
-                officeCountry: settings.country,
-                address: settings.address,
-                languages: settings.clientLanguages,
-                primaryPhone: settings.primaryPhone,
-                primaryMessengers: settings.primaryMessengers,
-                managerPhone: settings.secondaryPhone,
-                managerMessengers: settings.secondaryMessengers,
-                website: settings.website,
-              }}
-            />
           ) : null}
           <div className="grid gap-8 lg:grid-cols-2">
             <div className="space-y-4">

@@ -8,7 +8,7 @@ import {
   type CountryCabinetPrefill,
 } from "@/components/partner/partner-country-cabinet-form";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
-import { countryCabinetNavMode } from "@/lib/partners/country-cabinet";
+import { worldCountryName } from "@/lib/catalog/world-countries";
 import { PARTNER_BASE } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -25,55 +25,42 @@ function copyFor(locale: string) {
     return {
       clone: "მომხმარებლის კლონირება",
       cloneShort: "კლონირება",
-      countries: "ქვეყნის კაბინეტები",
-      pending: "მოდერაციაზეა",
+      cabinets: "კაბინეტები",
       home: "ძირითადი კაბინეტი",
-      cardTitle: "მომხმარებლის კლონირება",
-      cardBody:
-        "თუ სხვა ქვეყანაშიც გაქვთ ავტოპარკი, გააგზავნეთ განაცხადი მოდერაციაზე. დამტკიცების შემდეგ იმ ქვეყნის კაბინეტი გამოჩნდება ამ ზოლში.",
-      cardCta: "განაცხადის გახსნა",
     };
   }
   if (locale === "ru") {
     return {
       clone: "Клонирование кабинета",
       cloneShort: "Клон",
-      countries: "Кабинеты стран",
-      pending: "На модерации",
+      cabinets: "Кабинеты",
       home: "Основной кабинет",
-      cardTitle: "Клонирование кабинета",
-      cardBody:
-        "Если у вас есть автопарк в другой стране, отправьте заявку на модерацию. После одобрения кабинет этой страны появится в этой полосе.",
-      cardCta: "Открыть заявку",
     };
   }
   return {
     clone: "Clone cabinet",
     cloneShort: "Clone",
-    countries: "Country cabinets",
-    pending: "Pending moderation",
+    cabinets: "Cabinets",
     home: "Main cabinet",
-    cardTitle: "Clone cabinet",
-    cardBody:
-      "If you also run a fleet in another country, submit an application for moderation. After approval, that country’s cabinet appears on this bar.",
-    cardCta: "Open application",
   };
 }
 
-/** Green-bar extras: clone CTA + approved country tabs (dropdown after 2). */
+/** Green-bar: clone CTA + country-cabinet dropdown (home + approved clones). */
 export function PersonalInfoCountryNav({
   prefill,
+  homeCountryIso2,
   className,
-  variant = "bar",
 }: {
   prefill?: CountryCabinetPrefill;
+  /** Primary cabinet country (ISO2) shown first in the switcher. */
+  homeCountryIso2?: string;
   className?: string;
-  /** `bar` = sticky green-nav control; `card` = visible block inside main info. */
-  variant?: "bar" | "card";
 }) {
   const { locale } = usePartnerLocale();
   const t = useMemo(() => copyFor(locale), [locale]);
   const [rows, setRows] = useState<CabinetRow[]>([]);
+  const [activePartnerId, setActivePartnerId] = useState<string | null>(null);
+  const [parentPartnerId, setParentPartnerId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -84,6 +71,8 @@ export function PersonalInfoCountryNav({
         const data = await res.json().catch(() => ({}));
         if (!res.ok) return;
         setRows(Array.isArray(data.applications) ? data.applications : []);
+        setParentPartnerId(typeof data.parentPartnerId === "string" ? data.parentPartnerId : null);
+        setActivePartnerId(typeof data.activePartnerId === "string" ? data.activePartnerId : null);
       })
       .catch(() => {
         /* keep last */
@@ -94,13 +83,34 @@ export function PersonalInfoCountryNav({
     reload();
   }, [reload]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDoc = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("[data-cabinet-menu]")) return;
+      setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [menuOpen]);
+
   const approved = rows.filter((row) => row.status === "APPROVED" && row.childPartnerId);
   const pending = rows.filter((row) => row.status === "PENDING");
-  const mode = countryCabinetNavMode(approved.length);
   const blockedCountries = [
     ...approved.map((row) => row.countryIso2),
     ...pending.map((row) => row.countryIso2),
   ];
+
+  const homeIso = (homeCountryIso2 || "").trim().toUpperCase();
+  const homeName = homeIso ? worldCountryName(homeIso) : t.home;
+  const onHome =
+    !activePartnerId ||
+    !parentPartnerId ||
+    activePartnerId === parentPartnerId ||
+    !approved.some((row) => row.childPartnerId === activePartnerId);
+  const activeClone = approved.find((row) => row.childPartnerId === activePartnerId);
+  const triggerIso = onHome ? homeIso : activeClone?.countryIso2 || homeIso;
+  const triggerLabel = onHome ? homeName : activeClone?.countryName || homeName;
 
   const openCabinet = async (partnerId: string | null) => {
     setBusyId(partnerId || "root");
@@ -120,64 +130,6 @@ export function PersonalInfoCountryNav({
 
   const tabClass =
     "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 whitespace-nowrap";
-
-  const form = (
-    <PartnerCountryCabinetForm
-      open={formOpen}
-      onClose={() => setFormOpen(false)}
-      onSubmitted={reload}
-      prefill={{ ...prefill, blockedCountries }}
-    />
-  );
-
-  if (variant === "card") {
-    return (
-      <>
-        <div
-          className={cn(
-            "rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-3 sm:px-4",
-            className,
-          )}
-        >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold text-[#0b5d2a]">{t.cardTitle}</p>
-              <p className="mt-1 text-xs leading-relaxed text-slate-700 sm:text-sm">{t.cardBody}</p>
-              {pending.length ? (
-                <p className="mt-1 text-xs font-semibold text-amber-800">
-                  {t.pending}: {pending.length}
-                </p>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={() => setFormOpen(true)}
-              className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-md bg-[#28a745] px-4 text-sm font-bold text-white hover:bg-[#23923d]"
-            >
-              {t.cardCta}
-            </button>
-          </div>
-          {approved.length ? (
-            <div className="mt-3 flex flex-wrap gap-2 border-t border-emerald-200/80 pt-3">
-              {approved.map((row) => (
-                <button
-                  key={row.id}
-                  type="button"
-                  disabled={busyId === row.childPartnerId}
-                  onClick={() => void openCabinet(row.childPartnerId)}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-md border border-emerald-300 bg-white px-3 text-xs font-bold text-slate-800"
-                >
-                  <CountryFlag iso2={row.countryIso2} className="h-3.5 w-5" />
-                  {row.countryName}
-                </button>
-              ))}
-            </div>
-          ) : null}
-        </div>
-        {form}
-      </>
-    );
-  }
 
   return (
     <>
@@ -200,59 +152,74 @@ export function PersonalInfoCountryNav({
           ) : null}
         </button>
 
-        {mode === "tabs"
-          ? approved.map((row) => (
-              <button
-                key={row.id}
-                type="button"
-                disabled={busyId === row.childPartnerId}
-                onClick={() => void openCabinet(row.childPartnerId)}
-                className={cn(tabClass, "bg-white/70 font-semibold text-[#143322] hover:bg-white")}
-                title={row.countryName}
-              >
-                <CountryFlag iso2={row.countryIso2} className="h-3 w-4" />
-                <span className="max-w-[7rem] truncate">{row.countryName}</span>
-              </button>
-            ))
-          : null}
-
-        {mode === "dropdown" && approved.length ? (
-          <div className="relative">
+        {approved.length ? (
+          <div className="relative" data-cabinet-menu>
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
-              className={cn(tabClass, "bg-white/70 font-bold text-[#143322] hover:bg-white")}
+              className={cn(tabClass, "bg-white/80 font-bold text-[#143322] hover:bg-white")}
               aria-expanded={menuOpen}
+              aria-haspopup="listbox"
+              title={t.cabinets}
             >
-              {t.countries}
-              <ChevronDown className={cn("h-3.5 w-3.5 transition", menuOpen && "rotate-180")} />
+              {triggerIso ? <CountryFlag iso2={triggerIso} className="h-3.5 w-5" /> : null}
+              <span className="max-w-[8rem] truncate">{triggerLabel}</span>
+              <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 transition", menuOpen && "rotate-180")} />
             </button>
             {menuOpen ? (
-              <div className="absolute end-0 top-full z-50 mt-1 min-w-[12rem] rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+              <div
+                role="listbox"
+                className="absolute end-0 top-full z-50 mt-1 min-w-[14rem] rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+              >
                 <button
                   type="button"
-                  className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                  role="option"
+                  aria-selected={onHome}
+                  disabled={busyId === "root"}
+                  className={cn(
+                    "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold hover:bg-slate-50",
+                    onHome ? "bg-emerald-50 text-emerald-900" : "text-slate-800",
+                  )}
                   onClick={() => void openCabinet(null)}
                 >
-                  {t.home}
+                  {homeIso ? <CountryFlag iso2={homeIso} className="h-3.5 w-5" /> : null}
+                  <span className="min-w-0">
+                    <span className="block truncate">{homeName}</span>
+                    <span className="block text-[10px] font-medium text-slate-500">{t.home}</span>
+                  </span>
                 </button>
-                {approved.map((row) => (
-                  <button
-                    key={row.id}
-                    type="button"
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-semibold text-slate-800 hover:bg-slate-50"
-                    onClick={() => void openCabinet(row.childPartnerId)}
-                  >
-                    <CountryFlag iso2={row.countryIso2} className="h-3.5 w-5" />
-                    {row.countryName}
-                  </button>
-                ))}
+                {approved.map((row) => {
+                  const selected = row.childPartnerId === activePartnerId;
+                  return (
+                    <button
+                      key={row.id}
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      disabled={busyId === row.childPartnerId}
+                      className={cn(
+                        "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold hover:bg-slate-50",
+                        selected ? "bg-emerald-50 text-emerald-900" : "text-slate-800",
+                      )}
+                      onClick={() => void openCabinet(row.childPartnerId)}
+                    >
+                      <CountryFlag iso2={row.countryIso2} className="h-3.5 w-5" />
+                      <span className="truncate">{row.countryName}</span>
+                    </button>
+                  );
+                })}
               </div>
             ) : null}
           </div>
         ) : null}
       </div>
-      {form}
+
+      <PartnerCountryCabinetForm
+        open={formOpen}
+        onClose={() => setFormOpen(false)}
+        onSubmitted={reload}
+        prefill={{ ...prefill, blockedCountries }}
+      />
     </>
   );
 }

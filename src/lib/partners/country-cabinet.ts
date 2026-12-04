@@ -41,9 +41,7 @@ export function normalizeCabinetIso2(value: unknown): string {
   return /^[A-Z]{2}$/.test(iso) ? iso : "";
 }
 
-/** Country tabs stay individual until more than two approved cabinets exist (parent home + clones). */
-export const COUNTRY_CABINET_DROPDOWN_AFTER = 2;
-
+/** As soon as one country cabinet is approved, the switcher is a dropdown (home + clones). */
 export function countryCabinetNavMode(approvedCount: number): "tabs" | "dropdown" {
-  return approvedCount > COUNTRY_CABINET_DROPDOWN_AFTER ? "dropdown" : "tabs";
+  return approvedCount >= 1 ? "dropdown" : "tabs";
 }
