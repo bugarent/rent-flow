@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Eye, EyeOff, Trash2, Upload } from "lucide-react";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import { navigateBack } from "@/lib/navigation/history-back";
 import { cn } from "@/lib/utils";
 import {
   DEPOSIT_METHOD_OPTIONS,
@@ -967,7 +967,7 @@ export function PartnerPersonalInfoForm({
                 : "Profile approved"),
         ),
       );
-      router.push(adminReview.backHref);
+      navigateBack(router, adminReview.backHref);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Action failed");
     } finally {
@@ -996,12 +996,13 @@ export function PartnerPersonalInfoForm({
       >
         {isAdminReview && adminReview ? (
           <div className="flex flex-wrap items-center gap-2 border-b border-black/10 px-3 py-2 sm:px-5">
-            <Link
-              href={adminReview.backHref}
+            <button
+              type="button"
+              onClick={() => navigateBack(router, adminReview.backHref)}
               className="rounded bg-white/50 px-2 py-0.5 text-xs font-bold"
             >
               {adminReview.backLabel}
-            </Link>
+            </button>
             <p className="text-sm font-extrabold">
               {locale === "ka"
                 ? "პროფილის მოდერაცია"
@@ -1994,12 +1995,13 @@ export function PartnerPersonalInfoForm({
               >
                 {locale === "ka" ? "უარყოფა" : locale === "ru" ? "Отклонить" : "Reject"}
               </button>
-              <Link
-                href={adminReview.backHref}
+              <button
+                type="button"
+                onClick={() => navigateBack(router, adminReview.backHref)}
                 className="rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
               >
                 {adminReview.backLabel}
-              </Link>
+              </button>
               {error ? <span className="text-sm font-semibold text-red-700">{error}</span> : null}
               {message ? <span className="text-sm font-semibold text-emerald-800">{message}</span> : null}
             </div>

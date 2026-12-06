@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
 import { CountryFlag } from "@/components/ui/country-flag";
 import {
@@ -57,6 +58,7 @@ export function PersonalInfoCountryNav({
   className?: string;
 }) {
   const { locale } = usePartnerLocale();
+  const router = useRouter();
   const t = useMemo(() => copyFor(locale), [locale]);
   const [rows, setRows] = useState<CabinetRow[]>([]);
   const [activePartnerId, setActivePartnerId] = useState<string | null>(null);
@@ -122,7 +124,8 @@ export function PersonalInfoCountryNav({
       });
       if (!res.ok) return;
       // Land on personal-info: clone keeps personal fields; fleet/pricing filled per country.
-      window.location.href = `${PARTNER_BASE}/personal-info`;
+      router.push(`${PARTNER_BASE}/personal-info`);
+      router.refresh();
     } finally {
       setBusyId(null);
       setMenuOpen(false);

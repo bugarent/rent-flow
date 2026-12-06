@@ -165,15 +165,15 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             className={`${headerChipClass} h-12 min-h-12 w-full min-w-0 max-w-full shrink-0 basis-full justify-start gap-2 px-2.5 sm:h-14 sm:min-h-14 sm:w-auto sm:flex-none sm:basis-auto sm:gap-3.5 sm:px-6 lg:h-[60px] lg:min-h-[60px] lg:px-7`}
             onClick={(e) => {
               setOpen(false);
-              e.preventDefault();
               rememberHomeTop();
               pinPageTop();
               const onHome = window.location.pathname === "/";
               if (onHome && !window.location.search && !window.location.hash) {
+                e.preventDefault();
                 window.location.reload();
                 return;
               }
-              window.location.assign("/");
+              // Keep normal Link navigation (history push) so browser Back returns step-by-step.
             }}
             aria-label="Rent Airport Cars — home"
           >

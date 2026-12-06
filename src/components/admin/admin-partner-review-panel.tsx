@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { PartnerPhoneChat } from "@/components/admin/partner-phone-chat";
@@ -24,6 +23,7 @@ import { displayImageUrl } from "@/lib/media/display-image";
 import { SiteImage } from "@/components/ui/site-image";
 import { cn } from "@/lib/utils";
 import { ListingModerationActions } from "@/components/admin/listing-moderation-actions";
+import { navigateBack } from "@/lib/navigation/history-back";
 
 type CatalogLocation = {
   id: string;
@@ -585,7 +585,7 @@ export function AdminPartnerReviewPanel({
 
   const handleBack = () => {
     if (onBack) onBack();
-    else router.push(resolvedBackHref);
+    else navigateBack(router, resolvedBackHref);
   };
 
   const applyDetail = (data: Detail) => {
@@ -848,19 +848,13 @@ export function AdminPartnerReviewPanel({
     return (
       <div className="mx-auto max-w-4xl px-4 py-10">
         <p className="text-sm text-red-700">{message || labels.notFound}</p>
-        {onBack ? (
-          <button
-            type="button"
-            onClick={onBack}
-            className="mt-4 inline-block text-sm font-bold text-sky-800 underline"
-          >
-            {resolvedBackLabel}
-          </button>
-        ) : (
-          <Link href={resolvedBackHref} className="mt-4 inline-block text-sm font-bold text-sky-800 underline">
-            {resolvedBackLabel}
-          </Link>
-        )}
+        <button
+          type="button"
+          onClick={handleBack}
+          className="mt-4 inline-block text-sm font-bold text-sky-800 underline"
+        >
+          {resolvedBackLabel}
+        </button>
       </div>
     );
   }
@@ -933,24 +927,14 @@ export function AdminPartnerReviewPanel({
       <div className={cn("h-1.5 w-full shrink-0", statusTheme.bar)} aria-hidden />
       <header className={cn("shrink-0 border-b", statusTheme.header)}>
         <div className="mx-auto flex max-w-[1200px] flex-col gap-1.5 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2 sm:px-5">
-          {onBack ? (
-            <button
-              type="button"
-              onClick={onBack}
-              className={cn("inline-flex min-h-10 shrink-0 items-center rounded px-2 py-0.5 text-xs font-bold", statusTheme.headerText)}
-              style={{ backgroundColor: "rgba(255,255,255,0.45)" }}
-            >
-              {resolvedBackLabel}
-            </button>
-          ) : (
-            <Link
-              href={resolvedBackHref}
-              className={cn("inline-flex min-h-10 shrink-0 items-center rounded px-2 py-0.5 text-xs font-bold", statusTheme.headerText)}
-              style={{ backgroundColor: "rgba(255,255,255,0.45)" }}
-            >
-              {resolvedBackLabel}
-            </Link>
-          )}
+          <button
+            type="button"
+            onClick={handleBack}
+            className={cn("inline-flex min-h-10 shrink-0 items-center rounded px-2 py-0.5 text-xs font-bold", statusTheme.headerText)}
+            style={{ backgroundColor: "rgba(255,255,255,0.45)" }}
+          >
+            {resolvedBackLabel}
+          </button>
           <h1 className={cn("min-w-0 flex-1 break-words text-sm font-extrabold leading-tight sm:text-base", statusTheme.headerText)}>
             {pageTitle}
             <span className="ms-2 font-mono text-xs font-bold opacity-80 sm:text-sm">{code}</span>
@@ -1726,38 +1710,20 @@ export function AdminPartnerReviewPanel({
                   </button>
                 ) : null}
                 {openCabinetButton}
-                {onBack ? (
-                  <button
-                    type="button"
-                    onClick={onBack}
-                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
-                  >
-                    {labels.goBack}
-                  </button>
-                ) : (
-                  <Link
-                    href={resolvedBackHref}
-                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
-                  >
-                    {labels.goBack}
-                  </Link>
-                )}
-                {onBack ? (
-                  <button
-                    type="button"
-                    onClick={onBack}
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-600"
-                  >
-                    {labels.close}
-                  </button>
-                ) : (
-                  <Link
-                    href={resolvedBackHref}
-                    className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-600"
-                  >
-                    {labels.close}
-                  </Link>
-                )}
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
+                >
+                  {labels.goBack}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-600"
+                >
+                  {labels.close}
+                </button>
               </>
             ) : (
               <>
@@ -1814,22 +1780,13 @@ export function AdminPartnerReviewPanel({
                   </button>
                 ) : null}
                 {openCabinetButton}
-                {onBack ? (
-                  <button
-                    type="button"
-                    onClick={onBack}
-                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
-                  >
-                    {labels.goBack}
-                  </button>
-                ) : (
-                  <Link
-                    href={resolvedBackHref}
-                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
-                  >
-                    {labels.goBack}
-                  </Link>
-                )}
+                <button
+                  type="button"
+                  onClick={handleBack}
+                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
+                >
+                  {labels.goBack}
+                </button>
               </>
             )}
           </div>

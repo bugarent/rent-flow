@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, EyeOff, Trash2, UploadCloud } from "lucide-react";
 import { CREATE_AUTO_BACKDROP_URL, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
 import { isStudioCoverUrl } from "@/lib/cars/studio-cover-url";
 import { PARTNER_BASE } from "@/lib/routes";
+import { finishAndGo, navigateBack } from "@/lib/navigation/history-back";
 import type { ExtraServicePricing } from "@/lib/extras/pricing";
 import { isMandatoryFreeExtra } from "@/lib/extras/pricing";
 import { partnerStatusLocked } from "@/lib/extras/partner-service-choice";
@@ -1625,7 +1625,8 @@ export function PartnerCreateCarForm({
               : cc.savedUpdatePending;
       setSaveNotice(notice);
       window.setTimeout(() => {
-        router.push(PARTNER_BASE);
+        // Replace the form entry so Back returns to the prior cabinet page, not this form.
+        finishAndGo(router, PARTNER_BASE);
         router.refresh();
       }, 1600);
       return true;
@@ -1654,7 +1655,7 @@ export function PartnerCreateCarForm({
       const res = await fetch(`/api/cars/${carId}`, { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : common.saveFailed);
-      router.push(PARTNER_BASE);
+      finishAndGo(router, PARTNER_BASE);
       router.refresh();
     } catch (err) {
       showError(err instanceof Error ? err.message : common.saveFailed);
@@ -1714,7 +1715,7 @@ export function PartnerCreateCarForm({
               "Объявление отклонено — партнёру отправлено сообщение",
             ),
       );
-      router.push(adminReview.backHref);
+      navigateBack(router, adminReview.backHref);
     } catch (err) {
       const raw = err instanceof Error ? err.message : "";
       setError(
@@ -1777,12 +1778,13 @@ export function PartnerCreateCarForm({
       >
         {isAdminReview && adminReview ? (
           <div className="flex flex-wrap items-center gap-2 border-b border-black/10 px-3 py-2 sm:px-5">
-            <Link
-              href={adminReview.backHref}
+            <button
+              type="button"
+              onClick={() => navigateBack(router, adminReview.backHref)}
               className="rounded bg-white/50 px-2 py-0.5 text-xs font-bold"
             >
               {adminReview.backLabel}
-            </Link>
+            </button>
             <p className="text-sm font-extrabold">
               {uiText(locale, "Listing moderation", "განცხადების მოდერაცია", "Модерация объявления")}
             </p>
@@ -2876,12 +2878,13 @@ export function PartnerCreateCarForm({
                 >
                   {uiText(locale, "Reject", "უარყოფა", "Отклонить")}
                 </button>
-                <Link
-                  href={adminReview.backHref}
+                <button
+                  type="button"
+                  onClick={() => navigateBack(router, adminReview.backHref)}
                   className="inline-flex min-h-10 items-center justify-center min-w-0 break-words rounded-md border border-slate-300 bg-white px-3 py-1.5 text-center text-xs font-bold text-slate-700 sm:px-4"
                 >
                   {adminReview.backLabel}
-                </Link>
+                </button>
               </div>
             </div>
           ) : (
@@ -3000,7 +3003,7 @@ export function PartnerCreateCarForm({
             <button
               type="button"
               className="mt-5 w-full rounded-xl bg-sky-600 py-2.5 font-bold text-white"
-              onClick={() => router.push(PARTNER_BASE)}
+              onClick={() => finishAndGo(router, PARTNER_BASE)}
             >
               {cc.continue}
             </button>

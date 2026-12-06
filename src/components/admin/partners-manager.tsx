@@ -542,7 +542,9 @@ export function PartnersManager({
       router.refresh();
       // Open the same review window as Profiles (not the legacy summary modal).
       if (mode === "queue" && nextStatus === "APPROVED") {
-        router.replace(`${ADMIN_BASE}/moderation`);
+        // Stay in history: return to the queue page that opened this action.
+        const { navigateBack } = await import("@/lib/navigation/history-back");
+        navigateBack(router, `${ADMIN_BASE}/moderation`);
       } else {
         openDetail(id);
       }

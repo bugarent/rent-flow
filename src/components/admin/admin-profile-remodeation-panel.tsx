@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
+import { HistoryBackButton } from "@/components/navigation/history-back-button";
 import { PartnerLocaleProvider } from "@/components/providers/partner-locale-context";
 import { PartnerMoneyProvider } from "@/components/providers/partner-money-context";
 import {
@@ -119,9 +119,12 @@ export function AdminProfileRemoderationPanel({
     return (
       <div className="mx-auto max-w-4xl px-4 py-10">
         <p className="text-sm font-semibold text-red-700">{error || "Partner not found"}</p>
-        <Link href={backHref} className="mt-4 inline-block text-sm font-bold text-sky-800 underline">
+        <HistoryBackButton
+          fallbackHref={backHref}
+          className="mt-4 inline-block text-sm font-bold text-sky-800 underline"
+        >
           {label}
-        </Link>
+        </HistoryBackButton>
       </div>
     );
   }
