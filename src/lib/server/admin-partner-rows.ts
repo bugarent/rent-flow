@@ -41,6 +41,9 @@ export type AdminPartnerRow = {
   telegramActive?: boolean;
   /** Lower-case names, email, phones and codes for the admin search box. */
   searchText: string;
+  /** Country-cabinet child of another partner (same PRT / login). */
+  parentPartnerId?: string | null;
+  isCountryCabinet?: boolean;
 };
 
 function partnerSearchText(parts: Array<string | null | undefined>): string {
@@ -108,6 +111,11 @@ export async function loadAdminPartnerRows(): Promise<{
     for (const p of partners) {
       dbCarRefs.set(p.id, { userId: p.userId, carIds: p.cars.map((c) => c.id) });
     }
+    const parentSeqById = new Map(
+      partners
+        .filter((p) => !p.parentPartnerId)
+        .map((p) => [p.id, p.sequentialNumber] as const),
+    );
     initialPartners = partners.map((p) => {
       const unreadReapply = (p as { unreadReapplyCount?: number }).unreadReapplyCount ?? 0;
       const unreadForAdmin = needsAdminAction(p.status)
@@ -119,6 +127,10 @@ export async function loadAdminPartnerRows(): Promise<{
         secondaryPhone: p.secondaryPhone,
         companySettings: p.companySettings,
       });
+      const displaySeq = p.parentPartnerId
+        ? (parentSeqById.get(p.parentPartnerId) ?? null)
+        : p.sequentialNumber;
+      const partnerCode = formatPartnerCode(displaySeq);
       return {
         id: p.id,
         searchText: partnerSearchText([
@@ -135,14 +147,14 @@ export async function loadAdminPartnerRows(): Promise<{
           phones.phone,
           phones.secondaryPhone,
           p.personalId,
-          formatPartnerCode(p.sequentialNumber),
+          partnerCode,
         ]),
         displayName: partnerDisplayName(p),
         kind: p.kind as "COMPANY" | "PRIVATE",
         status: p.status,
         statusLabel: partnerStatusLabel(p.status),
-        sequentialNumber: p.sequentialNumber,
-        partnerCode: formatPartnerCode(p.sequentialNumber),
+        sequentialNumber: displaySeq,
+        partnerCode,
         personalId: p.personalId || "",
         fleetSize: p.fleetSize,
         carCount: p._count.cars,
@@ -150,12 +162,14 @@ export async function loadAdminPartnerRows(): Promise<{
         ...phones,
         country: countryNames(p.operatingCountryIso2s),
         countryIso2s: parseIso2List(p.operatingCountryIso2s),
-        hasUser: Boolean(p.userId),
+        hasUser: Boolean(p.userId || p.parentPartnerId),
         unreadReapplyCount: unreadReapply,
         unreadForAdmin,
         updatedAt: p.updatedAt.toISOString(),
         source: "db" as const,
         telegramActive: Boolean(p.telegramChatId && p.telegramVerifiedAt),
+        parentPartnerId: p.parentPartnerId || null,
+        isCountryCabinet: Boolean(p.parentPartnerId),
       };
     });
   } catch (error) {

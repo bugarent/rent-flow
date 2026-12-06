@@ -43,6 +43,7 @@ type PartnerLite = {
   companySettings?: unknown;
   operatingCountryIso2s?: unknown;
   profileModeration?: unknown;
+  parentPartnerId?: string | null;
 };
 
 function countriesLockMeta(partner: { status: string; approvedAt?: Date | null }, moderation: PartnerProfileModeration) {
@@ -121,7 +122,16 @@ export async function GET() {
   try {
     const partner = await resolvePartnerForSession(session.user.id, session.user.email);
     if (!partner) return NextResponse.json({ error: "Partner profile not found" }, { status: 404 });
-    const settings = await resolveCompanySettings(partner);
+    let settings = await resolveCompanySettings(partner);
+    try {
+      const { overlayRootPersonalInfo } = await import("@/lib/server/sync-shared-personal-info");
+      settings = await overlayRootPersonalInfo(
+        partner as { id: string; parentPartnerId?: string | null },
+        settings,
+      );
+    } catch {
+      /* keep cabinet settings */
+    }
     const moderation = await resolveProfileModeration(partner as { id: string; profileModeration?: unknown });
     return NextResponse.json({
       settings,
@@ -427,6 +437,19 @@ export async function PATCH(req: Request) {
       } catch (syncError) {
         console.warn("[partners/company-settings] tariff range sync", syncError);
       }
+    }
+
+    // One login family: personal-info identity is identical on every country cabinet.
+    try {
+      const { syncSharedPersonalInfoAcrossCabinets } = await import(
+        "@/lib/server/sync-shared-personal-info"
+      );
+      await syncSharedPersonalInfoAcrossCabinets({
+        actorPartnerId: partner.id,
+        sharedFrom: nextSettings,
+      });
+    } catch (syncPersonalError) {
+      console.warn("[partners/company-settings] shared personal sync", syncPersonalError);
     }
 
     return NextResponse.json({

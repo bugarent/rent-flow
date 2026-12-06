@@ -20,27 +20,35 @@ export async function GET() {
       orderBy: [{ status: "asc" }, { createdAt: "desc" }],
       include: {
         user: { select: { firstName: true, lastName: true, status: true } },
+        parentPartner: { select: { sequentialNumber: true } },
         _count: { select: { cars: true } },
       },
     });
 
     return NextResponse.json(
-      partners.map((p) => ({
-        id: p.id,
-        displayName: partnerDisplayName(p),
-        kind: p.kind,
-        status: p.status,
-        statusLabel: partnerStatusLabel(p.status),
-        sequentialNumber: p.sequentialNumber,
-        partnerCode: formatPartnerCode(p.sequentialNumber),
-        fleetSize: p.fleetSize,
-        carCount: p._count.cars,
-        email: p.email,
-        phone: displayInternationalPhone(p.phone),
-        hasUser: Boolean(p.userId),
-        unreadReapplyCount: p.unreadReapplyCount ?? 0,
-        updatedAt: p.updatedAt.toISOString(),
-      })),
+      partners.map((p) => {
+        const displaySeq = p.parentPartnerId
+          ? (p.parentPartner?.sequentialNumber ?? null)
+          : p.sequentialNumber;
+        return {
+          id: p.id,
+          displayName: partnerDisplayName(p),
+          kind: p.kind,
+          status: p.status,
+          statusLabel: partnerStatusLabel(p.status),
+          sequentialNumber: displaySeq,
+          partnerCode: formatPartnerCode(displaySeq),
+          fleetSize: p.fleetSize,
+          carCount: p._count.cars,
+          email: p.email,
+          phone: displayInternationalPhone(p.phone),
+          hasUser: Boolean(p.userId || p.parentPartnerId),
+          unreadReapplyCount: p.unreadReapplyCount ?? 0,
+          updatedAt: p.updatedAt.toISOString(),
+          parentPartnerId: p.parentPartnerId,
+          isCountryCabinet: Boolean(p.parentPartnerId),
+        };
+      }),
     );
   } catch (error) {
     console.error("[admin/partners GET]", error);

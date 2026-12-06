@@ -18,9 +18,13 @@ type SqlClient = {
   $queryRaw: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<Array<{ value: number | bigint }>>;
   $executeRaw: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<number>;
   partner: {
-    findMany: (args: object) => Promise<Array<{ id: string; sequentialNumber?: number | null }>>;
-    findUnique: (args: object) => Promise<{ id: string; sequentialNumber: number | null } | null>;
-    updateMany: (args: object) => Promise<unknown>;
+    findMany: (args: object) => Promise<Array<{ id: string; sequentialNumber?: number | null; parentPartnerId?: string | null }>>;
+    findUnique: (args: object) => Promise<{
+      id: string;
+      sequentialNumber: number | null;
+      parentPartnerId?: string | null;
+    } | null>;
+    updateMany: (args: object) => Promise<{ count?: number } | unknown>;
     update: (args: object) => Promise<unknown>;
     aggregate: (args: object) => Promise<{ _max: { sequentialNumber: number | null } }>;
   };
@@ -285,14 +289,54 @@ async function setSequenceFloor(key: SequentialIdKey, lastIssued: number) {
   `;
 }
 
+/**
+ * Country cabinets never own a PRT — they inherit the parent login’s number.
+ * Clear any wrongly assigned codes (e.g. from an older backfill).
+ */
+export async function clearCountryCabinetSequentialNumbers(): Promise<number> {
+  try {
+    const result = (await db.partner.updateMany({
+      where: {
+        parentPartnerId: { not: null },
+        sequentialNumber: { not: null },
+      },
+      data: { sequentialNumber: null },
+    })) as { count?: number };
+    return Number(result?.count || 0);
+  } catch (error) {
+    console.warn("[clearCountryCabinetSequentialNumbers]", error);
+    return 0;
+  }
+}
+
 /** Assign a unique PRT- code to one partner if missing / legacy (< 1000). */
 export async function ensurePartnerSequentialNumber(partnerId: string): Promise<number | null> {
   try {
     const row = await db.partner.findUnique({
       where: { id: partnerId },
-      select: { id: true, sequentialNumber: true },
+      select: { id: true, sequentialNumber: true, parentPartnerId: true },
     });
     if (!row) return null;
+
+    // Clones share the parent PRT — never allocate a new number for a country cabinet.
+    if (row.parentPartnerId) {
+      if (row.sequentialNumber != null) {
+        await db.partner.update({
+          where: { id: partnerId },
+          data: { sequentialNumber: null },
+        });
+      }
+      const parent = await db.partner.findUnique({
+        where: { id: row.parentPartnerId },
+        select: { id: true, sequentialNumber: true },
+      });
+      if (!parent) return null;
+      if (parent.sequentialNumber != null && parent.sequentialNumber >= PORTAL_ID_START) {
+        return parent.sequentialNumber;
+      }
+      return ensurePartnerSequentialNumber(parent.id);
+    }
+
     if (row.sequentialNumber != null && row.sequentialNumber >= PORTAL_ID_START) {
       return row.sequentialNumber;
     }
@@ -319,8 +363,12 @@ let backfillAttempted = false;
 /** Assign missing IDs and remumber legacy values below 1000 so sequences stay independent. */
 export async function backfillSequentialIds() {
   if (backfillAttempted) return;
+  // Country cabinets must keep sequentialNumber null and reuse the parent PRT in the UI.
+  await clearCountryCabinetSequentialNumbers();
+
   const approvedPartners = await db.partner.findMany({
     where: {
+      parentPartnerId: null,
       OR: [{ sequentialNumber: null }, { sequentialNumber: { lt: PORTAL_ID_START } }],
     },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],

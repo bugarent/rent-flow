@@ -30,6 +30,8 @@ export async function GET(req: Request) {
   const country = (searchParams.get("country") || "").trim().toUpperCase();
 
   try {
+    const { clearCountryCabinetSequentialNumbers } = await import("@/lib/sequential-ids");
+    await clearCountryCabinetSequentialNumbers();
     await backfillSequentialIds();
   } catch (error) {
     console.error("[admin/directory backfill]", error);
@@ -96,12 +98,19 @@ export async function GET(req: Request) {
         locations: {
           include: { airport: { include: { city: { include: { country: true } } } } },
         },
+        parentPartner: { select: { id: true, sequentialNumber: true, user: { select: { firstName: true, lastName: true } } } },
       },
     });
 
     const mapped = (partners as Array<Record<string, unknown> & {
       id: string;
       sequentialNumber: number | null;
+      parentPartnerId?: string | null;
+      parentPartner?: {
+        id: string;
+        sequentialNumber: number | null;
+        user?: { firstName?: string; lastName?: string } | null;
+      } | null;
       kind: string;
       companyName: string;
       contactName: string;
@@ -111,6 +120,7 @@ export async function GET(req: Request) {
       messenger?: string;
       messengers?: unknown;
       operatingCountryIso2s?: unknown;
+      operationCountryIso2?: string | null;
       representativeFirstName?: string | null;
       representativeLastName?: string | null;
       status: string;
@@ -123,6 +133,12 @@ export async function GET(req: Request) {
         iso2,
         name: worldCountryName(iso2),
       }));
+      if (p.operationCountryIso2) {
+        const iso2 = String(p.operationCountryIso2).trim().toUpperCase();
+        if (iso2 && !operating.some((c) => c.iso2 === iso2)) {
+          operating.push({ iso2, name: worldCountryName(iso2) });
+        }
+      }
       const countries: Array<{ iso2: string; name: string }> = [
         ...new Map(
           [
@@ -134,16 +150,20 @@ export async function GET(req: Request) {
           ],
         ).values(),
       ];
+      const displaySeq = p.parentPartnerId
+        ? (p.parentPartner?.sequentialNumber ?? null)
+        : p.sequentialNumber;
+      const loginUser = p.user || p.parentPartner?.user || null;
       return {
         id: p.id,
-        code: formatPartnerCode(p.sequentialNumber) ?? "—",
-        sequentialNumber: p.sequentialNumber,
+        code: formatPartnerCode(displaySeq) ?? "—",
+        sequentialNumber: displaySeq,
         name: partnerDisplayName(p),
         kind: p.kind,
         companyName: p.companyName,
         contactName: p.contactName,
-        firstName: p.representativeFirstName || p.user?.firstName || "",
-        lastName: p.representativeLastName || p.user?.lastName || "",
+        firstName: p.representativeFirstName || loginUser?.firstName || "",
+        lastName: p.representativeLastName || loginUser?.lastName || "",
         email: p.email,
         phone: displayInternationalPhone(p.phone),
         secondaryPhone: p.secondaryPhone ? displayInternationalPhone(p.secondaryPhone) : null,
@@ -154,6 +174,8 @@ export async function GET(req: Request) {
         country: countries.map((c) => c.name).join(", ") || "—",
         activeCars: p.cars.filter((car) => car.status === "APPROVED").length,
         fleetSize: p.fleetSize,
+        parentPartnerId: p.parentPartnerId || null,
+        isCountryCabinet: Boolean(p.parentPartnerId),
       };
     });
 

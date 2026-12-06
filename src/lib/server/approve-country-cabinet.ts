@@ -109,7 +109,7 @@ export async function approveCountryCabinetApplication(applicationId: string) {
   const idSeed = `${snap.firstName}${snap.lastName}`.replace(/\s+/g, "");
   const personalId = (idSeed.length >= 5 ? idSeed : `${idSeed}00000`).slice(0, 40);
 
-  const settings = cleanCabinetSettings({
+  let settings = cleanCabinetSettings({
     companyName,
     email: app.parentEmail,
     snap,
@@ -121,9 +121,25 @@ export async function approveCountryCabinetApplication(applicationId: string) {
   try {
     const parent = await prisma.partner.findUnique({
       where: { id: app.parentPartnerId },
-      select: { companyName: true, kind: true },
+      select: { companyName: true, kind: true, companySettings: true },
     });
     if (!parent) throw new Error("parent_missing");
+
+    // Keep personal-info identity identical to the parent login.
+    try {
+      const { resolveCompanySettings } = await import("@/lib/server/partner-company-settings-store");
+      const { mergeSharedPersonalInfo } = await import("@/lib/partners/shared-personal-info");
+      const parentSettings = await resolveCompanySettings({
+        id: app.parentPartnerId,
+        companySettings: parent.companySettings,
+        companyName: parent.companyName,
+        email: app.parentEmail,
+        phone: snap.phone,
+      });
+      settings = mergeSharedPersonalInfo(settings, parentSettings);
+    } catch {
+      /* keep application snapshot */
+    }
 
     const brand = (parent.companyName || companyName).slice(0, 120);
 

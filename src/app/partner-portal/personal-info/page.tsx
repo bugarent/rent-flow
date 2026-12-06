@@ -79,7 +79,8 @@ export default async function PartnerPersonalInfoPage() {
         resolveProfileModeration(partner as { id: string; profileModeration?: unknown }),
         resolvePartnerSeasonalPricing(partner).catch(() => null),
       ]);
-      settings = resolvedSettings;
+      const { overlayRootPersonalInfo } = await import("@/lib/server/sync-shared-personal-info");
+      settings = await overlayRootPersonalInfo(partner, resolvedSettings);
       countriesEditable = canEditDeliveryCountries({
         status: partner.status,
         approvedAt: partner.approvedAt,
