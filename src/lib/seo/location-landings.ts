@@ -120,6 +120,11 @@ export function buildSeoLocations(
 const seoLocationCache = createTtlCache<SeoLocation[]>(30_000);
 let seoLocationInflight: Promise<SeoLocation[]> | null = null;
 
+export function clearSeoLocationCache() {
+  seoLocationCache.clear();
+  seoLocationInflight = null;
+}
+
 export async function listSeoLocations(): Promise<SeoLocation[]> {
   const cached = seoLocationCache.get();
   if (cached) return cached;

@@ -73,6 +73,11 @@ export async function POST(req: Request) {
         console.warn("[homepage/airports POST] translations", error),
       ),
     );
+    after(() => {
+      void import("@/lib/server/search-engine-indexing")
+        .then((m) => m.notifySearchEnginesOfLocationChange({ code: row.iata }))
+        .catch((error) => console.warn("[homepage/airports POST] indexing", error));
+    });
     return NextResponse.json(row, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {

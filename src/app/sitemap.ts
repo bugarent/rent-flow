@@ -25,13 +25,42 @@ async function loadApprovedCarIds(): Promise<CarSitemapRow[]> {
   }
 }
 
-async function loadAirportCards(): Promise<Array<{ iata: string; updatedAt?: string }> > {
+async function loadAirportCards(): Promise<Array<{ iata: string; updatedAt?: string }>> {
   try {
     const { listHomepageAirports } = await import("@/lib/server/homepage-airports-store");
     return (await listHomepageAirports()).filter((row) => row.iata.trim());
   } catch {
     return [];
   }
+}
+
+async function loadLocationLastMods(): Promise<Map<string, Date>> {
+  const map = new Map<string, Date>();
+  try {
+    const { getSeoCoverage } = await import("@/lib/server/seo-coverage");
+    const coverage = await getSeoCoverage();
+    for (const airport of coverage.airports) {
+      if (!airport.updatedAt) continue;
+      const at = new Date(airport.updatedAt);
+      if (!Number.isNaN(at.getTime())) map.set(normalizeLocationCode(airport.iata), at);
+    }
+  } catch {
+    /* optional */
+  }
+  try {
+    const cards = await loadAirportCards();
+    for (const row of cards) {
+      const code = normalizeLocationCode(row.iata);
+      if (!code || !row.updatedAt) continue;
+      const at = new Date(row.updatedAt);
+      if (Number.isNaN(at.getTime())) continue;
+      const prev = map.get(code);
+      if (!prev || at > prev) map.set(code, at);
+    }
+  } catch {
+    /* optional */
+  }
+  return map;
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -61,7 +90,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: entry.priority,
   }));
 
-  const cars = await softTimeout(loadApprovedCarIds(), [], 2500);
+  const [cars, seoLocations, lastMods] = await Promise.all([
+    softTimeout(loadApprovedCarIds(), [], 2500),
+    softTimeout(listSeoLocations(), [], 12000),
+    softTimeout(loadLocationLastMods(), new Map<string, Date>(), 2500),
+  ]);
+
   const carEntries: MetadataRoute.Sitemap = cars.map((car) => ({
     url: carDetailCanonicalUrl(car.id),
     lastModified: car.updatedAt ? new Date(car.updatedAt) : now,
@@ -69,13 +103,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  const seoLocations = await softTimeout(listSeoLocations(), [], 12000);
   const locationEntries: MetadataRoute.Sitemap = [];
   for (const locale of SEO_LANDING_LOCALES) {
     for (const loc of seoLocations) {
+      const lastModified = lastMods.get(normalizeLocationCode(loc.code)) || now;
       locationEntries.push({
         url: `${SITE_URL}${seoLandingPath(locale, loc.slug)}`,
-        lastModified: now,
+        lastModified,
         changeFrequency: "weekly",
         priority: loc.kind === "airport" ? 0.92 : 0.88,
       });
@@ -93,7 +127,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     seenAirport.add(code);
     airportEntries.push({
       url: `${SITE_URL}/airport/${encodeURIComponent(code)}`,
-      lastModified: row.updatedAt ? new Date(row.updatedAt) : now,
+      lastModified: row.updatedAt ? new Date(row.updatedAt) : lastMods.get(code) || now,
       changeFrequency: "weekly",
       priority: 0.9,
     });

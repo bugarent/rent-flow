@@ -9,6 +9,7 @@ import {
   saveCountryCover,
 } from "@/lib/server/country-covers-store";
 import { findCountryCover } from "@/lib/server/country-cover-auto";
+import { after } from "next/server";
 import { revalidatePublishedContent } from "@/lib/server/revalidate-public-content";
 
 export const maxDuration = 60;
@@ -32,6 +33,16 @@ export async function POST(req: Request) {
     const cover = await buildCountryCover(file, iso, clampFocal(form?.get("focalX")));
     const uploaded = await saveCountryCover(iso, { ...cover, source: "admin" });
     revalidatePublishedContent();
+    after(() => {
+      void import("@/lib/server/search-engine-indexing")
+        .then((m) =>
+          m.notifySearchEnginesOfLocationChange({
+            paths: ["/", "/locations", "/sitemap.xml"],
+            includeHomeAndSitemap: true,
+          }),
+        )
+        .catch((error) => console.warn("[admin/country-covers POST] indexing", error));
+    });
     return NextResponse.json({ uploaded });
   } catch (error) {
     console.error("[admin/country-covers POST]", error);

@@ -155,12 +155,17 @@ export default async function AirportInfoPage({
   const url = absoluteUrl(canonicalPath);
   const breadcrumbId = `${url}#breadcrumb`;
   const faqId = `${url}#faq`;
-  const [footerContact, extras] = await Promise.all([
+  const [footerContact, extras, currenciesAccepted] = await Promise.all([
     softTimeout(getFooterContactConfig(), emptyFooterContact(), 1500),
     softTimeout(
       loadLocationLandingExtras(seoLocation),
       { samples: [], lowPriceEur: null, offerCount: null },
       2500,
+    ),
+    softTimeout(
+      import("@/lib/server/seo-coverage").then((m) => m.currenciesForCountry(country)),
+      "EUR, USD, GBP, GEL",
+      400,
     ),
   ]);
   const catalog = CATALOG_AIRPORTS.find((a) => a.iata === code);
@@ -194,8 +199,16 @@ export default async function AirportInfoPage({
       addressCountry: country || undefined,
       latitude: catalog?.latitude ?? null,
       longitude: catalog?.longitude ?? null,
+      currenciesAccepted,
+      priceCurrency: "EUR",
       areaServed: /^CITY-/i.test(code)
-        ? { "@type": "City", name: airportName }
+        ? {
+            "@type": "City",
+            name: airportName,
+            ...(countryLabel
+              ? { containedInPlace: { "@type": "Country" as const, name: countryLabel } }
+              : {}),
+          }
         : { "@type": "Airport", name: airportName, iataCode: code },
     }),
     ...(faqLd ? [faqLd] : []),

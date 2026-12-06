@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminSession } from "@/lib/auth/sessions";
 import {
@@ -63,6 +63,11 @@ export async function POST(req: Request) {
       maxDeliveryPriceEur: body.maxDeliveryPriceEur,
       isActive: body.isActive ?? true,
       sortOrder: body.sortOrder,
+    });
+    after(() => {
+      void import("@/lib/server/search-engine-indexing")
+        .then((m) => m.notifySearchEnginesOfLocationChange({ code: row.iata || row.airportId }))
+        .catch((error) => console.warn("[admin/delivery POST] indexing", error));
     });
     return NextResponse.json(row, { status: 201 });
   } catch (error) {

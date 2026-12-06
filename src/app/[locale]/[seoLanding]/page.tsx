@@ -103,13 +103,20 @@ export default async function SeoLocationLandingPage({
   const faqId = `${pageUrl}#faq`;
   const pickup = encodeURIComponent(location.code);
   const searchHref = `/cars?pickup=${pickup}`;
-  const [extras, footerContact] = await Promise.all([
+  const [extras, footerContact, currenciesAccepted] = await Promise.all([
     softTimeout(
       loadLocationLandingExtras(location),
       { samples: [], lowPriceEur: null, offerCount: null, imageUrl: undefined },
       2500,
     ),
     softTimeout(getFooterContactConfig(), emptyFooterContact(), 1500),
+    softTimeout(
+      import("@/lib/server/seo-coverage").then((m) =>
+        m.currenciesForCountry(location.countryIso2),
+      ),
+      "EUR, USD, GBP, GEL",
+      400,
+    ),
   ]);
 
   const popular = uniqueOtherLocations(locations, location, 12);
@@ -149,9 +156,22 @@ export default async function SeoLocationLandingPage({
       longitude: extras.longitude,
       lowPriceEur: extras.lowPriceEur,
       offerCount: extras.offerCount,
+      currenciesAccepted,
+      priceCurrency: "EUR",
       areaServed:
         location.kind === "city"
-          ? { "@type": "City", name: location.cityName }
+          ? {
+              "@type": "City",
+              name: location.cityName,
+              ...(copy.breadcrumbCountry
+                ? {
+                    containedInPlace: {
+                      "@type": "Country" as const,
+                      name: copy.breadcrumbCountry,
+                    },
+                  }
+                : {}),
+            }
           : {
               "@type": "Airport",
               name: location.placeName,

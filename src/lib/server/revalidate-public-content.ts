@@ -20,8 +20,22 @@ export function revalidatePublishedContent() {
   revalidatePublicData();
   purgePublicEdgeCache();
   try {
+    // SEO coverage / landing lists live in TTL memory — clear on every public publish.
+    void import("@/lib/server/seo-coverage")
+      .then((m) => m.clearSeoCoverageCache())
+      .catch(() => undefined);
+    void import("@/lib/seo/location-landings")
+      .then((m) => m.clearSeoLocationCache())
+      .catch(() => undefined);
+  } catch {
+    /* optional */
+  }
+  try {
     revalidatePath("/", "layout");
     revalidatePath("/cars");
+    revalidatePath("/locations");
+    revalidatePath("/sitemap.xml");
+    revalidatePath("/robots.txt");
     revalidatePath("/terms");
     revalidatePath("/privacy");
     revalidatePath("/contact");

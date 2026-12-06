@@ -11,15 +11,36 @@ export type LocalBusinessContact = {
   address?: string;
 };
 
-/** Organization + AutoRental (CarRental) focused on Georgian airports / Kutaisi. */
+/** Organization + AutoRental (CarRental); areaServed is filled from Neon when available. */
 export type AggregateRatingInput = {
   ratingValue: number;
   reviewCount: number;
 };
 
+export type AreaServedJsonLd =
+  | { "@type": "Country"; name: string }
+  | { "@type": "Airport"; name: string; iataCode?: string }
+  | {
+      "@type": "City";
+      name: string;
+      containedInPlace?: { "@type": "Country"; name: string };
+    };
+
+const DEFAULT_AREA_SERVED: AreaServedJsonLd[] = [
+  { "@type": "Country", name: "Georgia" },
+  { "@type": "Airport", name: "Kutaisi International Airport", iataCode: "KUT" },
+  { "@type": "Airport", name: "Tbilisi International Airport", iataCode: "TBS" },
+  { "@type": "Airport", name: "Batumi International Airport", iataCode: "BUS" },
+];
+
 export function buildLocalBusinessJsonLd(
   contact?: LocalBusinessContact,
   aggregateRating?: AggregateRatingInput | null,
+  opts?: {
+    areaServed?: AreaServedJsonLd[];
+    currenciesAccepted?: string;
+    description?: string;
+  },
 ) {
   const telephone = contact?.phone?.trim() || undefined;
   const email = contact?.email?.trim() || SUPPORT_EMAIL;
@@ -38,41 +59,31 @@ export function buildLocalBusinessJsonLd(
           worstRating: 1,
         }
       : undefined;
+  const areaServed =
+    opts?.areaServed && opts.areaServed.length ? opts.areaServed : DEFAULT_AREA_SERVED;
+  const countries = areaServed.filter((row) => row["@type"] === "Country").map((row) => row.name);
+  const description =
+    opts?.description?.trim() ||
+    (countries.length
+      ? `Airport and city car rental across ${countries.slice(0, 8).join(", ")}${countries.length > 8 ? " and more" : ""}. Verified partners, transparent pricing and delivery.`
+      : "Airport car rental with verified partners, transparent pricing and airport delivery.");
 
   return {
     "@context": "https://schema.org",
-    "@type": ["AutoRental", "LocalBusiness", "CarRental"],
+    "@type": ["AutoRental", "Organization", "LocalBusiness", "CarRental"],
     "@id": `${SITE_URL}/#organization`,
     name: SEO_SITE_NAME,
     alternateName: BRAND_ALTERNATES,
     url: SITE_URL,
     logo: absoluteUrl("/brand/rac-logo.png"),
     image: absoluteUrl("/images/hero-tarmac.webp"),
-    description:
-      "Airport car rental in Georgia — Kutaisi International Airport (KUT), Tbilisi (TBS) and Batumi (BUS). Verified partners, transparent pricing and airport delivery.",
+    description,
     email,
     ...(telephone ? { telephone } : {}),
     priceRange: "$$",
-    currenciesAccepted: "EUR, USD, GBP, GEL",
+    currenciesAccepted: opts?.currenciesAccepted?.trim() || "EUR, USD, GBP, GEL",
     paymentAccepted: "Credit Card, PayPal",
-    areaServed: [
-      { "@type": "Country", name: "Georgia" },
-      {
-        "@type": "Airport",
-        name: "Kutaisi International Airport",
-        iataCode: "KUT",
-      },
-      {
-        "@type": "Airport",
-        name: "Tbilisi International Airport",
-        iataCode: "TBS",
-      },
-      {
-        "@type": "Airport",
-        name: "Batumi International Airport",
-        iataCode: "BUS",
-      },
-    ],
+    areaServed,
     address: {
       "@type": "PostalAddress",
       addressCountry: "GE",
@@ -89,7 +100,7 @@ export function buildLocalBusinessJsonLd(
   };
 }
 
-/** Per city/airport landing: AutoRental + LocalBusiness with optional AggregateOffer. */
+/** Per city/airport/country landing: AutoRental + LocalBusiness with optional AggregateOffer. */
 export function buildLocationAutoRentalJsonLd(input: {
   name: string;
   description: string;
@@ -101,10 +112,9 @@ export function buildLocationAutoRentalJsonLd(input: {
   addressCountry?: string;
   latitude?: number | null;
   longitude?: number | null;
-  areaServed:
-    | { "@type": "Airport"; name: string; iataCode?: string }
-    | { "@type": "City"; name: string }
-    | { "@type": "Country"; name: string };
+  areaServed: AreaServedJsonLd | AreaServedJsonLd[];
+  currenciesAccepted?: string;
+  priceCurrency?: string;
   lowPriceEur?: number | null;
   offerCount?: number | null;
   openingHours?: string[] | null;
@@ -125,6 +135,7 @@ export function buildLocationAutoRentalJsonLd(input: {
   const telephone = input.telephone?.trim() || undefined;
   const email = input.email?.trim() || SUPPORT_EMAIL;
   const hours = (input.openingHours || []).map((h) => h.trim()).filter(Boolean);
+  const priceCurrency = input.priceCurrency?.trim() || "EUR";
 
   return {
     "@context": "https://schema.org",
@@ -137,7 +148,7 @@ export function buildLocationAutoRentalJsonLd(input: {
     email,
     ...(telephone ? { telephone } : {}),
     priceRange: "$$",
-    currenciesAccepted: "EUR, USD, GBP, GEL",
+    currenciesAccepted: input.currenciesAccepted?.trim() || "EUR, USD, GBP, GEL",
     paymentAccepted: "Credit Card, PayPal",
     areaServed: input.areaServed,
     address: {
@@ -162,7 +173,7 @@ export function buildLocationAutoRentalJsonLd(input: {
       ? {
           makesOffer: {
             "@type": "AggregateOffer",
-            priceCurrency: "EUR",
+            priceCurrency,
             ...(low ? { lowPrice: low } : {}),
             ...(count ? { offerCount: count } : {}),
             availability: "https://schema.org/InStock",
@@ -195,19 +206,25 @@ export function buildWebSiteJsonLd() {
   };
 }
 
-export function buildServiceJsonLd() {
+export function buildServiceJsonLd(opts?: {
+  areaServed?: AreaServedJsonLd[];
+  description?: string;
+  name?: string;
+}) {
+  const areaServed =
+    opts?.areaServed && opts.areaServed.length
+      ? opts.areaServed
+      : ([{ "@type": "Country", name: "Georgia" }] as AreaServedJsonLd[]);
   return {
     "@context": "https://schema.org",
     "@type": "Service",
-    name: "Airport car rental in Georgia",
+    name: opts?.name?.trim() || "Airport and city car rental",
     serviceType: "Car rental",
     provider: { "@id": `${SITE_URL}/#organization` },
-    areaServed: {
-      "@type": "Country",
-      name: "Georgia",
-    },
+    areaServed,
     description:
-      "Self-drive car rental with airport delivery at Kutaisi (KUT), Tbilisi (TBS) and Batumi (BUS).",
+      opts?.description?.trim() ||
+      "Self-drive car rental with airport and city delivery from verified partners.",
     url: SITE_URL,
   };
 }

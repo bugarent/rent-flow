@@ -42,6 +42,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         console.warn("[homepage/airports PATCH] translations", error),
       ),
     );
+    after(() => {
+      void import("@/lib/server/search-engine-indexing")
+        .then((m) => m.notifySearchEnginesOfLocationChange({ code: row.iata }))
+        .catch((error) => console.warn("[homepage/airports PATCH] indexing", error));
+    });
     return NextResponse.json(row);
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -61,7 +66,25 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
       return NextResponse.json({ error: "Admin access required" }, { status: 403 });
     }
     const { id } = await params;
+    let code = "";
+    try {
+      const { listHomepageAirports } = await import("@/lib/server/homepage-airports-store");
+      const before = await listHomepageAirports();
+      code = before.find((row) => row.id === id)?.iata || "";
+    } catch {
+      /* optional */
+    }
     await deleteHomepageAirport(id);
+    after(() => {
+      void import("@/lib/server/search-engine-indexing")
+        .then((m) =>
+          m.notifySearchEnginesOfLocationChange({
+            code,
+            includeHomeAndSitemap: true,
+          }),
+        )
+        .catch((error) => console.warn("[homepage/airports DELETE] indexing", error));
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[homepage/airports DELETE]", error);

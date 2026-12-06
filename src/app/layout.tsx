@@ -95,11 +95,12 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Admin and partner pages do not show this contact. A cold database must not
   // hold their first byte. Public pages wait only briefly; the shell fills the
   // rest from the last visit and /api/footer-contact.
-  const [fxRates, footerContact, googleReviews] = portal
+  const [fxRates, footerContact, googleReviews, seoCoverage] = portal
     ? [
         defaultFxRates(),
         emptyFooterContact(),
         null as { placeRating: number | null; userRatingsTotal: number | null } | null,
+        null as Awaited<ReturnType<typeof import("@/lib/server/seo-coverage").getSeoCoverage>> | null,
       ]
     : await Promise.all([
         softTimeout(cachedFxRates(), defaultFxRates(), 250),
@@ -115,6 +116,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           { placeRating: null, userRatingsTotal: null },
           300,
         ),
+        softTimeout(
+          import("@/lib/server/seo-coverage").then((m) => m.getSeoCoverage()),
+          null,
+          400,
+        ),
       ]);
   const dir = isRtl(locale) ? "rtl" : "ltr";
   const aggregateRating =
@@ -127,6 +133,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           reviewCount: googleReviews.userRatingsTotal,
         }
       : null;
+  const areaServed = seoCoverage?.areaServed;
+  const currenciesAccepted = seoCoverage?.currenciesAccepted;
 
   return (
     <html
@@ -157,8 +165,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
                 address: formatFooterAddress(footerContact.address),
               },
               aggregateRating,
+              {
+                ...(areaServed?.length ? { areaServed } : {}),
+                ...(currenciesAccepted ? { currenciesAccepted } : {}),
+              },
             ),
-            buildServiceJsonLd(),
+            buildServiceJsonLd({
+              ...(areaServed?.length ? { areaServed } : {}),
+            }),
           ]}
         />
         <AppProviders locale={locale} currency={currency} fxRates={fxRates}>
