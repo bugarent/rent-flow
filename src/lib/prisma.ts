@@ -5,7 +5,7 @@ import { Pool, type PoolClient } from "pg";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 import { databaseHost, databaseUrl } from "@/lib/database-url";
 
-const CLIENT_REV = 10;
+const CLIENT_REV = 11;
 
 /**
  * How long every query skips Postgres after a connection failure.

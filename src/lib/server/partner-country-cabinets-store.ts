@@ -146,3 +146,29 @@ export async function updateCountryCabinetApplication(
 export async function markCountryCabinetRead(id: string): Promise<void> {
   await updateCountryCabinetApplication(id, { unreadForAdmin: 0 });
 }
+
+/** Partner-initiated removal of a clone cabinet (not the main/root cabinet). */
+export async function removeCountryCabinetApplication(
+  id: string,
+  parentPartnerId: string,
+): Promise<CountryCabinetApplication | null> {
+  const parentId = parentPartnerId.trim();
+  return withStoreLock(STORE, async () => {
+    const store = parseStore(await readFileForUpdate(STORE));
+    const index = store.applications.findIndex((row) => row.id === id);
+    if (index < 0) return null;
+    const existing = store.applications[index];
+    if (existing.parentPartnerId !== parentId) return null;
+    if (existing.status !== "APPROVED" && existing.status !== "PENDING") return null;
+    const next: CountryCabinetApplication = {
+      ...existing,
+      status: "REJECTED",
+      rejectionNote: existing.rejectionNote || "removed_by_partner",
+      unreadForAdmin: 0,
+      updatedAt: new Date().toISOString(),
+    };
+    store.applications[index] = next;
+    await writeStore(store);
+    return next;
+  });
+}

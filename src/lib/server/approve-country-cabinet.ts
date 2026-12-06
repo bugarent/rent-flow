@@ -218,3 +218,42 @@ export async function rejectCountryCabinetApplication(applicationId: string, not
   if (!updated) throw new Error("update_failed");
   return updated;
 }
+
+/**
+ * Partner deletes an added country cabinet (never the main/root login partner).
+ * Suspends the child Partner row and marks the application rejected so it leaves the switcher.
+ */
+export async function removeCountryCabinetByPartner(opts: {
+  applicationId: string;
+  parentPartnerId: string;
+}) {
+  const { getCountryCabinetById, removeCountryCabinetApplication } = await import(
+    "@/lib/server/partner-country-cabinets-store"
+  );
+  const app = await getCountryCabinetById(opts.applicationId);
+  if (!app || app.parentPartnerId !== opts.parentPartnerId) throw new Error("not_found");
+  if (app.status !== "APPROVED" && app.status !== "PENDING") throw new Error("not_removable");
+
+  const childId = app.childPartnerId;
+  if (childId) {
+    try {
+      const child = await prisma.partner.findUnique({
+        where: { id: childId },
+        select: { id: true, parentPartnerId: true },
+      });
+      if (child?.parentPartnerId === opts.parentPartnerId) {
+        await prisma.partner.update({
+          where: { id: childId },
+          data: { status: "SUSPENDED" },
+        });
+      }
+    } catch (error) {
+      if (isDbOfflineError(error)) throw new Error("db_offline");
+      throw error;
+    }
+  }
+
+  const updated = await removeCountryCabinetApplication(opts.applicationId, opts.parentPartnerId);
+  if (!updated) throw new Error("update_failed");
+  return updated;
+}

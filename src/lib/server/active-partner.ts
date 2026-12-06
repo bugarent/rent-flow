@@ -63,7 +63,7 @@ export async function resolveRootPartner(
     companyName: root.companyName,
     status: root.status,
     parentPartnerId: null,
-    operationCountryIso2: null,
+    operationCountryIso2: root.operationCountryIso2 ?? null,
     isCountryCabinet: false,
     rootPartnerId: root.id,
   };

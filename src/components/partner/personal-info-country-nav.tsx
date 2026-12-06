@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MoreVertical, Trash2 } from "lucide-react";
 import { CountryFlag } from "@/components/ui/country-flag";
 import {
   PartnerCountryCabinetForm,
@@ -28,6 +28,9 @@ function copyFor(locale: string) {
       cloneShort: "კლონირება",
       cabinets: "კაბინეტები",
       home: "ძირითადი კაბინეტი",
+      remove: "წაშლა",
+      removeConfirm: "წავშალოთ ეს ქვეყნის კაბინეტი? მთავარი კაბინეტი არ წაიშლება.",
+      more: "მეტი",
     };
   }
   if (locale === "ru") {
@@ -36,6 +39,9 @@ function copyFor(locale: string) {
       cloneShort: "Клон",
       cabinets: "Кабинеты",
       home: "Основной кабинет",
+      remove: "Удалить",
+      removeConfirm: "Удалить этот кабинет страны? Основной кабинет не удаляется.",
+      more: "Ещё",
     };
   }
   return {
@@ -43,6 +49,9 @@ function copyFor(locale: string) {
     cloneShort: "Clone",
     cabinets: "Cabinets",
     home: "Main cabinet",
+    remove: "Delete",
+    removeConfirm: "Delete this country cabinet? The main cabinet will not be removed.",
+    more: "More",
   };
 }
 
@@ -53,7 +62,7 @@ export function PersonalInfoCountryNav({
   className,
 }: {
   prefill?: CountryCabinetPrefill;
-  /** Primary cabinet country (ISO2) shown first in the switcher. */
+  /** Fallback only — API `homeCountryIso2` (root partner) wins when present. */
   homeCountryIso2?: string;
   className?: string;
 }) {
@@ -63,8 +72,10 @@ export function PersonalInfoCountryNav({
   const [rows, setRows] = useState<CabinetRow[]>([]);
   const [activePartnerId, setActivePartnerId] = useState<string | null>(null);
   const [parentPartnerId, setParentPartnerId] = useState<string | null>(null);
+  const [apiHomeIso, setApiHomeIso] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [rowMenuId, setRowMenuId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const reload = useCallback(() => {
@@ -75,6 +86,9 @@ export function PersonalInfoCountryNav({
         setRows(Array.isArray(data.applications) ? data.applications : []);
         setParentPartnerId(typeof data.parentPartnerId === "string" ? data.parentPartnerId : null);
         setActivePartnerId(typeof data.activePartnerId === "string" ? data.activePartnerId : null);
+        setApiHomeIso(
+          typeof data.homeCountryIso2 === "string" ? data.homeCountryIso2.trim().toUpperCase() : "",
+        );
       })
       .catch(() => {
         /* keep last */
@@ -86,11 +100,15 @@ export function PersonalInfoCountryNav({
   }, [reload]);
 
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen) {
+      setRowMenuId(null);
+      return;
+    }
     const onDoc = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.closest("[data-cabinet-menu]")) return;
       setMenuOpen(false);
+      setRowMenuId(null);
     };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
@@ -103,7 +121,7 @@ export function PersonalInfoCountryNav({
     ...pending.map((row) => row.countryIso2),
   ];
 
-  const homeIso = (homeCountryIso2 || "").trim().toUpperCase();
+  const homeIso = (apiHomeIso || homeCountryIso2 || "").trim().toUpperCase();
   const homeName = homeIso ? worldCountryName(homeIso) : t.home;
   const onHome =
     !activePartnerId ||
@@ -129,6 +147,29 @@ export function PersonalInfoCountryNav({
     } finally {
       setBusyId(null);
       setMenuOpen(false);
+      setRowMenuId(null);
+    }
+  };
+
+  const removeCabinet = async (row: CabinetRow) => {
+    if (!window.confirm(t.removeConfirm)) return;
+    setBusyId(row.id);
+    setRowMenuId(null);
+    try {
+      const res = await fetch("/api/partners/country-cabinets", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: row.id }),
+      });
+      if (!res.ok) return;
+      const wasActive = row.childPartnerId && row.childPartnerId === activePartnerId;
+      await reload();
+      if (wasActive) {
+        router.push(`${PARTNER_BASE}/personal-info`);
+        router.refresh();
+      }
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -182,7 +223,7 @@ export function PersonalInfoCountryNav({
             {menuOpen ? (
               <div
                 role="listbox"
-                className="absolute end-0 top-full z-50 mt-1 min-w-[14rem] rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+                className="absolute end-0 top-full z-50 mt-1 min-w-[15rem] rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
               >
                 <button
                   type="button"
@@ -196,29 +237,75 @@ export function PersonalInfoCountryNav({
                   onClick={() => void openCabinet(null)}
                 >
                   {homeIso ? <CountryFlag iso2={homeIso} className="h-3.5 w-5" /> : null}
-                  <span className="min-w-0">
+                  <span className="min-w-0 flex-1">
                     <span className="block truncate">{homeName}</span>
                     <span className="block text-[10px] font-medium text-slate-500">{t.home}</span>
                   </span>
                 </button>
                 {approved.map((row) => {
                   const selected = row.childPartnerId === activePartnerId;
+                  const rowMenuOpen = rowMenuId === row.id;
                   return (
-                    <button
+                    <div
                       key={row.id}
-                      type="button"
-                      role="option"
-                      aria-selected={selected}
-                      disabled={busyId === row.childPartnerId}
                       className={cn(
-                        "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold hover:bg-slate-50",
-                        selected ? "bg-emerald-50 text-emerald-900" : "text-slate-800",
+                        "group relative flex items-stretch",
+                        selected ? "bg-emerald-50" : "hover:bg-slate-50",
                       )}
-                      onClick={() => void openCabinet(row.childPartnerId)}
                     >
-                      <CountryFlag iso2={row.countryIso2} className="h-3.5 w-5" />
-                      <span className="truncate">{row.countryName}</span>
-                    </button>
+                      <button
+                        type="button"
+                        role="option"
+                        aria-selected={selected}
+                        disabled={busyId === row.childPartnerId || busyId === row.id}
+                        className={cn(
+                          "flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold",
+                          selected ? "text-emerald-900" : "text-slate-800",
+                        )}
+                        onClick={() => void openCabinet(row.childPartnerId)}
+                      >
+                        <CountryFlag iso2={row.countryIso2} className="h-3.5 w-5" />
+                        <span className="truncate">{row.countryName}</span>
+                      </button>
+                      <div className="relative flex items-center pe-1">
+                        <button
+                          type="button"
+                          className={cn(
+                            "inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition",
+                            "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
+                            rowMenuOpen && "opacity-100 bg-slate-100 text-slate-800",
+                            "hover:bg-slate-100 hover:text-slate-900",
+                          )}
+                          aria-label={t.more}
+                          aria-expanded={rowMenuOpen}
+                          disabled={busyId === row.id}
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setRowMenuId((id) => (id === row.id ? null : row.id));
+                          }}
+                        >
+                          <MoreVertical className="h-4 w-4" />
+                        </button>
+                        {rowMenuOpen ? (
+                          <div className="absolute end-0 top-full z-[60] mt-0.5 min-w-[8.5rem] rounded-md border border-slate-200 bg-white py-1 shadow-md">
+                            <button
+                              type="button"
+                              className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-bold text-red-700 hover:bg-red-50"
+                              disabled={busyId === row.id}
+                              onClick={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                void removeCabinet(row);
+                              }}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              {t.remove}
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
                   );
                 })}
               </div>
