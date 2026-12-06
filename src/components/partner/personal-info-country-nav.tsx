@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ChevronDown, MoreVertical, Trash2 } from "lucide-react";
 import { CountryFlag } from "@/components/ui/country-flag";
 import {
@@ -67,7 +66,6 @@ export function PersonalInfoCountryNav({
   className?: string;
 }) {
   const { locale } = usePartnerLocale();
-  const router = useRouter();
   const t = useMemo(() => copyFor(locale), [locale]);
   const [rows, setRows] = useState<CabinetRow[]>([]);
   const [activePartnerId, setActivePartnerId] = useState<string | null>(null);
@@ -133,21 +131,27 @@ export function PersonalInfoCountryNav({
   const triggerLabel = onHome ? homeName : activeClone?.countryName || homeName;
 
   const openCabinet = async (partnerId: string | null) => {
-    setBusyId(partnerId || "root");
+    if (busyId) return;
+    const key = partnerId || "root";
+    // Close menu immediately so the first click feels instant.
+    setBusyId(key);
+    setMenuOpen(false);
+    setRowMenuId(null);
     try {
       const res = await fetch("/api/partners/country-cabinets/active", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ partnerId }),
+        cache: "no-store",
       });
-      if (!res.ok) return;
-      // Land on personal-info: clone keeps personal fields; fleet/pricing filled per country.
-      router.push(`${PARTNER_BASE}/personal-info`);
-      router.refresh();
-    } finally {
+      if (!res.ok) {
+        setBusyId(null);
+        return;
+      }
+      // Always open the calendar for the selected cabinet (full load picks up the cookie).
+      window.location.assign(PARTNER_BASE);
+    } catch {
       setBusyId(null);
-      setMenuOpen(false);
-      setRowMenuId(null);
     }
   };
 
@@ -165,8 +169,8 @@ export function PersonalInfoCountryNav({
       const wasActive = row.childPartnerId && row.childPartnerId === activePartnerId;
       await reload();
       if (wasActive) {
-        router.push(`${PARTNER_BASE}/personal-info`);
-        router.refresh();
+        window.location.assign(PARTNER_BASE);
+        return;
       }
     } finally {
       setBusyId(null);

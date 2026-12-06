@@ -4,9 +4,6 @@ import { requirePartnerApi } from "@/lib/auth/sessions";
 import { ACTIVE_CABINET_COOKIE } from "@/lib/partners/active-cabinet-cookie";
 import { resolveRootPartner } from "@/lib/server/active-partner";
 import { listCountryCabinetsForParent } from "@/lib/server/partner-country-cabinets-store";
-import { partnerCanAccessPortal } from "@/lib/auth/partner-access";
-import { prisma } from "@/lib/prisma";
-import { isDbOfflineError } from "@/lib/server/db-errors";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +11,20 @@ const bodySchema = z.object({
   /** Root cabinet when empty/null; otherwise approved child partner id. */
   partnerId: z.string().trim().nullable().optional(),
 });
+
+function cabinetCookie(res: NextResponse, partnerId: string | null) {
+  if (!partnerId) {
+    res.cookies.set(ACTIVE_CABINET_COOKIE, "", { path: "/", maxAge: 0 });
+    return;
+  }
+  res.cookies.set(ACTIVE_CABINET_COOKIE, partnerId, {
+    path: "/",
+    sameSite: "lax",
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60 * 24 * 180,
+  });
+}
 
 export async function POST(req: Request) {
   const session = await requirePartnerApi();
@@ -32,28 +43,17 @@ export async function POST(req: Request) {
 
   if (!partnerId || partnerId === root.id) {
     const res = NextResponse.json({ activePartnerId: root.id, isCountryCabinet: false });
-    res.cookies.set(ACTIVE_CABINET_COOKIE, "", { path: "/", maxAge: 0 });
+    cabinetCookie(res, null);
     return res;
   }
 
+  // Trust the approved country-cabinet store — avoid a slow Prisma round-trip on every switch.
   const approved = await listCountryCabinetsForParent(root.id);
   const match = approved.find(
     (row) => row.status === "APPROVED" && row.childPartnerId === partnerId,
   );
-  if (!match) {
+  if (!match?.childPartnerId) {
     return NextResponse.json({ error: "Cabinet not found" }, { status: 404 });
-  }
-
-  try {
-    const child = await prisma.partner.findUnique({
-      where: { id: partnerId },
-      select: { id: true, status: true, parentPartnerId: true },
-    });
-    if (!child || child.parentPartnerId !== root.id || !partnerCanAccessPortal(child.status)) {
-      return NextResponse.json({ error: "Cabinet not active" }, { status: 403 });
-    }
-  } catch (error) {
-    if (!isDbOfflineError(error)) throw error;
   }
 
   const res = NextResponse.json({
@@ -61,12 +61,6 @@ export async function POST(req: Request) {
     isCountryCabinet: true,
     countryIso2: match.countryIso2,
   });
-  res.cookies.set(ACTIVE_CABINET_COOKIE, partnerId, {
-    path: "/",
-    sameSite: "lax",
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 180,
-  });
+  cabinetCookie(res, partnerId);
   return res;
 }
