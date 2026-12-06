@@ -56,6 +56,7 @@ export function AirportCardForm({
   editingId,
   country,
   saving,
+  addedCodes = [],
   onChange,
   onSubmit,
   onCancel,
@@ -65,6 +66,8 @@ export function AirportCardForm({
   editingId: string | null;
   country: string;
   saving: boolean;
+  /** Codes that already have a card — marked with ✓ in the place dropdown. */
+  addedCodes?: string[];
   onChange: (patch: Partial<AirportFormValue>) => void;
   onSubmit: (event: React.FormEvent) => void;
   onCancel: () => void;
@@ -128,6 +131,7 @@ export function AirportCardForm({
           country={country}
           locale={locale}
           value={value.iata}
+          addedCodes={addedCodes}
           onChange={(code, label) => {
             const typed = value.title.trim();
             // A title ending in another place's code, e.g. “… (LWN)” after switching to EVN, is

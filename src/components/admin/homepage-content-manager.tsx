@@ -712,6 +712,7 @@ export function HomepageContentManager({
           }
           editingId={editingAirport?.id ?? null}
           country={airportCountry}
+          addedCodes={countryAirports.map((row) => row.iata)}
           saving={savingAirport}
           onChange={(patch) =>
             editingAirport

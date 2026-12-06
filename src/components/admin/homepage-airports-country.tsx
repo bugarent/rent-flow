@@ -23,6 +23,8 @@ const COPY: Record<
     airports: string;
     cities: string;
     empty: string;
+    addedMark: string;
+    addedHint: string;
   }
 > = {
   ka: {
@@ -33,6 +35,8 @@ const COPY: Record<
     airports: "აეროპორტები",
     cities: "ქალაქები",
     empty: "ამ ქვეყნისთვის ბარათი ჯერ არ არის — მთავარ გვერდზე სექცია ცარიელი ჩანს. დაამატეთ ქვემოთ.",
+    addedMark: "✓",
+    addedHint: "✓ = უკვე დამატებულია ბარათი. უპტიჩკო ლოკაციები ჯერ არ არის დამატებული.",
   },
   ru: {
     country: "Страна",
@@ -42,6 +46,8 @@ const COPY: Record<
     airports: "Аэропорты",
     cities: "Города",
     empty: "Для этой страны карточек пока нет — на главной раздел будет пустым. Добавьте ниже.",
+    addedMark: "✓",
+    addedHint: "✓ = карточка уже добавлена. Без галочки — локация ещё не добавлена.",
   },
   en: {
     country: "Country",
@@ -51,6 +57,8 @@ const COPY: Record<
     airports: "Airports",
     cities: "Cities",
     empty: "No cards for this country yet — the homepage section shows empty. Add one below.",
+    addedMark: "✓",
+    addedHint: "✓ = card already added. No checkmark = location not added yet.",
   },
 };
 
@@ -139,20 +147,40 @@ export function CountryAirportSelect({
   value,
   locale,
   onChange,
+  /** Location codes that already have a popular-airport card (shown with ✓). */
+  addedCodes = [],
 }: {
   country: string;
   value: string;
   locale: string;
   onChange: (code: string, label: string) => void;
+  addedCodes?: string[];
 }) {
   const t = airportsCountryCopy(locale);
   const places = useMemo(() => searchPlacesForCountry(country), [country]);
+  const added = useMemo(() => {
+    const set = new Set<string>();
+    for (const code of addedCodes) {
+      const key = String(code || "").trim().toUpperCase();
+      if (key) set.add(key);
+    }
+    return set;
+  }, [addedCodes]);
   const airports = places.filter((place) => place.kind === "airport");
   const cities = places.filter((place) => place.kind === "city");
-  const byLabel = (a: SearchPlace, b: SearchPlace) =>
-    placeOptionLabel(locale, a).localeCompare(placeOptionLabel(locale, b), locale);
+  const byAddedThenLabel = (a: SearchPlace, b: SearchPlace) => {
+    const aAdded = added.has(a.code.toUpperCase()) ? 1 : 0;
+    const bAdded = added.has(b.code.toUpperCase()) ? 1 : 0;
+    // Missing (no check) first so gaps are obvious; then A–Z.
+    if (aAdded !== bAdded) return aAdded - bAdded;
+    return placeOptionLabel(locale, a).localeCompare(placeOptionLabel(locale, b), locale);
+  };
   const current = value.trim().toUpperCase();
   const known = places.some((place) => place.code.toUpperCase() === current);
+  const optionText = (place: SearchPlace) => {
+    const label = placeOptionLabel(locale, place);
+    return added.has(place.code.toUpperCase()) ? `${t.addedMark} ${label}` : label;
+  };
   return (
     <label className="block text-xs font-bold text-[#0b1f4b]">
       {t.airport}
@@ -168,23 +196,24 @@ export function CountryAirportSelect({
         <option value="">{t.pickAirport}</option>
         {airports.length ? (
           <optgroup label={t.airports}>
-            {[...airports].sort(byLabel).map((place) => (
+            {[...airports].sort(byAddedThenLabel).map((place) => (
               <option key={place.code} value={place.code.toUpperCase()}>
-                {placeOptionLabel(locale, place)}
+                {optionText(place)}
               </option>
             ))}
           </optgroup>
         ) : null}
         {cities.length ? (
           <optgroup label={t.cities}>
-            {[...cities].sort(byLabel).map((place) => (
+            {[...cities].sort(byAddedThenLabel).map((place) => (
               <option key={place.code} value={place.code.toUpperCase()}>
-                {placeOptionLabel(locale, place)}
+                {optionText(place)}
               </option>
             ))}
           </optgroup>
         ) : null}
       </select>
+      <span className="mt-1 block text-[10px] font-normal text-slate-500">{t.addedHint}</span>
     </label>
   );
 }
