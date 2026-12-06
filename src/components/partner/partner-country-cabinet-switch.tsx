@@ -1,0 +1,276 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronDown, MoreVertical, Trash2 } from "lucide-react";
+import { CountryFlag } from "@/components/ui/country-flag";
+import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import { worldCountryName } from "@/lib/catalog/world-countries";
+import { PARTNER_BASE } from "@/lib/routes";
+import { cn } from "@/lib/utils";
+
+type CabinetRow = {
+  id: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  countryIso2: string;
+  countryName: string;
+  childPartnerId: string | null;
+};
+
+function copyFor(locale: string) {
+  if (locale === "ka") {
+    return {
+      cabinets: "კაბინეტები",
+      home: "ძირითადი კაბინეტი",
+      remove: "წაშლა",
+      removeConfirm: "წავშალოთ ეს ქვეყნის კაბინეტი? მთავარი კაბინეტი არ წაიშლება.",
+      more: "მეტი",
+    };
+  }
+  if (locale === "ru") {
+    return {
+      cabinets: "Кабинеты",
+      home: "Основной кабинет",
+      remove: "Удалить",
+      removeConfirm: "Удалить этот кабинет страны? Основной кабинет не удаляется.",
+      more: "Ещё",
+    };
+  }
+  return {
+    cabinets: "Cabinets",
+    home: "Main cabinet",
+    remove: "Delete",
+    removeConfirm: "Delete this country cabinet? The main cabinet will not be removed.",
+    more: "More",
+  };
+}
+
+/**
+ * Dark top-bar country-cabinet switcher: shows the active country (flag + name)
+ * whenever at least one cloned cabinet is approved.
+ */
+export function PartnerCountryCabinetSwitch({
+  className,
+  variant = "dark",
+}: {
+  className?: string;
+  variant?: "dark" | "light";
+}) {
+  const { locale } = usePartnerLocale();
+  const t = useMemo(() => copyFor(locale), [locale]);
+  const [rows, setRows] = useState<CabinetRow[]>([]);
+  const [activePartnerId, setActivePartnerId] = useState<string | null>(null);
+  const [parentPartnerId, setParentPartnerId] = useState<string | null>(null);
+  const [homeIso, setHomeIso] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [rowMenuId, setRowMenuId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  const reload = useCallback(() => {
+    fetch("/api/partners/country-cabinets", { cache: "no-store" })
+      .then(async (res) => {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) return;
+        setRows(Array.isArray(data.applications) ? data.applications : []);
+        setParentPartnerId(typeof data.parentPartnerId === "string" ? data.parentPartnerId : null);
+        setActivePartnerId(typeof data.activePartnerId === "string" ? data.activePartnerId : null);
+        setHomeIso(
+          typeof data.homeCountryIso2 === "string" ? data.homeCountryIso2.trim().toUpperCase() : "",
+        );
+      })
+      .catch(() => {
+        /* keep last */
+      })
+      .finally(() => setLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  useEffect(() => {
+    if (!menuOpen) {
+      setRowMenuId(null);
+      return;
+    }
+    const onDoc = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("[data-cabinet-switch]")) return;
+      setMenuOpen(false);
+      setRowMenuId(null);
+    };
+    document.addEventListener("mousedown", onDoc);
+    return () => document.removeEventListener("mousedown", onDoc);
+  }, [menuOpen]);
+
+  const approved = rows.filter((row) => row.status === "APPROVED" && row.childPartnerId);
+  if (!loaded || !approved.length) return null;
+
+  const homeName = homeIso ? worldCountryName(homeIso) : t.home;
+  const onHome =
+    !activePartnerId ||
+    !parentPartnerId ||
+    activePartnerId === parentPartnerId ||
+    !approved.some((row) => row.childPartnerId === activePartnerId);
+  const activeClone = approved.find((row) => row.childPartnerId === activePartnerId);
+  const triggerIso = onHome ? homeIso : activeClone?.countryIso2 || homeIso;
+  const triggerLabel = onHome ? homeName : activeClone?.countryName || homeName;
+  const dark = variant === "dark";
+
+  const openCabinet = async (partnerId: string | null) => {
+    if (busyId) return;
+    const key = partnerId || "root";
+    setBusyId(key);
+    setMenuOpen(false);
+    setRowMenuId(null);
+    try {
+      const res = await fetch("/api/partners/country-cabinets/active", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ partnerId }),
+        cache: "no-store",
+      });
+      if (!res.ok) {
+        setBusyId(null);
+        return;
+      }
+      window.location.assign(PARTNER_BASE);
+    } catch {
+      setBusyId(null);
+    }
+  };
+
+  const removeCabinet = async (row: CabinetRow) => {
+    if (!window.confirm(t.removeConfirm)) return;
+    setBusyId(row.id);
+    setRowMenuId(null);
+    try {
+      const res = await fetch("/api/partners/country-cabinets", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: row.id }),
+      });
+      if (!res.ok) return;
+      const wasActive = row.childPartnerId && row.childPartnerId === activePartnerId;
+      await reload();
+      if (wasActive) {
+        window.location.assign(PARTNER_BASE);
+        return;
+      }
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className={cn("relative", className)} data-cabinet-switch>
+      <button
+        type="button"
+        onClick={() => setMenuOpen((v) => !v)}
+        className={cn(
+          "inline-flex h-7 max-w-[11rem] items-center gap-1 rounded-md px-1.5 text-[11px] font-semibold",
+          dark
+            ? "border border-white/25 bg-white/10 text-white hover:bg-white/15"
+            : "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
+        )}
+        aria-expanded={menuOpen}
+        aria-haspopup="listbox"
+        title={t.cabinets}
+      >
+        {triggerIso ? <CountryFlag iso2={triggerIso} className="h-3.5 w-5 shrink-0" /> : null}
+        <span className="min-w-0 truncate">{triggerLabel}</span>
+        <ChevronDown className={cn("h-3 w-3 shrink-0 opacity-70 transition", menuOpen && "rotate-180")} />
+      </button>
+      {menuOpen ? (
+        <div
+          role="listbox"
+          className="absolute end-0 top-full z-50 mt-1 min-w-[15rem] rounded-lg border border-slate-200 bg-white py-1 text-slate-900 shadow-lg"
+        >
+          <button
+            type="button"
+            role="option"
+            aria-selected={onHome}
+            disabled={busyId === "root"}
+            className={cn(
+              "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold hover:bg-slate-50",
+              onHome ? "bg-emerald-50 text-emerald-900" : "text-slate-800",
+            )}
+            onClick={() => void openCabinet(null)}
+          >
+            {homeIso ? <CountryFlag iso2={homeIso} className="h-3.5 w-5" /> : null}
+            <span className="min-w-0 flex-1">
+              <span className="block truncate">{homeName}</span>
+              <span className="block text-[10px] font-medium text-slate-500">{t.home}</span>
+            </span>
+          </button>
+          {approved.map((row) => {
+            const selected = row.childPartnerId === activePartnerId;
+            const rowMenuOpen = rowMenuId === row.id;
+            return (
+              <div
+                key={row.id}
+                className={cn(
+                  "group relative flex items-stretch",
+                  selected ? "bg-emerald-50" : "hover:bg-slate-50",
+                )}
+              >
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  disabled={busyId === row.childPartnerId || busyId === row.id}
+                  className={cn(
+                    "flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold",
+                    selected ? "text-emerald-900" : "text-slate-800",
+                  )}
+                  onClick={() => void openCabinet(row.childPartnerId)}
+                >
+                  <CountryFlag iso2={row.countryIso2} className="h-3.5 w-5" />
+                  <span className="truncate">{row.countryName}</span>
+                </button>
+                <div className="relative flex items-center pe-1">
+                  <button
+                    type="button"
+                    className={cn(
+                      "inline-flex h-9 w-9 items-center justify-center rounded-md text-slate-500 transition",
+                      "opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
+                      rowMenuOpen && "opacity-100 bg-slate-100 text-slate-800",
+                      "hover:bg-slate-100 hover:text-slate-900",
+                    )}
+                    aria-label={t.more}
+                    aria-expanded={rowMenuOpen}
+                    disabled={busyId === row.id}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      setRowMenuId((id) => (id === row.id ? null : row.id));
+                    }}
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+                  {rowMenuOpen ? (
+                    <div className="absolute end-0 top-full z-[60] mt-0.5 min-w-[8.5rem] rounded-md border border-slate-200 bg-white py-1 shadow-md">
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs font-bold text-red-700 hover:bg-red-50"
+                        disabled={busyId === row.id}
+                        onClick={(event) => {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          void removeCabinet(row);
+                        }}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {t.remove}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -10,6 +10,7 @@ import { usePartnerLocale } from "@/components/providers/partner-locale-context"
 import { usePartnerMoney } from "@/components/providers/partner-money-context";
 import { PartnerLanguageSelect } from "@/components/partner/partner-language-select";
 import { PartnerCurrencySelect } from "@/components/partner/partner-currency-select";
+import { PartnerCountryCabinetSwitch } from "@/components/partner/partner-country-cabinet-switch";
 import { PortalSignOut } from "@/components/auth/portal-sign-out";
 import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
 import { isPartnerPricingCurrency, type PartnerPricingCurrency } from "@/lib/partners/company-settings";
@@ -210,6 +211,7 @@ export function PartnerPortalTopBar({
       </nav>
 
       <div className="ms-auto flex shrink-0 items-center gap-1">
+        <PartnerCountryCabinetSwitch variant={dark ? "dark" : "light"} />
         <PartnerCurrencySelect
           compact
           symbolOnly
