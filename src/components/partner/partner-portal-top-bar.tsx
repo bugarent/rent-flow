@@ -208,10 +208,19 @@ export function PartnerPortalTopBar({
             </Link>
           );
         })}
+        <PartnerCountryCabinetSwitch
+          variant={dark ? "dark" : "light"}
+          className="ms-0.5 hidden shrink-0 md:block"
+        />
       </nav>
 
+      {/* Mobile: Integration lives in the drawer; keep country on the dark bar. */}
+      <PartnerCountryCabinetSwitch
+        variant={dark ? "dark" : "light"}
+        className="ms-0.5 shrink-0 md:hidden"
+      />
+
       <div className="ms-auto flex shrink-0 items-center gap-1">
-        <PartnerCountryCabinetSwitch variant={dark ? "dark" : "light"} />
         <PartnerCurrencySelect
           compact
           symbolOnly
