@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { createPortal } from "react-dom";
 import { ChevronDown, MoreVertical, Trash2 } from "lucide-react";
 import { CountryFlag } from "@/components/ui/country-flag";
+import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 import { PARTNER_BASE } from "@/lib/routes";
@@ -67,11 +68,14 @@ export function PartnerCountryCabinetSwitch({
   const [menuOpen, setMenuOpen] = useState(false);
   const [rowMenuId, setRowMenuId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  /** Full-page RAC spinner from the click until the new cabinet document loads. */
+  const [switching, setSwitching] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [pos, setPos] = useState<MenuPos | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const switchLockRef = useRef(false);
 
   const reload = useCallback(() => {
     fetch("/api/partners/country-cabinets", { cache: "no-store" })
@@ -164,11 +168,27 @@ export function PartnerCountryCabinetSwitch({
   const dark = variant === "dark";
 
   const openCabinet = async (partnerId: string | null) => {
-    if (busyId) return;
+    if (switchLockRef.current || busyId || switching) return;
+
+    const goingHome = !partnerId;
+    const alreadyOnTarget = goingHome
+      ? onHome
+      : Boolean(partnerId && partnerId === activePartnerId);
+    if (alreadyOnTarget) {
+      setMenuOpen(false);
+      setRowMenuId(null);
+      return;
+    }
+
     const key = partnerId || "root";
+    switchLockRef.current = true;
+    // Fix selection + show spinner on the same click, before the network round-trip.
     setBusyId(key);
+    setSwitching(true);
+    setActivePartnerId(goingHome ? parentPartnerId : partnerId);
     setMenuOpen(false);
     setRowMenuId(null);
+
     try {
       const res = await fetch("/api/partners/country-cabinets/active", {
         method: "POST",
@@ -177,16 +197,24 @@ export function PartnerCountryCabinetSwitch({
         cache: "no-store",
       });
       if (!res.ok) {
+        switchLockRef.current = false;
         setBusyId(null);
+        setSwitching(false);
+        reload();
         return;
       }
+      // Hard open so every portal surface reloads against the new cookie.
       window.location.assign(PARTNER_BASE);
     } catch {
+      switchLockRef.current = false;
       setBusyId(null);
+      setSwitching(false);
+      reload();
     }
   };
 
   const removeCabinet = async (row: CabinetRow) => {
+    if (switchLockRef.current || switching) return;
     if (!window.confirm(t.removeConfirm)) return;
     setBusyId(row.id);
     setRowMenuId(null);
@@ -200,11 +228,14 @@ export function PartnerCountryCabinetSwitch({
       const wasActive = row.childPartnerId && row.childPartnerId === activePartnerId;
       await reload();
       if (wasActive) {
+        switchLockRef.current = true;
+        setSwitching(true);
+        setActivePartnerId(parentPartnerId);
         window.location.assign(PARTNER_BASE);
         return;
       }
     } finally {
-      setBusyId(null);
+      if (!switchLockRef.current) setBusyId(null);
     }
   };
 
@@ -313,20 +344,33 @@ export function PartnerCountryCabinetSwitch({
         )
       : null;
 
+  const switchOverlay =
+    mounted && switching
+      ? createPortal(
+          <div className="fixed inset-0 z-[100080]">
+            <RouteLoadingSpinner label={triggerLabel || t.cabinets} />
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div className={cn("relative", className)} data-cabinet-switch>
       <button
         ref={buttonRef}
         type="button"
         onClick={() => setMenuOpen((v) => !v)}
+        disabled={switching}
         className={cn(
           "inline-flex h-7 max-w-[11rem] items-center gap-1 rounded-md px-1.5 text-[11px] font-semibold",
           dark
             ? "border border-white/25 bg-white/10 text-white hover:bg-white/15"
             : "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
+          switching && "opacity-70",
         )}
         aria-expanded={menuOpen}
         aria-haspopup="listbox"
+        aria-busy={switching}
         title={t.cabinets}
       >
         {triggerIso ? <CountryFlag iso2={triggerIso} className="h-3.5 w-5 shrink-0" /> : null}
@@ -334,6 +378,7 @@ export function PartnerCountryCabinetSwitch({
         <ChevronDown className={cn("h-3 w-3 shrink-0 opacity-70 transition", menuOpen && "rotate-180")} />
       </button>
       {menu}
+      {switchOverlay}
     </div>
   );
 }
