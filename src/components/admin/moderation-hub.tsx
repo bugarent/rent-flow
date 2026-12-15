@@ -348,30 +348,42 @@ export function ModerationHub({
               "Заявка партнёра",
             );
             const pendingLabel = uiText(locale, "pending", "მოლოდინში", "ожидает");
+            if (queuePending <= 0) {
+              return (
+                <CountryCabinetsModeration
+                  countOnly
+                  onPendingCountChange={setCountryPendingCount}
+                />
+              );
+            }
             return (
-              <section
-                className={cn(
-                  "rounded-xl border-2 p-3 shadow-sm sm:p-4",
-                  queuePending > 0
-                    ? "border-amber-400 bg-amber-50"
-                    : "border-amber-300 bg-amber-50/80",
-                )}
-              >
+              <section className="rounded-xl border-2 border-amber-400 bg-amber-50 p-3 shadow-sm sm:p-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-base font-extrabold text-amber-950">{applicationTitle}</h3>
-                  {queuePending > 0 ? (
-                    <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-amber-950">
-                      {queuePending > 99 ? "99+" : queuePending} {pendingLabel}
-                    </span>
-                  ) : null}
+                  <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-amber-950">
+                    {queuePending > 99 ? "99+" : queuePending} {pendingLabel}
+                  </span>
                 </div>
-                <PartnersManager initialPartners={partners} mode="primary" />
-                <div className="mt-4 border-t border-amber-200/80 pt-3">
+                {partnerPending > 0 ? (
+                  <PartnersManager initialPartners={partners} mode="primary" />
+                ) : null}
+                {countryPendingCount > 0 ? (
+                  <div
+                    className={cn(
+                      partnerPending > 0 && "mt-4 border-t border-amber-200/80 pt-3",
+                    )}
+                  >
+                    <CountryCabinetsModeration
+                      embedded
+                      onPendingCountChange={setCountryPendingCount}
+                    />
+                  </div>
+                ) : (
                   <CountryCabinetsModeration
-                    embedded
+                    countOnly
                     onPendingCountChange={setCountryPendingCount}
                   />
-                </div>
+                )}
               </section>
             );
           })()}

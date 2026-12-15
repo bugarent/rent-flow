@@ -27,11 +27,14 @@ type AppRow = {
 export function CountryCabinetsModeration({
   className,
   embedded = false,
+  countOnly = false,
   onPendingCountChange,
 }: {
   className?: string;
   /** When true, skip outer yellow chrome (parent provides the merged panel). */
   embedded?: boolean;
+  /** Fetch + report pending count only — no UI (keeps hub badge in sync when panel is hidden). */
+  countOnly?: boolean;
   onPendingCountChange?: (count: number) => void;
 }) {
   const { locale } = useAdminLocale();
@@ -102,6 +105,8 @@ export function CountryCabinetsModeration({
       setBusyId(null);
     }
   };
+
+  if (countOnly) return null;
 
   if (!embedded && !pending.length && !rows.length && loaded) return null;
 

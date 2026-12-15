@@ -681,6 +681,7 @@ export function PartnersManager({
         const isPrimaryQueue = mode === "primary";
         const list = (
       <>
+      {!isPrimaryQueue ? (
       <PartnerSelectionBar
         locale={locale}
         total={visibleKeys.length}
@@ -689,6 +690,7 @@ export function PartnersManager({
         onClear={() => setPickedKeys(new Set())}
         onSend={() => setBroadcastTargets(broadcastTargetsFromRows(rows, pickedKeys))}
       />
+      ) : null}
       <ResponsiveDataList
         breakpoint="lg"
         desktop={
