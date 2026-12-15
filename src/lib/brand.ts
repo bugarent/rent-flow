@@ -1,6 +1,7 @@
-export const SITE_NAME = "rentairportcars.com";
+/** Display brand name everywhere (footer, invoices, UI) — never the bare domain. */
+export const SITE_NAME = "Rent Airport Cars";
 export const SITE_DOMAIN = "rentairportcars.com";
-/** Brand name search engines show above the URL (WebSite name, og:site_name). */
+/** Brand name search engines show above the URL (WebSite name, og:site_name, Google sitename). */
 export const SEO_SITE_NAME = "Rent Airport Cars";
 
 /** Public support email — used by contact modal / mailto when footer config is unavailable. */

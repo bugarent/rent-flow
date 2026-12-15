@@ -17,7 +17,7 @@ export function BootSplash() {
         <div className="relative flex h-44 w-44 items-center justify-center sm:h-48 sm:w-48">
           <span className="rac-boot-arc" />
           <img
-            src="/brand/rac-logo.webp?v=6"
+            src="/brand/rac-logo.webp?v=7"
             alt=""
             width={148}
             height={148}

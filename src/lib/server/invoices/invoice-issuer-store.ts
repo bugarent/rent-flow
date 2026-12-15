@@ -1,7 +1,7 @@
 import "server-only";
 
 import { readFile, writeFile } from "@/lib/server/durable-fs";
-import { SITE_DOMAIN } from "@/lib/brand";
+import { SITE_DOMAIN, SITE_NAME } from "@/lib/brand";
 import type { InvoiceIssuer } from "@/lib/invoices/types";
 import { ensureDataDir, resolveDataFile } from "@/lib/server/data-paths";
 import { getFooterContactConfig } from "@/lib/server/footer-contact-store";
@@ -18,8 +18,8 @@ function defaultsFromContact(contact: {
   address: string;
 }): InvoiceIssuer {
   return {
-    legalName: "Rent Airport Cars",
-    tradingName: SITE_DOMAIN,
+    legalName: SITE_NAME,
+    tradingName: SITE_NAME,
     email: contact.email || "info@rentairportcars.com",
     phone: contact.phone || "",
     address: contact.address || "",
@@ -27,7 +27,7 @@ function defaultsFromContact(contact: {
     bankName: "",
     iban: "",
     bic: "",
-    logoUrl: "/brand/rac-logo.png?v=6",
+    logoUrl: "/brand/rac-logo.png?v=7",
     website: `https://${SITE_DOMAIN}`,
   };
 }

@@ -6,7 +6,7 @@ export const BRAND_SLATE = "#1878c4";
 /** Always Latin brand mark — never localized / never machine-translated. No ".com" in the label. */
 export const BRAND_WORDMARK = "Rent Airport Cars";
 
-const LOGO_SRC = "/brand/rac-logo.webp?v=6";
+const LOGO_SRC = "/brand/rac-logo.webp?v=7";
 
 export function BrandLogo({
   className = "",

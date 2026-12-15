@@ -23,7 +23,7 @@ export async function loadBookingInvoiceDocument(
     console.warn("[invoice] issuer", err);
     issuer = {
       legalName: "Rent Airport Cars",
-      tradingName: "rentairportcars.com",
+      tradingName: "Rent Airport Cars",
       email: "info@rentairportcars.com",
       phone: "",
       address: "",
@@ -31,7 +31,7 @@ export async function loadBookingInvoiceDocument(
       bankName: "",
       iban: "",
       bic: "",
-      logoUrl: "/brand/rac-logo.png?v=6",
+      logoUrl: "/brand/rac-logo.png?v=7",
       website: "https://rentairportcars.com",
     };
   }

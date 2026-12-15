@@ -10,7 +10,7 @@ function RacMark({ size }: { size: "lg" | "md" | "sm" }) {
     <div className={`relative flex ${box} shrink-0 items-center justify-center`}>
       <span className={`rac-arc${size === "sm" ? " rac-arc--sm" : ""}`} aria-hidden />
       <img
-        src="/brand/rac-logo.webp?v=6"
+        src="/brand/rac-logo.webp?v=7"
         alt=""
         width={img}
         height={img}

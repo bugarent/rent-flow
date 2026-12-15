@@ -3,7 +3,7 @@ import { SITE_URL, absoluteUrl } from "@/lib/seo/config";
 import { LOCALES } from "@/lib/i18n/config";
 
 /** Alternate spellings; primary `name` stays "Rent Airport Cars" (SEO_SITE_NAME). */
-const BRAND_ALTERNATES = ["RentAirportCars", "rentairportcars.com"];
+const BRAND_ALTERNATES = ["RentAirportCars"];
 
 export type LocalBusinessContact = {
   phone?: string;
@@ -75,7 +75,7 @@ export function buildLocalBusinessJsonLd(
     name: SEO_SITE_NAME,
     alternateName: BRAND_ALTERNATES,
     url: SITE_URL,
-    logo: absoluteUrl("/brand/rac-logo.png"),
+    logo: absoluteUrl("/brand/rac-logo.png?v=7"),
     image: absoluteUrl("/images/hero-tarmac.webp"),
     description,
     email,
@@ -144,7 +144,7 @@ export function buildLocationAutoRentalJsonLd(input: {
     description: input.description,
     url: input.url,
     image,
-    logo: absoluteUrl("/brand/rac-logo.png"),
+    logo: absoluteUrl("/brand/rac-logo.png?v=7"),
     email,
     ...(telephone ? { telephone } : {}),
     priceRange: "$$",
@@ -302,7 +302,7 @@ export function buildProductVehicleJsonLd(input: {
     ? input.image.startsWith("http")
       ? input.image
       : absoluteUrl(input.image)
-    : absoluteUrl("/brand/rac-logo.png");
+    : absoluteUrl("/brand/rac-logo.png?v=7");
   const price =
     input.priceEur != null && Number.isFinite(Number(input.priceEur))
       ? Number(input.priceEur).toFixed(2)

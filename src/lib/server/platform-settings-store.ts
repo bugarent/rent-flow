@@ -55,7 +55,7 @@ function defaults(): PlatformSettingsRecord {
     siteDiscountPercent: 0,
     depositPercentByCountry: {},
     siteDiscountPercentByCountry: {},
-    telegramBotSiteName: "rentairportcars.com",
+    telegramBotSiteName: "Rent Airport Cars",
     eurUsdRate: DEFAULT_FX_RATES.eurUsd,
     eurGbpRate: DEFAULT_FX_RATES.eurGbp,
     eurGelRate: DEFAULT_FX_RATES.eurGel,
