@@ -28,10 +28,7 @@ import {
 } from "@/components/partner/partner-off-hours-price-input";
 import { DEFAULT_FX_RATES, type FxRates } from "@/lib/fx";
 import { WORLD_COUNTRIES } from "@/lib/catalog/world-countries";
-import {
-  majorCitiesForCountryIso2,
-  resolveOfficeCountryIso2,
-} from "@/lib/catalog/office-locations";
+import { resolveOfficeCountryIso2 } from "@/lib/catalog/office-locations";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/config";
 import { CREATE_AUTO_BACKDROP_URL } from "@/lib/brand";
 import { PartnerTelegramVerifyBanner } from "@/components/partner/partner-telegram-verify-banner";
@@ -287,7 +284,6 @@ export function PartnerPersonalInfoForm({
         "lastName",
         "legalName",
         "country",
-        "centralOffice",
         "address",
         "clientLanguages",
         "deliveryCountryIso2s",
@@ -333,16 +329,9 @@ export function PartnerPersonalInfoForm({
   );
 
   const officeCountryIso2 = resolveOfficeCountryIso2(settings.country);
-  const officeCities = useMemo(
-    () => majorCitiesForCountryIso2(officeCountryIso2),
-    [officeCountryIso2],
-  );
 
   const onOfficeCountryChange = (iso2: string) => {
-    const cities = majorCitiesForCountryIso2(iso2);
-    const nextCity =
-      cities.find((c) => c.name === settings.centralOffice)?.name ?? cities[0]?.name ?? "";
-    patch({ country: iso2, centralOffice: nextCity });
+    patch({ country: iso2 });
   };
 
   const toggleClientLanguage = (code: Locale) => {
@@ -483,7 +472,6 @@ export function PartnerPersonalInfoForm({
     if (!settings.firstName.trim()) missing.add("firstName");
     if (!settings.lastName.trim()) missing.add("lastName");
     if (!officeCountryIso2.trim()) missing.add("country");
-    if (!settings.centralOffice.trim() && !officeCities[0]?.name) missing.add("centralOffice");
     if (!settings.address.trim()) missing.add("address");
     if (!(settings.clientLanguages?.length > 0)) missing.add("clientLanguages");
     if (!(settings.deliveryCountryIso2s?.length > 0)) missing.add("deliveryCountries");
@@ -529,7 +517,6 @@ export function PartnerPersonalInfoForm({
     "firstName",
     "lastName",
     "country",
-    "centralOffice",
     "address",
     "clientLanguages",
     "deliveryCountries",
@@ -607,7 +594,6 @@ export function PartnerPersonalInfoForm({
       "firstName",
       "lastName",
       "country",
-      "centralOffice",
       "address",
       "clientLanguages",
       "deliveryCountries",
@@ -779,7 +765,6 @@ export function PartnerPersonalInfoForm({
         if (!settingsForSave.firstName.trim()) m.add("firstName");
         if (!settingsForSave.lastName.trim()) m.add("lastName");
         if (!officeCountryIso2.trim()) m.add("country");
-        if (!settingsForSave.centralOffice.trim() && !officeCities[0]?.name) m.add("centralOffice");
         if (!settingsForSave.address.trim()) m.add("address");
         if (!(settingsForSave.clientLanguages?.length > 0)) m.add("clientLanguages");
         if (!(settingsForSave.deliveryCountryIso2s?.length > 0)) m.add("deliveryCountries");
@@ -828,11 +813,6 @@ export function PartnerPersonalInfoForm({
         primaryMessengers: settingsForSave.primaryMessengers ?? [],
         secondaryMessengers: settingsForSave.secondaryMessengers ?? [],
         website: settingsForSave.website.trim(),
-        centralOffice:
-          settingsForSave.centralOffice.trim() ||
-          officeCities.find((c) => c.name === settingsForSave.centralOffice)?.name ||
-          officeCities[0]?.name ||
-          settingsForSave.centralOffice,
         country: settingsForSave.country || officeCountryIso2,
       };
       const res = await fetch("/api/partners/company-settings", {
@@ -1222,59 +1202,27 @@ export function PartnerPersonalInfoForm({
                   </Field>
                 </div>
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div data-field="country" className={wrapChanged("country")}>
-                  <Field
-                    label={pi.country}
-                    required
-                    invalid={invalidFields.has("country")}
-                    error={fieldError("country")}
-                    changed={isChanged("country")}
-                    previous={fieldChange("country")?.from}
+              <div data-field="country" className={wrapChanged("country")}>
+                <Field
+                  label={pi.country}
+                  required
+                  invalid={invalidFields.has("country")}
+                  error={fieldError("country")}
+                  changed={isChanged("country")}
+                  previous={fieldChange("country")?.from}
+                >
+                  <select
+                    className={fieldClass("country")}
+                    value={officeCountryIso2}
+                    onChange={(e) => onOfficeCountryChange(e.target.value)}
                   >
-                    <select
-                      className={fieldClass("country")}
-                      value={officeCountryIso2}
-                      onChange={(e) => onOfficeCountryChange(e.target.value)}
-                    >
-                      {officeCountryOptions.map((c) => (
-                        <option key={c.iso2} value={c.iso2}>
-                          {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
-                </div>
-                <div data-field="centralOffice" className={wrapChanged("centralOffice")}>
-                  <Field
-                    label={pi.centralOffice}
-                    required
-                    invalid={invalidFields.has("centralOffice")}
-                    error={fieldError("centralOffice")}
-                    changed={isChanged("centralOffice")}
-                    previous={fieldChange("centralOffice")?.from}
-                  >
-                    <select
-                      className={fieldClass("centralOffice")}
-                      value={
-                        officeCities.some((c) => c.name === settings.centralOffice)
-                          ? settings.centralOffice
-                          : officeCities[0]?.name ?? ""
-                      }
-                      onChange={(e) => patch({ centralOffice: e.target.value })}
-                    >
-                      {officeCities.length ? (
-                        officeCities.map((c) => (
-                          <option key={c.slug} value={c.name}>
-                            {c.name}
-                          </option>
-                        ))
-                      ) : (
-                        <option value="">{pi.noLocations}</option>
-                      )}
-                    </select>
-                  </Field>
-                </div>
+                    {officeCountryOptions.map((c) => (
+                      <option key={c.iso2} value={c.iso2}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
               </div>
               <div data-field="address" className={wrapChanged("address")}>
                 <Field

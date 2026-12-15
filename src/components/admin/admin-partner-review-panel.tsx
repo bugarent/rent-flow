@@ -687,7 +687,6 @@ export function AdminPartnerReviewPanel({
       "primaryMessengers",
       "secondaryMessengers",
       "country",
-      "centralOffice",
     ];
     return keys.some((k) => changedFields.has(k));
   }, [changedFields]);
@@ -1140,45 +1139,24 @@ export function AdminPartnerReviewPanel({
                     previous={ch("email")?.from}
                   />
                 )}
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {editable ? (
-                    <>
-                      <EditField
-                        label={labels.country}
-                        required
-                        value={settings.country || ""}
-                        onChange={(country) => patchDraft({ country })}
-                        changed={Boolean(ch("country"))}
-                        previous={ch("country")?.from}
-                      />
-                      <EditField
-                        label={labels.centralOffice}
-                        required
-                        value={settings.centralOffice || ""}
-                        onChange={(centralOffice) => patchDraft({ centralOffice })}
-                        changed={Boolean(ch("centralOffice"))}
-                        previous={ch("centralOffice")?.from}
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <ReadField
-                        label={labels.country}
-                        required
-                        value={settings.country || "—"}
-                        changed={Boolean(ch("country"))}
-                        previous={ch("country")?.from}
-                      />
-                      <ReadField
-                        label={labels.centralOffice}
-                        required
-                        value={settings.centralOffice || "—"}
-                        changed={Boolean(ch("centralOffice"))}
-                        previous={ch("centralOffice")?.from}
-                      />
-                    </>
-                  )}
-                </div>
+                {editable ? (
+                  <EditField
+                    label={labels.country}
+                    required
+                    value={settings.country || ""}
+                    onChange={(country) => patchDraft({ country })}
+                    changed={Boolean(ch("country"))}
+                    previous={ch("country")?.from}
+                  />
+                ) : (
+                  <ReadField
+                    label={labels.country}
+                    required
+                    value={settings.country || "—"}
+                    changed={Boolean(ch("country"))}
+                    previous={ch("country")?.from}
+                  />
+                )}
                 {editable ? (
                   <EditField
                     label={labels.address}
