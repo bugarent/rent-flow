@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
+import { rememberClearedListing } from "@/lib/admin/moderation-cleared-listings";
 import { ADMIN_BASE } from "@/lib/routes";
 
 type Labels = {
@@ -97,6 +98,7 @@ export function ListingModerationActions({
       if (!res.ok) throw new Error(data.error || "Failed");
       setRejectOpen(false);
       setRejectNote("");
+      rememberClearedListing(carId);
       if (onDone) onDone();
       else router.refresh();
     } catch (err) {
@@ -114,6 +116,7 @@ export function ListingModerationActions({
       const res = await fetch(`/api/cars/${encodeURIComponent(carId)}`, { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Failed");
+      rememberClearedListing(carId);
       if (onDone) onDone();
       else router.refresh();
     } catch (err) {

@@ -10,6 +10,8 @@ import {
 } from "@/lib/server/car-rejection-store";
 import { acknowledgeReviewedInsuranceExpiry } from "@/lib/server/car-insurance-store";
 import { clearPublicCarCache } from "@/lib/server/public-car-payload";
+import { revalidatePath } from "next/cache";
+import { ADMIN_BASE } from "@/lib/routes";
 import { revalidatePublishedListing } from "@/lib/server/revalidate-public-content";
 
 function isMissingRecord(error: unknown): boolean {
@@ -115,6 +117,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       } else {
         await writeCarRejectionNotice(id, hiddenReason || "");
       }
+      revalidatePath(`${ADMIN_BASE}/moderation`);
 
       return NextResponse.json({ id, status });
     } catch (error) {
@@ -145,6 +148,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       } else {
         await writeCarRejectionNotice(id, hiddenReason || "");
       }
+      revalidatePath(`${ADMIN_BASE}/moderation`);
       return NextResponse.json({ id: updated?.id ?? id, status: updated?.status ?? status });
     }
   } catch {

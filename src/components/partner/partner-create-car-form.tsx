@@ -7,6 +7,10 @@ import { CREATE_AUTO_BACKDROP_URL, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
 import { isStudioCoverUrl } from "@/lib/cars/studio-cover-url";
 import { PARTNER_BASE } from "@/lib/routes";
 import { finishAndGo, navigateBack } from "@/lib/navigation/history-back";
+import {
+  moderationListingsHrefAfterDecision,
+  rememberClearedListing,
+} from "@/lib/admin/moderation-cleared-listings";
 import type { ExtraServicePricing } from "@/lib/extras/pricing";
 import { isMandatoryFreeExtra } from "@/lib/extras/pricing";
 import { partnerStatusLocked } from "@/lib/extras/partner-service-choice";
@@ -1715,7 +1719,10 @@ export function PartnerCreateCarForm({
               "Объявление отклонено — партнёру отправлено сообщение",
             ),
       );
-      navigateBack(router, adminReview.backHref);
+      // Do not history.back() — that restores a stale moderation queue. Replace with a
+      // fresh listings URL and mark this car cleared so it disappears immediately.
+      rememberClearedListing(carId);
+      finishAndGo(router, moderationListingsHrefAfterDecision(adminReview.backHref, carId));
     } catch (err) {
       const raw = err instanceof Error ? err.message : "";
       setError(

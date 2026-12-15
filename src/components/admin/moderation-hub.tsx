@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { uiText } from "@/lib/i18n/ui-text";
@@ -8,6 +8,7 @@ import { ModerationListingCard } from "@/components/admin/moderation-listing-car
 import { ModerationProfilesPanel } from "@/components/admin/moderation-profiles-panel";
 import { PartnersManager } from "@/components/admin/partners-manager";
 import { CountryCabinetsModeration } from "@/components/admin/country-cabinets-moderation";
+import { readClearedListings } from "@/lib/admin/moderation-cleared-listings";
 import { cn } from "@/lib/utils";
 import {
   ResponsiveDataList,
@@ -238,7 +239,30 @@ export function ModerationHub({
 
   const [removedCarIds, setRemovedCarIds] = useState<string[]>([]);
   const [countryPendingCount, setCountryPendingCount] = useState(0);
-  const visibleCars = cars.filter((car) => !removedCarIds.includes(car.id));
+  const doneFromUrl = (searchParams.get("done") || "").trim();
+
+  // After approve/reject from the listing detail page, hide the car immediately
+  // (history.back / soft cache can still serve the old pending list).
+  useEffect(() => {
+    const done = (searchParams.get("done") || "").trim();
+    const stored = readClearedListings();
+    if (!done && stored.length === 0) return;
+    setRemovedCarIds((prev) => {
+      const next = new Set(prev);
+      for (const id of stored) next.add(id);
+      if (done) next.add(done);
+      return Array.from(next);
+    });
+    if (!done) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("done");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  }, [searchParams, pathname, router]);
+
+  const visibleCars = cars.filter(
+    (car) => !removedCarIds.includes(car.id) && car.id !== doneFromUrl,
+  );
 
   const primaryPartners = partners.filter((p) => PRIMARY_STATUSES.has(p.status));
 
