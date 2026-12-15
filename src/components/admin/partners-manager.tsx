@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/responsive-data-list";
 import { PartnerSelectionBar } from "@/components/admin/partner-broadcast/partner-selection-bar";
 import { PartnerPhoneChecks } from "@/components/admin/partner-broadcast/partner-phone-checks";
+import { PartnerCountriesCell } from "@/components/admin/partner-countries-cell";
 import type { PartnerBroadcastTarget } from "@/lib/partners/broadcast-types";
 import { broadcastTargetsFromRows, selectionKeys } from "@/lib/partners/partner-phones";
 
@@ -859,8 +860,8 @@ export function PartnersManager({
                             />
                           </td>
                           {showCountry ? (
-                            <td className="max-w-[8rem] px-2 py-1 align-middle leading-tight text-slate-700">
-                              {p.country || "—"}
+                            <td className="max-w-[10rem] px-2 py-1 align-middle leading-tight text-slate-700">
+                              <PartnerCountriesCell country={p.country} countryIso2s={p.countryIso2s} />
                             </td>
                           ) : null}
                           <td
@@ -1083,12 +1084,16 @@ export function PartnersManager({
                   </label>
                   {showCountry && !hideId ? (
                     <MobileDataRow label={t.countryCol}>
-                      <div className="text-end font-semibold text-slate-800">{p.country || "—"}</div>
+                      <div className="flex justify-end font-semibold text-slate-800">
+                        <PartnerCountriesCell country={p.country} countryIso2s={p.countryIso2s} />
+                      </div>
                     </MobileDataRow>
                   ) : null}
                   <MobileDataRow label={hideId ? t.countryCol : t.idCol}>
                     {hideId ? (
-                      <div className="text-end font-semibold text-slate-800">{p.country || "—"}</div>
+                      <div className="flex justify-end font-semibold text-slate-800">
+                        <PartnerCountriesCell country={p.country} countryIso2s={p.countryIso2s} />
+                      </div>
                     ) : (
                     <div
                       className={cn(

@@ -121,7 +121,7 @@ export async function approveCountryCabinetApplication(applicationId: string) {
   try {
     const parent = await prisma.partner.findUnique({
       where: { id: app.parentPartnerId },
-      select: { companyName: true, kind: true, companySettings: true },
+      select: { companyName: true, kind: true, companySettings: true, operatingCountryIso2s: true },
     });
     if (!parent) throw new Error("parent_missing");
 
@@ -189,6 +189,16 @@ export async function approveCountryCabinetApplication(applicationId: string) {
       });
       childId = created.id;
     }
+
+    // Keep the parent row's country list in sync so admin shows one account with all countries.
+    const { parseIso2List } = await import("@/lib/partner");
+    const nextParentCountries = [
+      ...new Set([...parseIso2List(parent.operatingCountryIso2s), iso2].filter(Boolean)),
+    ];
+    await prisma.partner.update({
+      where: { id: app.parentPartnerId },
+      data: { operatingCountryIso2s: nextParentCountries },
+    });
   } catch (error) {
     if (error instanceof Error && error.message === "parent_missing") throw error;
     if (isDbOfflineError(error)) throw new Error("db_offline");
@@ -221,7 +231,8 @@ export async function rejectCountryCabinetApplication(applicationId: string, not
 
 /**
  * Partner deletes an added country cabinet (never the main/root login partner).
- * Suspends the child Partner row and marks the application rejected so it leaves the switcher.
+ * Suspends the child Partner row, drops that ISO2 from the parent country lists,
+ * and marks the application rejected so it leaves the switcher and admin row.
  */
 export async function removeCountryCabinetByPartner(opts: {
   applicationId: string;
@@ -230,10 +241,14 @@ export async function removeCountryCabinetByPartner(opts: {
   const { getCountryCabinetById, removeCountryCabinetApplication } = await import(
     "@/lib/server/partner-country-cabinets-store"
   );
+  const { parseIso2List } = await import("@/lib/partner");
   const app = await getCountryCabinetById(opts.applicationId);
   if (!app || app.parentPartnerId !== opts.parentPartnerId) throw new Error("not_found");
   if (app.status !== "APPROVED" && app.status !== "PENDING") throw new Error("not_removable");
 
+  const iso2 = String(app.countryIso2 || "")
+    .trim()
+    .toUpperCase();
   const childId = app.childPartnerId;
   if (childId) {
     try {
@@ -250,6 +265,53 @@ export async function removeCountryCabinetByPartner(opts: {
     } catch (error) {
       if (isDbOfflineError(error)) throw new Error("db_offline");
       throw error;
+    }
+  }
+
+  if (iso2) {
+    try {
+      const parent = await prisma.partner.findUnique({
+        where: { id: opts.parentPartnerId },
+        select: { operatingCountryIso2s: true, companySettings: true },
+      });
+      if (parent) {
+        const nextCountries = parseIso2List(parent.operatingCountryIso2s).filter((code) => code !== iso2);
+        const settings = parseCompanySettings(parent.companySettings);
+        const nextSettings = {
+          ...settings,
+          deliveryCountryIso2s: parseIso2List(settings.deliveryCountryIso2s).filter(
+            (code) => code !== iso2,
+          ),
+        };
+        await prisma.partner.update({
+          where: { id: opts.parentPartnerId },
+          data: {
+            operatingCountryIso2s: nextCountries,
+            companySettings: nextSettings,
+          },
+        });
+      }
+    } catch (error) {
+      if (isDbOfflineError(error)) throw new Error("db_offline");
+      // Parent country cleanup is best-effort; cabinet removal still proceeds.
+      console.warn("[removeCountryCabinetByPartner] parent countries", error);
+    }
+
+    try {
+      const { readCompanySettingsFile, writeCompanySettingsFile } = await import(
+        "@/lib/server/partner-company-settings-store"
+      );
+      const fileSettings = await readCompanySettingsFile(opts.parentPartnerId);
+      if (fileSettings) {
+        await writeCompanySettingsFile(opts.parentPartnerId, {
+          ...fileSettings,
+          deliveryCountryIso2s: parseIso2List(fileSettings.deliveryCountryIso2s).filter(
+            (code) => code !== iso2,
+          ),
+        });
+      }
+    } catch (error) {
+      console.warn("[removeCountryCabinetByPartner] file settings", error);
     }
   }
 

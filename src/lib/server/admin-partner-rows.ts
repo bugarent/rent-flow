@@ -327,11 +327,86 @@ export async function loadAdminPartnerRows(): Promise<{
     console.warn("[admin/partners] file cars", carsError);
   }
 
+  const withoutSeed = initialPartners.filter((row) => !isSeedTestPartner(row));
   return {
-    partners: initialPartners.filter((row) => !isSeedTestPartner(row)),
+    partners: collapseCountryCabinetRows(withoutSeed),
     dbOffline,
     queryError,
   };
+}
+
+/**
+ * One login / PRT = one admin row. Approved country-cabinet children fold into
+ * the parent (countries + fleet). Suspended/removed cabinets stay out of the list.
+ */
+function collapseCountryCabinetRows(partners: AdminPartnerRow[]): AdminPartnerRow[] {
+  const byId = new Map(partners.map((row) => [row.id, row]));
+  const childrenByParent = new Map<string, AdminPartnerRow[]>();
+  for (const row of partners) {
+    const parentId = row.parentPartnerId?.trim();
+    if (!parentId) continue;
+    const list = childrenByParent.get(parentId) || [];
+    list.push(row);
+    childrenByParent.set(parentId, list);
+  }
+
+  const collapsed: AdminPartnerRow[] = [];
+  for (const row of partners) {
+    if (row.parentPartnerId) continue;
+    const children = childrenByParent.get(row.id) || [];
+    const activeChildren = children.filter((child) => child.status === "APPROVED");
+    if (!activeChildren.length) {
+      collapsed.push(row);
+      continue;
+    }
+
+    const isoSet = new Set(row.countryIso2s.map((iso) => iso.trim().toUpperCase()).filter(Boolean));
+    let carCount = row.carCount;
+    let fleetSize = row.fleetSize;
+    let unreadReapplyCount = row.unreadReapplyCount;
+    let unreadForAdmin = row.unreadForAdmin;
+    let updatedAt = row.updatedAt;
+    const searchParts = [row.searchText];
+
+    for (const child of activeChildren) {
+      for (const iso of child.countryIso2s) {
+        const key = iso.trim().toUpperCase();
+        if (key) isoSet.add(key);
+      }
+      carCount += child.carCount;
+      fleetSize += child.fleetSize;
+      unreadReapplyCount += child.unreadReapplyCount;
+      unreadForAdmin += child.unreadForAdmin;
+      if (child.updatedAt > updatedAt) updatedAt = child.updatedAt;
+      searchParts.push(child.searchText);
+    }
+
+    const countryIso2s = [...isoSet];
+    collapsed.push({
+      ...row,
+      countryIso2s,
+      country: countryNames(countryIso2s),
+      carCount,
+      fleetSize,
+      unreadReapplyCount,
+      unreadForAdmin,
+      updatedAt,
+      searchText: partnerSearchText(searchParts),
+      parentPartnerId: null,
+      isCountryCabinet: false,
+    });
+  }
+
+  // Orphan children (parent missing from this list) stay visible so admin can still act.
+  for (const row of partners) {
+    const parentId = row.parentPartnerId?.trim();
+    if (!parentId) continue;
+    if (byId.has(parentId)) continue;
+    if (row.status !== "APPROVED") continue;
+    collapsed.push({ ...row, parentPartnerId: null, isCountryCabinet: false });
+  }
+
+  return collapsed;
 }
 
 export function filterDirectoryPartners(partners: AdminPartnerRow[]) {
