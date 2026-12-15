@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { signInOnPortal } from "@/lib/auth/portal-sign-in";
+import { resetPartnerHomeCabinet } from "@/lib/partners/reset-home-cabinet";
 import { LocaleFlag } from "@/components/brand/locale-flag";
 import { PartnerLanguageSelect } from "@/components/partner/partner-language-select";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
@@ -106,6 +107,7 @@ export function PartnerCompanyAuthScreen(_props?: { initialMode?: Mode }) {
     } catch {
       /* admin-visible credentials are best-effort */
     }
+    await resetPartnerHomeCabinet();
     router.push(PARTNER_BASE);
     router.refresh();
     setLoading(false);

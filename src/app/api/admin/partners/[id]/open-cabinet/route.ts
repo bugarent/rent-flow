@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { encode } from "next-auth/jwt";
 import { requireAdminApi } from "@/lib/auth/sessions";
 import { sessionCookieName, shouldUseSecureAuthCookies } from "@/lib/auth/portals";
+import { ACTIVE_CABINET_COOKIE } from "@/lib/partners/active-cabinet-cookie";
 import { PARTNER_BASE } from "@/lib/routes";
 import { cabinetUserForPartner } from "@/lib/server/admin-open-partner-cabinet";
 
@@ -58,6 +59,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     secure: shouldUseSecureAuthCookies(),
     maxAge: SESSION_SECONDS,
   });
+  // Always open the partner's main country fleet — not a leftover country cabinet cookie.
+  res.cookies.set(ACTIVE_CABINET_COOKIE, "", { path: "/", maxAge: 0 });
   res.headers.set("Cache-Control", "no-store");
   return res;
 }

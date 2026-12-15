@@ -45,8 +45,8 @@ function copyFor(locale: string) {
 }
 
 /**
- * Dark top-bar country-cabinet switcher: shows the active country (flag + name)
- * whenever at least one cloned cabinet is approved.
+ * Top-bar country switcher: main (registration) country first, then every approved
+ * country cabinet. Login always opens the main country; partners switch here for fleets.
  */
 export function PartnerCountryCabinetSwitch({
   className,
@@ -184,7 +184,7 @@ export function PartnerCountryCabinetSwitch({
       {menuOpen ? (
         <div
           role="listbox"
-          className="absolute end-0 top-full z-50 mt-1 min-w-[15rem] rounded-lg border border-slate-200 bg-white py-1 text-slate-900 shadow-lg"
+          className="absolute end-0 top-full z-[80] mt-1 max-h-[min(70vh,22rem)] min-w-[15rem] overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-slate-900 shadow-lg"
         >
           <button
             type="button"

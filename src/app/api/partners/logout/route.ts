@@ -4,6 +4,7 @@ import {
   type AuthPortal,
   shouldUseSecureAuthCookies,
 } from "@/lib/auth/portals";
+import { ACTIVE_CABINET_COOKIE } from "@/lib/partners/active-cabinet-cookie";
 
 function clearPortalCookies(res: NextResponse, portal: AuthPortal) {
   const secure = shouldUseSecureAuthCookies();
@@ -30,5 +31,6 @@ function clearPortalCookies(res: NextResponse, portal: AuthPortal) {
 export async function POST() {
   const res = NextResponse.json({ ok: true });
   clearPortalCookies(res, "partner");
+  res.cookies.set(ACTIVE_CABINET_COOKIE, "", { path: "/", maxAge: 0 });
   return res;
 }

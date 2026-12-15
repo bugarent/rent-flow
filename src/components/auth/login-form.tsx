@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { signInOnPortal, type PortalSignIn } from "@/lib/auth/portal-sign-in";
+import { resetPartnerHomeCabinet } from "@/lib/partners/reset-home-cabinet";
 import { safePortalCallback } from "@/lib/routes";
 
 type Portal = PortalSignIn;
@@ -71,6 +72,7 @@ export function LoginForm({
       } catch {
         /* onboarding count is best-effort */
       }
+      await resetPartnerHomeCabinet();
     }
 
     router.push(callbackUrl);

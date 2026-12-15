@@ -17,12 +17,12 @@ function cabinetCookie(res: NextResponse, partnerId: string | null) {
     res.cookies.set(ACTIVE_CABINET_COOKIE, "", { path: "/", maxAge: 0 });
     return;
   }
+  // Session cookie only — a new login / browser session always opens the main country.
   res.cookies.set(ACTIVE_CABINET_COOKIE, partnerId, {
     path: "/",
     sameSite: "lax",
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 180,
   });
 }
 
