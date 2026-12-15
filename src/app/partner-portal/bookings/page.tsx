@@ -29,14 +29,31 @@ export default async function PartnerBookingsPage() {
         (email && normalizeLogin(local.email) === email)));
 
   let partnerId: string | undefined;
+  let countryCabinetOnly = false;
 
   try {
-    const partner = await prisma.partner.findFirst({
-      where: {
-        OR: [{ userId: session.user.id }, ...(email ? [{ email }] : [])],
-      },
-      include: { _count: { select: { cars: true } } },
-    });
+    const { resolveActivePartner } = await import("@/lib/server/active-partner");
+    const active = await resolveActivePartner(session.user.id, session.user.email);
+    if (active?.id) {
+      partnerId = active.id;
+      countryCabinetOnly = active.isCountryCabinet;
+    }
+  } catch {
+    /* fall through to root partner */
+  }
+
+  try {
+    const partner = partnerId
+      ? await prisma.partner.findUnique({
+          where: { id: partnerId },
+          include: { _count: { select: { cars: true } } },
+        })
+      : await prisma.partner.findFirst({
+          where: {
+            OR: [{ userId: session.user.id }, ...(email ? [{ email }] : [])],
+          },
+          include: { _count: { select: { cars: true } } },
+        });
     if (partner) {
       partnerId = partner.id;
       const bookings = await prisma.booking.findMany({
@@ -93,11 +110,15 @@ export default async function PartnerBookingsPage() {
   }
 
   try {
-    const fileCars = await listFileCarsForPartner({
-      userId: session.user.id,
-      email: session.user.email,
-      partnerId: partnerId || (isLocal ? LOCAL_PARTNER_ID : undefined),
-    });
+    const fileCars = await listFileCarsForPartner(
+      countryCabinetOnly
+        ? { partnerId: partnerId || undefined, partnerIdOnly: true }
+        : {
+            userId: session.user.id,
+            email: session.user.email,
+            partnerId: partnerId || (isLocal ? LOCAL_PARTNER_ID : undefined),
+          },
+    );
     let prismaCarIds: string[] = [];
     if (partnerId) {
       try {

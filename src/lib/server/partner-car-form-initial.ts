@@ -27,6 +27,17 @@ type SessionUser = { id: string; email?: string | null };
 
 async function resolvePartner(user: SessionUser) {
   try {
+    const { resolveActivePartner } = await import("@/lib/server/active-partner");
+    const active = await resolveActivePartner(user.id, user.email);
+    if (active?.id) {
+      const row = await prisma.partner.findUnique({ where: { id: active.id } });
+      if (row?.id) return { partnerId: row.id, row };
+      return { partnerId: active.id, row: null };
+    }
+  } catch {
+    /* fall through */
+  }
+  try {
     const row = await prisma.partner.findUnique({ where: { userId: user.id } });
     if (row?.id) return { partnerId: row.id, row };
   } catch {

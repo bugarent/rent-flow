@@ -10,6 +10,16 @@ import { getFileBooking } from "@/lib/server/customer-bookings-store";
 export async function resolvePartnerId(session: {
   user: { id: string; email?: string | null };
 }): Promise<string | null> {
+  // Prefer the active country cabinet (cookie) so Argentina / etc. stay empty
+  // until that cabinet’s own fleet is filled — never show the root country’s cars.
+  try {
+    const { resolveActivePartner } = await import("@/lib/server/active-partner");
+    const active = await resolveActivePartner(session.user.id, session.user.email);
+    if (active?.id) return active.id;
+  } catch (error) {
+    if (!isDbOfflineError(error)) throw error;
+  }
+
   const email = normalizeLogin(session.user.email || "");
   try {
     let partner = await prisma.partner.findUnique({

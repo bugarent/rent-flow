@@ -12,11 +12,17 @@ export default async function PartnerEquipmentServicePage() {
   after(() => scheduleExtraCopyTranslations());
   let catalog: Awaited<ReturnType<typeof listExtraServices>> = [];
   try {
-    const [services, partner] = await Promise.all([
+    const { resolveActivePartner } = await import("@/lib/server/active-partner");
+    const [services, active] = await Promise.all([
       listExtraServices({ activeOnly: true }),
-      prisma.partner.findUnique({ where: { userId: session.user.id }, select: { id: true } }).catch(() => null),
+      resolveActivePartner(session.user.id, session.user.email).catch(() => null),
     ]);
-    const partnerId = partner?.id || session.user.id;
+    const partnerId =
+      active?.id ||
+      (await prisma.partner
+        .findUnique({ where: { userId: session.user.id }, select: { id: true } })
+        .catch(() => null))?.id ||
+      session.user.id;
     const [scoped, canToggleTpl] = await Promise.all([
       scopeExtrasToPartner(services, partnerId),
       partnerMayToggleTpl(partnerId),

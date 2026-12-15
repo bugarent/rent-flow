@@ -44,9 +44,9 @@ async function resolvePartnerForListing(session: {
   try {
     const { resolveActivePartner } = await import("@/lib/server/active-partner");
     const active = await resolveActivePartner(session.user.id, session.user.email);
-    if (active?.isCountryCabinet) {
-      const child = await prisma.partner.findUnique({ where: { id: active.id } });
-      if (child) return child;
+    if (active?.id) {
+      const scoped = await prisma.partner.findUnique({ where: { id: active.id } });
+      if (scoped) return scoped;
     }
   } catch {
     /* fall through to root partner */

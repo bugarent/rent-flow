@@ -25,8 +25,21 @@ export default async function PartnerCarsPage() {
     hiddenReason?: string | null;
   }> = [];
 
+  let activePartnerId: string | null = null;
+  let countryCabinetOnly = false;
   try {
-    const partner = await prisma.partner.findUnique({ where: { userId: session.user.id } });
+    const { resolveActivePartner } = await import("@/lib/server/active-partner");
+    const active = await resolveActivePartner(session.user.id, session.user.email);
+    activePartnerId = active?.id || null;
+    countryCabinetOnly = Boolean(active?.isCountryCabinet);
+  } catch {
+    activePartnerId = null;
+  }
+
+  try {
+    const partner = activePartnerId
+      ? await prisma.partner.findUnique({ where: { id: activePartnerId } })
+      : await prisma.partner.findUnique({ where: { userId: session.user.id } });
     cars = partner
       ? (
           await prisma.car.findMany({
@@ -48,10 +61,15 @@ export default async function PartnerCarsPage() {
     cars = [];
   }
 
-  const fileCars = await listFileCarsForPartner({
-    userId: session.user.id,
-    email: session.user.email,
-  });
+  const fileCars = await listFileCarsForPartner(
+    countryCabinetOnly
+      ? { partnerId: activePartnerId || undefined, partnerIdOnly: true }
+      : {
+          userId: session.user.id,
+          email: session.user.email,
+          partnerId: activePartnerId || undefined,
+        },
+  );
   const seen = new Set(cars.map((c) => c.id));
   for (const fileCar of fileCars) {
     if (seen.has(fileCar.id)) continue;

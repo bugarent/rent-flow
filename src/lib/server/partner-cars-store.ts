@@ -111,24 +111,33 @@ export async function listFileCarsForPartner(opts: {
   userId?: string;
   email?: string | null;
   partnerId?: string;
+  /**
+   * Country cabinets: match only this partnerId (never inherit the login’s
+   * other-country file fleet via userId/email).
+   */
+  partnerIdOnly?: boolean;
 }): Promise<FileCarListing[]> {
-  const email = normalizeLogin(opts.email || "");
+  const email = opts.partnerIdOnly ? "" : normalizeLogin(opts.email || "");
   const partnerIds = new Set<string>();
   const userIds = new Set<string>();
   const addIds = (raw?: string) => {
     if (!raw) return;
     partnerIds.add(raw);
     partnerIds.add(`file-partner-${raw}`);
-    userIds.add(raw);
+    if (!opts.partnerIdOnly) userIds.add(raw);
   };
   addIds(opts.partnerId);
-  addIds(opts.userId);
-  if ([...partnerIds].some((id) => id === "local-partner" || id === "file-partner-local-partner")) {
+  if (!opts.partnerIdOnly) addIds(opts.userId);
+  if (
+    !opts.partnerIdOnly &&
+    [...partnerIds].some((id) => id === "local-partner" || id === "file-partner-local-partner")
+  ) {
     addIds("local-partner");
   }
   const cars = await listFileCars();
   return cars.filter((c) => {
     if (partnerIds.has(c.partnerId)) return true;
+    if (opts.partnerIdOnly) return false;
     if (userIds.has(c.partnerUserId)) return true;
     if (email && normalizeLogin(c.partnerEmail || "") === email) return true;
     return false;

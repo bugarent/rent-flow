@@ -12,21 +12,37 @@ import {
   type PartnerPeriodDiscountKind,
 } from "@/lib/server/partner-period-discounts-store";
 
-async function resolvePartnerId(userId: string, email?: string | null): Promise<string> {
+async function resolvePartnerContext(
+  userId: string,
+  email?: string | null,
+): Promise<{ partnerId: string; countryCabinetOnly: boolean }> {
+  try {
+    const { resolveActivePartner } = await import("@/lib/server/active-partner");
+    const active = await resolveActivePartner(userId, email);
+    if (active?.id) {
+      return { partnerId: active.id, countryCabinetOnly: active.isCountryCabinet };
+    }
+  } catch (error) {
+    if (!isDbOfflineError(error)) throw error;
+  }
   try {
     const partner = await prisma.partner.findUnique({ where: { userId } });
-    if (partner?.id) return partner.id;
+    if (partner?.id) return { partnerId: partner.id, countryCabinetOnly: false };
   } catch (error) {
     if (!isDbOfflineError(error)) throw error;
   }
   const local = loadLocalPartner();
   if (userId === LOCAL_PARTNER_ID || local?.id === userId || (email && local?.email === email)) {
-    return LOCAL_PARTNER_ID;
+    return { partnerId: LOCAL_PARTNER_ID, countryCabinetOnly: false };
   }
-  return userId || LOCAL_PARTNER_ID;
+  return { partnerId: userId || LOCAL_PARTNER_ID, countryCabinetOnly: false };
 }
 
-async function listPartnerCars(session: { user: { id: string; email?: string | null } }, partnerId: string) {
+async function listPartnerCars(
+  session: { user: { id: string; email?: string | null } },
+  partnerId: string,
+  countryCabinetOnly: boolean,
+) {
   type CarRow = {
     id: string;
     make: string;
@@ -72,11 +88,15 @@ async function listPartnerCars(session: { user: { id: string; email?: string | n
 
   const [cars, fileCars] = await Promise.all([
     dbCars(),
-    listFileCarsForPartner({
-      userId: session.user.id,
-      email: session.user.email,
-      partnerId,
-    }),
+    listFileCarsForPartner(
+      countryCabinetOnly
+        ? { partnerId, partnerIdOnly: true }
+        : {
+            userId: session.user.id,
+            email: session.user.email,
+            partnerId,
+          },
+    ),
   ]);
   const seen = new Set(cars.map((c) => c.id));
   for (const fileCar of fileCars) {
@@ -101,10 +121,13 @@ export async function GET() {
     const session = await requirePartnerApi();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const partnerId = await resolvePartnerId(session.user.id, session.user.email);
+    const { partnerId, countryCabinetOnly } = await resolvePartnerContext(
+      session.user.id,
+      session.user.email,
+    );
     const [items, cars] = await Promise.all([
       listPeriodDiscountsForPartner(partnerId),
-      listPartnerCars(session, partnerId),
+      listPartnerCars(session, partnerId, countryCabinetOnly),
     ]);
 
     return NextResponse.json({ partnerId, items, cars });
@@ -119,9 +142,12 @@ export async function POST(req: Request) {
     const session = await requirePartnerApi();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const partnerId = await resolvePartnerId(session.user.id, session.user.email);
+    const { partnerId, countryCabinetOnly } = await resolvePartnerContext(
+      session.user.id,
+      session.user.email,
+    );
     const body = await req.json();
-    const cars = await listPartnerCars(session, partnerId);
+    const cars = await listPartnerCars(session, partnerId, countryCabinetOnly);
     const owned = new Set(cars.map((c) => c.id));
     const carIds = (Array.isArray(body?.carIds) ? body.carIds : [])
       .map((id: unknown) => String(id || "").trim())
@@ -157,12 +183,15 @@ export async function PUT(req: Request) {
     const session = await requirePartnerApi();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const partnerId = await resolvePartnerId(session.user.id, session.user.email);
+    const { partnerId, countryCabinetOnly } = await resolvePartnerContext(
+      session.user.id,
+      session.user.email,
+    );
     const body = await req.json();
     const id = String(body?.id || "").trim();
     if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
-    const cars = await listPartnerCars(session, partnerId);
+    const cars = await listPartnerCars(session, partnerId, countryCabinetOnly);
     const owned = new Set(cars.map((c) => c.id));
     const carIds = Array.isArray(body?.carIds)
       ? body.carIds.map((x: unknown) => String(x || "").trim()).filter((x: string) => owned.has(x))
@@ -193,7 +222,7 @@ export async function DELETE(req: Request) {
     const session = await requirePartnerApi();
     if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-    const partnerId = await resolvePartnerId(session.user.id, session.user.email);
+    const { partnerId } = await resolvePartnerContext(session.user.id, session.user.email);
     const url = new URL(req.url);
     const id = String(url.searchParams.get("id") || "").trim();
     if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });

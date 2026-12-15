@@ -75,9 +75,24 @@ async function withDbRetry<T>(run: () => Promise<T>): Promise<T> {
 
 async function resolvePartnerId(session: {
   user: { id: string; email?: string | null };
-}): Promise<{ partnerId: string | null; dbOffline: boolean }> {
+}): Promise<{ partnerId: string | null; isCountryCabinet: boolean; dbOffline: boolean }> {
   const email = normalizeLogin(session.user.email || "");
   let dbOffline = false;
+  try {
+    const { resolveActivePartner } = await import("@/lib/server/active-partner");
+    const active = await resolveActivePartner(session.user.id, session.user.email);
+    if (active?.id) {
+      return {
+        partnerId: active.id,
+        isCountryCabinet: active.isCountryCabinet,
+        dbOffline: false,
+      };
+    }
+  } catch (error) {
+    if (!isDbOfflineError(error)) throw error;
+    dbOffline = true;
+  }
+
   try {
     const partner = await withDbRetry(async () => {
       const byUser = await prisma.partner.findUnique({
@@ -87,7 +102,7 @@ async function resolvePartnerId(session: {
       if (byUser || !email) return byUser;
       return prisma.partner.findFirst({ where: { email }, select: { id: true } });
     });
-    if (partner) return { partnerId: partner.id, dbOffline };
+    if (partner) return { partnerId: partner.id, isCountryCabinet: false, dbOffline };
   } catch (error) {
     if (!isDbOfflineError(error)) throw error;
     dbOffline = true;
@@ -100,9 +115,9 @@ async function resolvePartnerId(session: {
       session.user.id === local.id ||
       (email && normalizeLogin(local.email) === email))
   ) {
-    return { partnerId: local.id, dbOffline };
+    return { partnerId: local.id, isCountryCabinet: false, dbOffline };
   }
-  return { partnerId: `file-partner-${session.user.id}`, dbOffline };
+  return { partnerId: `file-partner-${session.user.id}`, isCountryCabinet: false, dbOffline };
 }
 
 export async function GET(req: Request) {
@@ -126,6 +141,7 @@ export async function GET(req: Request) {
 
     const resolved = await resolvePartnerId(session);
     const partnerId = resolved.partnerId;
+    const countryCabinetOnly = resolved.isCountryCabinet;
     let offline = resolved.dbOffline;
 
     type CarOut = {
@@ -180,11 +196,16 @@ export async function GET(req: Request) {
       offline = true;
     }
 
-    const fileCars = await listFileCarsForPartner({
-      userId: session.user.id,
-      email: session.user.email,
-      partnerId: partnerId || undefined,
-    });
+    // Country cabinets must not inherit the root login’s file-backed fleet.
+    const fileCars = await listFileCarsForPartner(
+      countryCabinetOnly
+        ? { partnerId: partnerId || undefined, partnerIdOnly: true }
+        : {
+            userId: session.user.id,
+            email: session.user.email,
+            partnerId: partnerId || undefined,
+          },
+    );
     for (const c of fileCars) {
       if (byId.has(c.id)) {
         const existing = byId.get(c.id)!;

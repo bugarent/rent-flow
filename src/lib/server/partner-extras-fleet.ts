@@ -81,11 +81,24 @@ export async function listPartnerCarsForExtras(
     if (!isDbOfflineError(error)) throw error;
   }
 
-  const fileCars = await listFileCarsForPartner({
-    userId: session.user.id,
-    email: session.user.email,
-    partnerId,
-  });
+  let countryCabinetOnly = false;
+  try {
+    const { resolveActivePartner } = await import("@/lib/server/active-partner");
+    const active = await resolveActivePartner(session.user.id, session.user.email);
+    countryCabinetOnly = Boolean(active?.isCountryCabinet && active.id === partnerId);
+  } catch {
+    countryCabinetOnly = false;
+  }
+
+  const fileCars = await listFileCarsForPartner(
+    countryCabinetOnly
+      ? { partnerId, partnerIdOnly: true }
+      : {
+          userId: session.user.id,
+          email: session.user.email,
+          partnerId,
+        },
+  );
   for (const c of fileCars) {
     if (seen.has(c.id)) continue;
     const details = parseCarDetails(c.description);
