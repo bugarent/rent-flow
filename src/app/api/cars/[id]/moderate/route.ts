@@ -12,6 +12,7 @@ import { acknowledgeReviewedInsuranceExpiry } from "@/lib/server/car-insurance-s
 import { clearPublicCarCache } from "@/lib/server/public-car-payload";
 import { revalidatePath } from "next/cache";
 import { ADMIN_BASE } from "@/lib/routes";
+import { invalidateAdminModerationUnread } from "@/lib/server/admin-moderation-unread";
 import { revalidatePublishedListing } from "@/lib/server/revalidate-public-content";
 
 function isMissingRecord(error: unknown): boolean {
@@ -117,6 +118,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       } else {
         await writeCarRejectionNotice(id, hiddenReason || "");
       }
+      invalidateAdminModerationUnread();
       revalidatePath(`${ADMIN_BASE}/moderation`);
 
       return NextResponse.json({ id, status });
@@ -148,6 +150,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       } else {
         await writeCarRejectionNotice(id, hiddenReason || "");
       }
+      invalidateAdminModerationUnread();
       revalidatePath(`${ADMIN_BASE}/moderation`);
       return NextResponse.json({ id: updated?.id ?? id, status: updated?.status ?? status });
     }

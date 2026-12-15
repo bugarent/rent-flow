@@ -12,8 +12,18 @@ import {
 } from "@/components/admin/admin-language-select";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
+import { ADMIN_UNREAD_REFRESH_EVENT } from "@/lib/admin/admin-unread-events";
 import { cn } from "@/lib/utils";
 import { getAdminChatSoundId, playChatSound } from "@/lib/chat-notification-sound";
+
+export type AdminNavUnreadSeed = {
+  chat: number;
+  moderation: number;
+  partners: number;
+  bookings: number;
+  refunds: number;
+  businessPartners: number;
+};
 
 function isLinkActive(pathname: string, href: string, exact: boolean) {
   if (exact) {
@@ -22,26 +32,40 @@ function isLinkActive(pathname: string, href: string, exact: boolean) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function AdminOperationsNav() {
+export function AdminOperationsNav({
+  initialUnread,
+}: {
+  initialUnread?: Partial<AdminNavUnreadSeed> | null;
+}) {
   const pathname = usePathname() || ADMIN_BASE;
   const { dictionary } = useAdminLocale();
   const t = dictionary.nav;
   const [menuOpen, setMenuOpen] = useState(false);
-  const [unread, setUnread] = useState(0);
-  const [bookingUnread, setBookingUnread] = useState(0);
-  const [refundUnread, setRefundUnread] = useState(0);
-  const [moderationUnread, setModerationUnread] = useState(0);
-  const [partnersUnread, setPartnersUnread] = useState(0);
-  const [businessPartnerUnread, setBusinessPartnerUnread] = useState(0);
-  const [badgesReady, setBadgesReady] = useState(false);
-  const prevUnreadRef = useRef<number | null>(null);
+  const [unread, setUnread] = useState(() => Number(initialUnread?.chat) || 0);
+  const [bookingUnread, setBookingUnread] = useState(() => Number(initialUnread?.bookings) || 0);
+  const [refundUnread, setRefundUnread] = useState(() => Number(initialUnread?.refunds) || 0);
+  const [moderationUnread, setModerationUnread] = useState(
+    () => Number(initialUnread?.moderation) || 0,
+  );
+  const [partnersUnread, setPartnersUnread] = useState(() => Number(initialUnread?.partners) || 0);
+  const [businessPartnerUnread, setBusinessPartnerUnread] = useState(
+    () => Number(initialUnread?.businessPartners) || 0,
+  );
+  const prevUnreadRef = useRef<number | null>(
+    (() => {
+      const seed =
+        (Number(initialUnread?.chat) || 0) +
+        (Number(initialUnread?.moderation) || 0) +
+        (Number(initialUnread?.partners) || 0) +
+        (Number(initialUnread?.bookings) || 0) +
+        (Number(initialUnread?.refunds) || 0) +
+        (Number(initialUnread?.businessPartners) || 0);
+      return seed > 0 ? seed : null;
+    })(),
+  );
   const soundReadyRef = useRef(false);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
-
-  useEffect(() => {
-    setBadgesReady(true);
-  }, []);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -78,7 +102,8 @@ export function AdminOperationsNav() {
           : 0;
         const nextBp = bpRes.ok ? Number(bpData.unreadTotal) || 0 : 0;
         const prev = prevUnreadRef.current;
-        const combined = nextChat + nextModeration + nextPartners + nextBookings + nextRefunds + nextBp;
+        const combined =
+          nextChat + nextModeration + nextPartners + nextBookings + nextRefunds + nextBp;
         if (soundReadyRef.current && prev != null && combined > prev) {
           playChatSound(getAdminChatSoundId());
         }
@@ -95,10 +120,21 @@ export function AdminOperationsNav() {
       }
     };
     void load();
-    const timer = window.setInterval(() => void load(), 5000);
+    const onRefresh = () => void load();
+    window.addEventListener(ADMIN_UNREAD_REFRESH_EVENT, onRefresh);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") void load();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    // Fast poll while the tab is open so new partner/listing items yellow the nav immediately.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 2000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      window.removeEventListener(ADMIN_UNREAD_REFRESH_EVENT, onRefresh);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [pathname]);
 
@@ -127,13 +163,11 @@ export function AdminOperationsNav() {
   ] as const;
 
   const totalBadge =
-    (badgesReady
-      ? bookingUnread + unread + refundUnread + moderationUnread + partnersUnread + businessPartnerUnread
-      : 0) || 0;
+    bookingUnread + unread + refundUnread + moderationUnread + partnersUnread + businessPartnerUnread;
 
   const renderLink = (l: (typeof links)[number], opts?: { stacked?: boolean }) => {
     const active = isLinkActive(pathname, l.href, l.exact);
-    const badge = badgesReady && "badge" in l ? l.badge : 0;
+    const badge = "badge" in l ? l.badge : 0;
     const hasUnread = Boolean(badge);
     return (
       <Link

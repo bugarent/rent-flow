@@ -7,6 +7,7 @@ import { CREATE_AUTO_BACKDROP_URL, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
 import { isStudioCoverUrl } from "@/lib/cars/studio-cover-url";
 import { PARTNER_BASE } from "@/lib/routes";
 import { finishAndGo, navigateBack } from "@/lib/navigation/history-back";
+import { requestAdminUnreadRefresh } from "@/lib/admin/admin-unread-events";
 import {
   moderationListingsHrefAfterDecision,
   rememberClearedListing,
@@ -1722,6 +1723,7 @@ export function PartnerCreateCarForm({
       // Do not history.back() — that restores a stale moderation queue. Replace with a
       // fresh listings URL and mark this car cleared so it disappears immediately.
       rememberClearedListing(carId);
+      requestAdminUnreadRefresh();
       finishAndGo(router, moderationListingsHrefAfterDecision(adminReview.backHref, carId));
     } catch (err) {
       const raw = err instanceof Error ? err.message : "";

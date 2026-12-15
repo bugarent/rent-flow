@@ -128,6 +128,11 @@ export async function POST(req: Request) {
       },
     });
 
+    const { invalidateAdminModerationUnread } = await import(
+      "@/lib/server/admin-moderation-unread"
+    );
+    invalidateAdminModerationUnread();
+
     return NextResponse.json(
       {
         id: row.id,

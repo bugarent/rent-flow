@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
+import { requestAdminUnreadRefresh } from "@/lib/admin/admin-unread-events";
 import { rememberClearedListing } from "@/lib/admin/moderation-cleared-listings";
 import { ADMIN_BASE } from "@/lib/routes";
 
@@ -99,6 +100,7 @@ export function ListingModerationActions({
       setRejectOpen(false);
       setRejectNote("");
       rememberClearedListing(carId);
+      requestAdminUnreadRefresh();
       if (onDone) onDone();
       else router.refresh();
     } catch (err) {
@@ -117,6 +119,7 @@ export function ListingModerationActions({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Failed");
       rememberClearedListing(carId);
+      requestAdminUnreadRefresh();
       if (onDone) onDone();
       else router.refresh();
     } catch (err) {

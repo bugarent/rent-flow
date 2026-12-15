@@ -22,6 +22,10 @@ import {
   loadAdminPartnerRows,
   filterDirectoryPartners,
 } from "@/lib/server/admin-partner-rows";
+import {
+  EMPTY_ADMIN_MODERATION_UNREAD,
+  getAdminModerationUnread,
+} from "@/lib/server/admin-moderation-unread";
 
 function registrationEmail(
   partner: { email?: string | null; user?: { email?: string | null } | null } | undefined,
@@ -393,11 +397,12 @@ export default async function AdminModerationPage({
     redirect(`${ADMIN_BASE}/partners${qs}`);
   }
   reopenDbCircuit();
-  const [listings, reviewData, profileData, partnerRows] = await Promise.all([
+  const [listings, reviewData, profileData, partnerRows, moderationUnread] = await Promise.all([
     loadCars(),
     loadReviews(),
     loadProfiles(),
     loadAdminPartnerRows(),
+    getAdminModerationUnread().catch(() => EMPTY_ADMIN_MODERATION_UNREAD),
   ]);
   const directoryPartners = filterDirectoryPartners(partnerRows.partners);
   const pendingReviewsCount = reviewData.reviews.filter((r) => r.status === "PENDING").length;
@@ -418,6 +423,7 @@ export default async function AdminModerationPage({
         listingsDbOffline={listings.dbOffline}
         reviewsDbOffline={reviewData.dbOffline}
         profilesDbOffline={profileData.dbOffline}
+        initialCountryPendingCount={moderationUnread.countryCabinets}
       />
     </Suspense>
   );

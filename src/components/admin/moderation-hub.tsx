@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { uiText } from "@/lib/i18n/ui-text";
@@ -8,6 +8,7 @@ import { ModerationListingCard } from "@/components/admin/moderation-listing-car
 import { ModerationProfilesPanel } from "@/components/admin/moderation-profiles-panel";
 import { PartnersManager } from "@/components/admin/partners-manager";
 import { CountryCabinetsModeration } from "@/components/admin/country-cabinets-moderation";
+import { ADMIN_UNREAD_REFRESH_EVENT } from "@/lib/admin/admin-unread-events";
 import { readClearedListings } from "@/lib/admin/moderation-cleared-listings";
 import { cn } from "@/lib/utils";
 import {
@@ -117,6 +118,8 @@ type Props = {
   listingsDbOffline: boolean;
   reviewsDbOffline: boolean;
   profilesDbOffline: boolean;
+  /** SSR country-cabinet pending count so the yellow Profile tab is correct on first paint. */
+  initialCountryPendingCount?: number;
 };
 
 type TabId = "listings" | "reviews" | "profiles";
@@ -151,6 +154,7 @@ export function ModerationHub({
   listingsDbOffline,
   reviewsDbOffline,
   profilesDbOffline,
+  initialCountryPendingCount = 0,
 }: Props) {
   const { locale, dictionary } = useAdminLocale();
   const labels = useMemo<Labels>(() => {
@@ -238,8 +242,16 @@ export function ModerationHub({
   );
 
   const [removedCarIds, setRemovedCarIds] = useState<string[]>([]);
-  const [countryPendingCount, setCountryPendingCount] = useState(0);
+  const [countryPendingCount, setCountryPendingCount] = useState(
+    () => Math.max(0, Number(initialCountryPendingCount) || 0),
+  );
   const doneFromUrl = (searchParams.get("done") || "").trim();
+  const lastRemoteCountsRef = useRef<{
+    listings: number;
+    primary: number;
+    country: number;
+    profiles: number;
+  } | null>(null);
 
   // After approve/reject from the listing detail page, hide the car immediately
   // (history.back / soft cache can still serve the old pending list).
@@ -263,6 +275,56 @@ export function ModerationHub({
   const visibleCars = cars.filter(
     (car) => !removedCarIds.includes(car.id) && car.id !== doneFromUrl,
   );
+
+  useEffect(() => {
+    setCountryPendingCount(Math.max(0, Number(initialCountryPendingCount) || 0));
+  }, [initialCountryPendingCount]);
+
+  // Keep yellow tab badges live: poll unread and soft-refresh when new items arrive.
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        const res = await fetch("/api/admin/moderation/unread", { cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || cancelled) return;
+        const listings = Number(data.listings) || 0;
+        const primary = Number(data.partnersPrimary) || 0;
+        const country = Number(data.countryCabinets) || 0;
+        const profileCount = Number(data.profiles) || 0;
+        setCountryPendingCount(country);
+        const prev = lastRemoteCountsRef.current;
+        lastRemoteCountsRef.current = {
+          listings,
+          primary,
+          country,
+          profiles: profileCount,
+        };
+        if (
+          prev &&
+          (listings > prev.listings ||
+            primary > prev.primary ||
+            country > prev.country ||
+            profileCount > prev.profiles)
+        ) {
+          router.refresh();
+        }
+      } catch {
+        /* ignore */
+      }
+    };
+    void load();
+    const onRefresh = () => void load();
+    window.addEventListener(ADMIN_UNREAD_REFRESH_EVENT, onRefresh);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 2000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener(ADMIN_UNREAD_REFRESH_EVENT, onRefresh);
+    };
+  }, [router]);
 
   const primaryPartners = partners.filter((p) => PRIMARY_STATUSES.has(p.status));
 
