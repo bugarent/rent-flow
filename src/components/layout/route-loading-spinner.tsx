@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 function RacMark({ size }: { size: "lg" | "md" | "sm" }) {
-  const box = size === "lg" ? "h-40 w-40" : size === "md" ? "h-28 w-28" : "h-11 w-11";
-  const img = size === "lg" ? 120 : size === "md" ? 84 : 32;
+  const box = size === "lg" ? "h-44 w-44" : size === "md" ? "h-32 w-32" : "h-11 w-11";
+  const img = size === "lg" ? 148 : size === "md" ? 100 : 32;
   return (
     <div className={`relative flex ${box} shrink-0 items-center justify-center`}>
       <span className={`rac-arc${size === "sm" ? " rac-arc--sm" : ""}`} aria-hidden />
       <img
-        src="/brand/rac-logo.webp"
+        src="/brand/rac-logo.webp?v=6"
         alt=""
         width={img}
         height={img}

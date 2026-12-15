@@ -51,7 +51,7 @@ export async function GET(req: Request) {
           bankName: "",
           iban: "",
           bic: "",
-          logoUrl: "/brand/logo-mark.png?v=4",
+          logoUrl: "/brand/rac-logo.png?v=6",
           website: "https://rentairportcars.com",
         };
       }

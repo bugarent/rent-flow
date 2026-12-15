@@ -75,12 +75,12 @@ export async function generateMetadata(): Promise<Metadata> {
     ...base,
     applicationName: SEO_SITE_NAME,
     icons: {
-      icon: [{ url: "/brand/rac-logo.png", type: "image/png" }],
-      apple: [{ url: "/brand/rac-logo.png", type: "image/png" }],
-      shortcut: "/brand/rac-logo.png",
+      icon: [{ url: "/brand/rac-logo-192.png?v=6", type: "image/png" }],
+      apple: [{ url: "/brand/rac-logo-192.png?v=6", type: "image/png" }],
+      shortcut: "/brand/rac-logo-192.png?v=6",
     },
     other: {
-      "og:logo": `${SITE_URL}/brand/rac-logo.png`,
+      "og:logo": `${SITE_URL}/brand/rac-logo.png?v=6`,
     },
   };
 }
