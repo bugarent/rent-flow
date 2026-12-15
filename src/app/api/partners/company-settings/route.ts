@@ -452,6 +452,13 @@ export async function PATCH(req: Request) {
       console.warn("[partners/company-settings] shared personal sync", syncPersonalError);
     }
 
+    if (needsRemoderation || trackForAdmin) {
+      const { invalidateAdminModerationUnread } = await import(
+        "@/lib/server/admin-moderation-unread"
+      );
+      invalidateAdminModerationUnread();
+    }
+
     return NextResponse.json({
       settings: nextSettings,
       moderation: countriesLockMeta({ ...partner, status: nextStatus }, moderation),

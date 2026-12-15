@@ -508,6 +508,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       clearPublicCarCache(id);
       revalidatePublishedListing(id);
     }
+    if (nextStatus === "PENDING" || nextStatus === "PENDING_REMODERATION") {
+      const { invalidateAdminModerationUnread } = await import(
+        "@/lib/server/admin-moderation-unread"
+      );
+      invalidateAdminModerationUnread();
+    }
     return NextResponse.json({
       ...fileCarToApiShape(saved, insuranceUrl, insuranceExpiresAt),
       deliveryAdjustments: [],
@@ -844,6 +850,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         await clearPublishedCarSnapshot(id);
         clearPublicCarCache(id);
         revalidatePublishedListing(id);
+      }
+      if (nextStatus === "PENDING" || nextStatus === "PENDING_REMODERATION") {
+        const { invalidateAdminModerationUnread } = await import(
+          "@/lib/server/admin-moderation-unread"
+        );
+        invalidateAdminModerationUnread();
       }
       const updateNotice = adminPublish
         ? "PUBLISHED"

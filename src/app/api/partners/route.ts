@@ -106,6 +106,10 @@ async function saveViaFile(input: {
     } catch {
       /* cabinet password is applied again when an admin approves */
     }
+    const { invalidateAdminModerationUnread } = await import(
+      "@/lib/server/admin-moderation-unread"
+    );
+    invalidateAdminModerationUnread();
     return NextResponse.json(
       {
         partnerId: partner.id,
@@ -373,6 +377,10 @@ export async function POST(req: Request) {
       await registerApplicationLocations(locationCodes);
       await rememberPartnerPassword(partner.id, email, body.password);
 
+      const { invalidateAdminModerationUnread } = await import(
+        "@/lib/server/admin-moderation-unread"
+      );
+      invalidateAdminModerationUnread();
       return NextResponse.json(
         {
           partnerId: partner.id,
@@ -417,6 +425,10 @@ export async function POST(req: Request) {
           await saveApplicationPlaces(partner.id, placeSettings);
           await registerApplicationLocations(locationCodes);
           await rememberPartnerPassword(partner.id, email, body.password);
+          const { invalidateAdminModerationUnread } = await import(
+            "@/lib/server/admin-moderation-unread"
+          );
+          invalidateAdminModerationUnread();
           return NextResponse.json(
             {
               partnerId: partner.id,
