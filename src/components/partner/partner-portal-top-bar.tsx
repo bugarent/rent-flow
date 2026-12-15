@@ -178,42 +178,50 @@ export function PartnerPortalTopBar({
           const active = isActivePath(pathname, item.href, item.mode);
           const Icon = "icon" in item ? item.icon : null;
           const blocked = gate && !isExtrasItem(item.href);
+          const isIntegration = item.href === `${PARTNER_BASE}/integration`;
           return (
-            <Link
-              key={item.href}
-              href={itemHref(item.href)}
-              prefetch={false}
-              aria-current={active ? "page" : undefined}
-              aria-disabled={blocked || undefined}
-              title={gate && isExtrasItem(item.href) ? extrasHint : undefined}
-              onClick={(event) => {
-                if (blocked) event.preventDefault();
-              }}
-              className={cn(
-                itemClass(item.href, active, { addCar: item.addCar }),
-                item.truncate ? "min-w-0 shrink" : "shrink-0",
-                blocked && "cursor-not-allowed opacity-60",
-              )}
-            >
-              {Icon ? (
-                <Icon className={item.addCar ? "h-3 w-3 shrink-0" : iconClass} />
+            <span key={item.href} className="inline-flex shrink-0 items-center gap-x-0.5">
+              <Link
+                href={itemHref(item.href)}
+                prefetch={false}
+                aria-current={active ? "page" : undefined}
+                aria-disabled={blocked || undefined}
+                title={gate && isExtrasItem(item.href) ? extrasHint : undefined}
+                onClick={(event) => {
+                  if (blocked) event.preventDefault();
+                }}
+                className={cn(
+                  itemClass(item.href, active, { addCar: item.addCar }),
+                  item.truncate ? "min-w-0 shrink" : "shrink-0",
+                  blocked && "cursor-not-allowed opacity-60",
+                )}
+              >
+                {Icon ? (
+                  <Icon className={item.addCar ? "h-3 w-3 shrink-0" : iconClass} />
+                ) : null}
+                {item.hideLabelOnSmall ? (
+                  <span className="hidden lg:inline">{item.label}</span>
+                ) : item.truncate ? (
+                  <span className="truncate">{item.label}</span>
+                ) : (
+                  item.label
+                )}
+              </Link>
+              {isIntegration ? (
+                <PartnerCountryCabinetSwitch
+                  variant={dark ? "dark" : "light"}
+                  className="ms-0.5 hidden shrink-0 md:inline-flex"
+                />
               ) : null}
-              {item.hideLabelOnSmall ? (
-                <span className="hidden lg:inline">{item.label}</span>
-              ) : item.truncate ? (
-                <span className="truncate">{item.label}</span>
-              ) : (
-                item.label
-              )}
-            </Link>
+            </span>
           );
         })}
       </nav>
 
-      {/* Outside overflow-x nav so the country menu is never clipped. */}
+      {/* Mobile: country stays on the bar (nav links are in the drawer). */}
       <PartnerCountryCabinetSwitch
         variant={dark ? "dark" : "light"}
-        className="ms-0.5 shrink-0"
+        className="ms-0.5 shrink-0 md:hidden"
       />
 
       <div className="ms-auto flex shrink-0 items-center gap-1">
