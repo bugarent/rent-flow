@@ -559,7 +559,7 @@ export function PartnerImageEditor({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[90] flex items-end justify-center bg-slate-900/55 p-2 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-900/55 p-2 sm:p-4"
       role="dialog"
       aria-modal="true"
       onClick={onClose}

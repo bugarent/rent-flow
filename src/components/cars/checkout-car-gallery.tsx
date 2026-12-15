@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type MouseEvent } from "react";
+import { createPortal } from "react-dom";
 import { Car as CarIcon, ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
 import { SiteImage } from "@/components/ui/site-image";
 import { cn } from "@/lib/utils";
@@ -142,11 +143,19 @@ function GalleryLightbox({
   const src = urls[index] || urls[0] || "";
   const canNavigate = urls.length > 1;
 
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     setZoom(1);
   }, [src]);
 
   useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowLeft" && canNavigate) {
@@ -159,7 +168,10 @@ function GalleryLightbox({
       if (e.key === "-" || e.key === "_") setZoom((z) => Math.max(ZOOM_MIN, +(z - ZOOM_STEP).toFixed(2)));
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [canNavigate, index, onClose, onIndexChange, urls.length]);
 
   const go = (dir: -1 | 1) => {
@@ -175,7 +187,9 @@ function GalleryLightbox({
     else go(1);
   };
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
       className="fixed inset-0 z-[230] flex items-center justify-center bg-slate-900/55 p-2 sm:p-8"
       role="dialog"
@@ -284,6 +298,7 @@ function GalleryLightbox({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
