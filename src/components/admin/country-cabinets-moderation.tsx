@@ -26,15 +26,19 @@ type AppRow = {
 /** Admin queue for partner country-cabinet clone applications. */
 export function CountryCabinetsModeration({
   className,
+  embedded = false,
   onPendingCountChange,
 }: {
   className?: string;
+  /** When true, skip outer yellow chrome (parent provides the merged panel). */
+  embedded?: boolean;
   onPendingCountChange?: (count: number) => void;
 }) {
   const { locale } = useAdminLocale();
   const [rows, setRows] = useState<AppRow[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
 
   const copy = {
     title: uiText(locale, "Country addition", "ქვეყნის დამატება", "Добавление страны"),
@@ -64,7 +68,8 @@ export function CountryCabinetsModeration({
         if (!res.ok) throw new Error(data?.error || "load failed");
         setRows(Array.isArray(data.applications) ? data.applications : []);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "load failed"));
+      .catch((err) => setError(err instanceof Error ? err.message : "load failed"))
+      .finally(() => setLoaded(true));
   }, []);
 
   useEffect(() => {
@@ -98,21 +103,25 @@ export function CountryCabinetsModeration({
     }
   };
 
-  if (!pending.length && !rows.length) return null;
+  if (!embedded && !pending.length && !rows.length && loaded) return null;
 
-  return (
-    <section
-      className={cn(
-        "rounded-xl border-2 border-amber-300 bg-amber-50 p-3 shadow-sm sm:p-4",
-        className,
+  const body = (
+    <>
+      {!embedded ? (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-extrabold text-amber-950">{copy.title}</h2>
+          <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-amber-950">
+            {pending.length} {copy.pending}
+          </span>
+        </div>
+      ) : (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-extrabold text-amber-950">{copy.title}</h3>
+          <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-amber-950">
+            {pending.length} {copy.pending}
+          </span>
+        </div>
       )}
-    >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-extrabold text-amber-950">{copy.title}</h2>
-        <span className="rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-extrabold text-amber-950">
-          {pending.length} {copy.pending}
-        </span>
-      </div>
       {error ? <p className="mb-2 text-sm text-red-600">{error}</p> : null}
       {!pending.length ? (
         <p className="text-sm text-amber-900/70">{copy.empty}</p>
@@ -142,7 +151,7 @@ export function CountryCabinetsModeration({
                     <p className="mt-1">
                       <Link
                         href={detailsHref}
-                        className="font-mono text-sm font-extrabold text-emerald-800 hover:underline"
+                        className="font-mono text-sm font-extrabold text-amber-900 hover:underline"
                         title={copy.partnerNo}
                       >
                         {row.parentPartnerCode}
@@ -179,6 +188,21 @@ export function CountryCabinetsModeration({
           })}
         </ul>
       )}
+    </>
+  );
+
+  if (embedded) {
+    return <div className={cn(className)}>{body}</div>;
+  }
+
+  return (
+    <section
+      className={cn(
+        "rounded-xl border-2 border-amber-300 bg-amber-50 p-3 shadow-sm sm:p-4",
+        className,
+      )}
+    >
+      {body}
     </section>
   );
 }

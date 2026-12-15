@@ -695,11 +695,11 @@ export function PartnersManager({
           <div
             className={cn(
               "rounded-xl border",
-              isPrimaryQueue ? "border-emerald-200 bg-white/90" : "bg-white",
+              isPrimaryQueue ? "border-amber-200 bg-white/90" : "bg-white",
             )}
           >
             <table className="w-full table-auto text-left text-xs">
-              <thead className={isPrimaryQueue ? "bg-emerald-100/80" : "bg-slate-100"}>
+              <thead className={isPrimaryQueue ? "bg-amber-100/80" : "bg-slate-100"}>
                 <tr>
                   <th className="w-8 px-2 py-1">
                     <input
@@ -732,7 +732,7 @@ export function PartnersManager({
                       colSpan={colCount}
                       className={cn(
                         "p-6 text-center",
-                        isPrimaryQueue ? "text-emerald-900/70" : "text-slate-500",
+                        isPrimaryQueue ? "text-amber-900/70" : "text-slate-500",
                       )}
                     >
                       {t.empty}
@@ -752,7 +752,7 @@ export function PartnersManager({
                               ? "border-l-amber-400 bg-amber-100"
                               : attention > 0
                                 ? isPrimaryQueue
-                                  ? "border-l-emerald-500 bg-emerald-100"
+                                  ? "border-l-amber-500 bg-amber-100"
                                   : "border-l-orange-500 bg-orange-100"
                                 : "border-l-transparent bg-white",
                             isPicked(p) && "bg-sky-50",
@@ -779,7 +779,7 @@ export function PartnersManager({
                               "max-w-[9rem] px-2 py-1 align-middle font-mono font-bold leading-tight",
                               attention > 0
                                 ? isPrimaryQueue
-                                  ? "text-emerald-950"
+                                  ? "text-amber-950"
                                   : "text-orange-950"
                                 : "",
                             )}
@@ -790,7 +790,10 @@ export function PartnersManager({
                                 <button
                                   type="button"
                                   onClick={() => openDetail(p.id)}
-                                  className="block text-[10px] font-bold text-emerald-800 hover:underline"
+                                  className={cn(
+                                    "block text-[10px] font-bold hover:underline",
+                                    isPrimaryQueue ? "text-amber-900" : "text-emerald-800",
+                                  )}
                                 >
                                   {p.partnerCodeLabel}
                                 </button>
@@ -818,7 +821,7 @@ export function PartnersManager({
                                 "block text-left font-semibold [overflow-wrap:anywhere] hover:underline",
                                 attention > 0
                                   ? isPrimaryQueue
-                                    ? "font-extrabold text-emerald-950"
+                                    ? "font-extrabold text-amber-950"
                                     : "font-extrabold text-orange-950"
                                   : "text-sky-800",
                               )}
@@ -830,7 +833,7 @@ export function PartnersManager({
                                 "block break-all text-[10px]",
                                 attention > 0
                                   ? isPrimaryQueue
-                                    ? "font-semibold text-emerald-900/80"
+                                    ? "font-semibold text-amber-900/80"
                                     : "font-semibold text-orange-900/80"
                                   : "text-slate-500",
                               )}
@@ -863,7 +866,7 @@ export function PartnersManager({
                               "whitespace-nowrap px-2 py-0.5 align-middle",
                               attention > 0 &&
                                 (isPrimaryQueue
-                                  ? "font-semibold text-emerald-950"
+                                  ? "font-semibold text-amber-950"
                                   : "font-semibold text-orange-950"),
                             )}
                           >
@@ -874,7 +877,7 @@ export function PartnersManager({
                               "whitespace-nowrap px-2 py-0.5 align-middle",
                               attention > 0 &&
                                 (isPrimaryQueue
-                                  ? "font-semibold text-emerald-950"
+                                  ? "font-semibold text-amber-950"
                                   : "font-semibold text-orange-950"),
                             )}
                           >
@@ -894,9 +897,7 @@ export function PartnersManager({
                                         p.status === "PENDING_FINAL" ||
                                         p.status === "NEEDS_CORRECTION" ||
                                         p.status === "PENDING_REMODERATION"
-                                      ? isPrimaryQueue
-                                        ? "bg-emerald-500 text-white"
-                                        : "bg-amber-400 text-amber-950"
+                                      ? "bg-amber-400 text-amber-950"
                                       : "bg-slate-100",
                               )}
                             >
@@ -905,7 +906,7 @@ export function PartnersManager({
                                 <span
                                   className={cn(
                                     "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-extrabold text-white",
-                                    isPrimaryQueue ? "bg-emerald-700" : "bg-orange-500",
+                                    isPrimaryQueue ? "bg-amber-700" : "bg-orange-500",
                                   )}
                                 >
                                   {attention > 99 ? "99+" : attention}
@@ -931,7 +932,7 @@ export function PartnersManager({
                                     "inline-flex items-center gap-1 rounded-lg border px-3 py-1 text-xs font-bold",
                                     attention > 0 &&
                                       (isPrimaryQueue
-                                        ? "border-emerald-400 bg-white text-emerald-950"
+                                        ? "border-amber-400 bg-white text-amber-950"
                                         : "border-orange-400 bg-white text-orange-950"),
                                   )}
                                   onClick={() => void toggleExpand(p.id)}
@@ -1039,7 +1040,7 @@ export function PartnersManager({
               className={cn(
                 "rounded-xl border p-6 text-center text-sm",
                 isPrimaryQueue
-                  ? "border-emerald-200 bg-white/90 text-emerald-900/70"
+                  ? "border-amber-200 bg-white/90 text-amber-900/70"
                   : "bg-white text-slate-500",
               )}
             >
@@ -1059,7 +1060,7 @@ export function PartnersManager({
                       ? "border-l-amber-400 bg-amber-50"
                       : attention > 0
                         ? isPrimaryQueue
-                          ? "border-l-emerald-500 bg-emerald-50"
+                          ? "border-l-amber-500 bg-amber-50"
                           : "border-l-orange-500 bg-orange-50"
                         : "border-l-transparent",
                     isPicked(p) && "ring-2 ring-sky-300",
@@ -1090,7 +1091,7 @@ export function PartnersManager({
                     <div
                       className={cn(
                         "text-end font-mono font-bold",
-                        attention > 0 && (isPrimaryQueue ? "text-emerald-950" : "text-orange-950"),
+                        attention > 0 && (isPrimaryQueue ? "text-amber-950" : "text-orange-950"),
                       )}
                     >
                       <div>{p.idNumber}</div>
@@ -1099,7 +1100,10 @@ export function PartnersManager({
                           <button
                             type="button"
                             onClick={() => openDetail(p.id)}
-                            className="mt-0.5 block text-[11px] font-bold text-emerald-800 hover:underline"
+                            className={cn(
+                              "mt-0.5 block text-[11px] font-bold hover:underline",
+                              isPrimaryQueue ? "text-amber-900" : "text-emerald-800",
+                            )}
                           >
                             {p.partnerCodeLabel}
                           </button>
@@ -1129,7 +1133,7 @@ export function PartnersManager({
                           "font-semibold hover:underline",
                           attention > 0
                             ? isPrimaryQueue
-                              ? "font-extrabold text-emerald-950"
+                              ? "font-extrabold text-amber-950"
                               : "font-extrabold text-orange-950"
                             : "text-sky-800",
                         )}
@@ -1141,7 +1145,7 @@ export function PartnersManager({
                           "text-xs",
                           attention > 0
                             ? isPrimaryQueue
-                              ? "font-semibold text-emerald-900/80"
+                              ? "font-semibold text-amber-900/80"
                               : "font-semibold text-orange-900/80"
                             : "text-slate-500",
                         )}
@@ -1166,7 +1170,7 @@ export function PartnersManager({
                       className={cn(
                         attention > 0 &&
                           (isPrimaryQueue
-                            ? "font-semibold text-emerald-950"
+                            ? "font-semibold text-amber-950"
                             : "font-semibold text-orange-950"),
                       )}
                     >
@@ -1179,7 +1183,7 @@ export function PartnersManager({
                         "text-end",
                         attention > 0 &&
                           (isPrimaryQueue
-                            ? "font-semibold text-emerald-950"
+                            ? "font-semibold text-amber-950"
                             : "font-semibold text-orange-950"),
                       )}
                     >
@@ -1200,9 +1204,7 @@ export function PartnersManager({
                                 p.status === "PENDING_FINAL" ||
                                 p.status === "NEEDS_CORRECTION" ||
                                 p.status === "PENDING_REMODERATION"
-                              ? isPrimaryQueue
-                                ? "bg-emerald-500 text-white"
-                                : "bg-amber-400 text-amber-950"
+                              ? "bg-amber-400 text-amber-950"
                               : "bg-slate-100",
                       )}
                     >
@@ -1211,7 +1213,7 @@ export function PartnersManager({
                         <span
                           className={cn(
                             "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-extrabold text-white",
-                            isPrimaryQueue ? "bg-emerald-700" : "bg-orange-500",
+                            isPrimaryQueue ? "bg-amber-700" : "bg-orange-500",
                           )}
                         >
                           {attention > 99 ? "99+" : attention}
@@ -1232,7 +1234,7 @@ export function PartnersManager({
                           "inline-flex min-h-11 items-center gap-1 rounded-lg border px-3 text-xs font-bold",
                           attention > 0 &&
                             (isPrimaryQueue
-                              ? "border-emerald-400 bg-white text-emerald-950"
+                              ? "border-amber-400 bg-white text-amber-950"
                               : "border-orange-400 bg-white text-orange-950"),
                         )}
                         onClick={() => void toggleExpand(p.id)}
@@ -1330,21 +1332,8 @@ export function PartnersManager({
       {selectedVisibleCount > 0 ? <div aria-hidden className="h-24" /> : null}
       </>
         );
-        if (!isPrimaryQueue) return list;
-        const pendingCount = rows.reduce((sum, p) => sum + partnerAttention(p), 0);
-        return (
-          <section className="rounded-xl border-2 border-emerald-300 bg-emerald-50 p-3 shadow-sm sm:p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-extrabold text-emerald-950">{t.applicationPanel}</h3>
-              {pendingCount > 0 ? (
-                <span className="rounded-full bg-emerald-500 px-2.5 py-0.5 text-xs font-extrabold text-white">
-                  {pendingCount > 99 ? "99+" : pendingCount}
-                </span>
-              ) : null}
-            </div>
-            {list}
-          </section>
-        );
+        // Primary queue chrome lives in ModerationHub (merged yellow application panel).
+        return list;
       })() : null}
       {broadcastTargets ? (
         <PartnerBroadcastModal
