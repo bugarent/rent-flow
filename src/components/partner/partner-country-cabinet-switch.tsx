@@ -8,7 +8,10 @@ import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 import { PARTNER_BASE } from "@/lib/routes";
+import { CLOSE_FLOATING_UI_EVENT, closeFloatingUi } from "@/lib/ui/floating-ui";
 import { cn } from "@/lib/utils";
+
+const FLOATING_ID = "partner-country-cabinet-switch";
 
 type CabinetRow = {
   id: string;
@@ -129,6 +132,17 @@ export function PartnerCountryCabinetSwitch({
   }, [menuOpen]);
 
   useEffect(() => {
+    const onCloseOthers = (event: Event) => {
+      const exceptId = String((event as CustomEvent<{ exceptId?: string }>).detail?.exceptId || "");
+      if (exceptId === FLOATING_ID) return;
+      setMenuOpen(false);
+      setRowMenuId(null);
+    };
+    window.addEventListener(CLOSE_FLOATING_UI_EVENT, onCloseOthers);
+    return () => window.removeEventListener(CLOSE_FLOATING_UI_EVENT, onCloseOthers);
+  }, []);
+
+  useEffect(() => {
     if (!menuOpen) {
       setRowMenuId(null);
       return;
@@ -182,6 +196,7 @@ export function PartnerCountryCabinetSwitch({
 
     const key = partnerId || "root";
     switchLockRef.current = true;
+    closeFloatingUi();
     // Fix selection + show spinner on the same click, before the network round-trip.
     setBusyId(key);
     setSwitching(true);
@@ -252,7 +267,7 @@ export function PartnerCountryCabinetSwitch({
               left: pos.left,
               width: pos.width,
               maxHeight: pos.maxHeight,
-              zIndex: 100060,
+              zIndex: 80,
             }}
             className="overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-slate-900 shadow-lg"
           >
@@ -346,12 +361,7 @@ export function PartnerCountryCabinetSwitch({
 
   const switchOverlay =
     mounted && switching
-      ? createPortal(
-          <div className="fixed inset-0 z-[100080]">
-            <RouteLoadingSpinner label={triggerLabel || t.cabinets} />
-          </div>,
-          document.body,
-        )
+      ? createPortal(<RouteLoadingSpinner label={triggerLabel || t.cabinets} />, document.body)
       : null;
 
   return (
@@ -359,7 +369,14 @@ export function PartnerCountryCabinetSwitch({
       <button
         ref={buttonRef}
         type="button"
-        onClick={() => setMenuOpen((v) => !v)}
+        onClick={() => {
+          if (switching) return;
+          setMenuOpen((open) => {
+            const next = !open;
+            if (next) closeFloatingUi(FLOATING_ID);
+            return next;
+          });
+        }}
         disabled={switching}
         className={cn(
           "inline-flex h-7 max-w-[11rem] items-center gap-1 rounded-md px-1.5 text-[11px] font-semibold",

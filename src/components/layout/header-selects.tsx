@@ -13,6 +13,7 @@ import {
 } from "@/lib/i18n/config";
 import { LocaleFlag } from "@/components/brand/locale-flag";
 import { CountryFlag } from "@/components/ui/country-flag";
+import { CLOSE_FLOATING_UI_EVENT, closeFloatingUi } from "@/lib/ui/floating-ui";
 import { cn } from "@/lib/utils";
 
 /** Soft glass chip — separated without a loud white/blue fill. */
@@ -40,6 +41,7 @@ function Dropdown({
   const wrapRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
+  const floatingId = `header-select:${menuId}`;
 
   const updatePosition = () => {
     const el = wrapRef.current;
@@ -64,6 +66,16 @@ function Dropdown({
     }
     updatePosition();
   }, [open]);
+
+  useEffect(() => {
+    const onCloseOthers = (event: Event) => {
+      const exceptId = String((event as CustomEvent<{ exceptId?: string }>).detail?.exceptId || "");
+      if (exceptId === floatingId) return;
+      setOpen(false);
+    };
+    window.addEventListener(CLOSE_FLOATING_UI_EVENT, onCloseOthers);
+    return () => window.removeEventListener(CLOSE_FLOATING_UI_EVENT, onCloseOthers);
+  }, [floatingId]);
 
   useEffect(() => {
     if (!open) return;
@@ -94,7 +106,13 @@ function Dropdown({
   }, [open]);
 
   const close = () => setOpen(false);
-  const toggle = () => setOpen((v) => !v);
+  const toggle = () => {
+    setOpen((v) => {
+      const next = !v;
+      if (next) closeFloatingUi(floatingId);
+      return next;
+    });
+  };
 
   return (
     <div ref={wrapRef} className="relative flex h-11 shrink-0 items-center">
@@ -106,7 +124,7 @@ function Dropdown({
               id={menuId}
               role="listbox"
               className={cn(
-                "fixed z-[200] max-h-[min(46vh,320px)] w-[min(calc(100vw-1rem),16rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl",
+                "fixed z-[80] max-h-[min(46vh,320px)] w-[min(calc(100vw-1rem),16rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl",
                 menuClassName,
               )}
               style={{ top: coords.top, left: coords.left, minWidth: coords.minWidth }}

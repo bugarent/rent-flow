@@ -14,6 +14,7 @@ import { PartnerCountryCabinetSwitch } from "@/components/partner/partner-countr
 import { PortalSignOut } from "@/components/auth/portal-sign-out";
 import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
 import { isPartnerPricingCurrency, type PartnerPricingCurrency } from "@/lib/partners/company-settings";
+import { CLOSE_FLOATING_UI_EVENT } from "@/lib/ui/floating-ui";
 import { cn } from "@/lib/utils";
 
 type Variant = "dark" | "light";
@@ -47,6 +48,12 @@ export function PartnerPortalTopBar({
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const onCloseFloating = () => setMenuOpen(false);
+    window.addEventListener(CLOSE_FLOATING_UI_EVENT, onCloseFloating);
+    return () => window.removeEventListener(CLOSE_FLOATING_UI_EVENT, onCloseFloating);
+  }, []);
 
   const onCurrencyChange = useCallback(
     (next: PartnerPricingCurrency) => {
@@ -178,7 +185,6 @@ export function PartnerPortalTopBar({
           const active = isActivePath(pathname, item.href, item.mode);
           const Icon = "icon" in item ? item.icon : null;
           const blocked = gate && !isExtrasItem(item.href);
-          const isIntegration = item.href === `${PARTNER_BASE}/integration`;
           return (
             <span key={item.href} className="inline-flex shrink-0 items-center gap-x-0.5">
               <Link
@@ -207,21 +213,15 @@ export function PartnerPortalTopBar({
                   item.label
                 )}
               </Link>
-              {isIntegration ? (
-                <PartnerCountryCabinetSwitch
-                  variant={dark ? "dark" : "light"}
-                  className="ms-0.5 hidden shrink-0 md:inline-flex"
-                />
-              ) : null}
             </span>
           );
         })}
       </nav>
 
-      {/* Mobile: country stays on the bar (nav links are in the drawer). */}
+      {/* One switch only — after Integration on desktop, on the bar on mobile (no duplicate overlays). */}
       <PartnerCountryCabinetSwitch
         variant={dark ? "dark" : "light"}
-        className="ms-0.5 shrink-0 md:hidden"
+        className="ms-0.5 shrink-0"
       />
 
       <div className="ms-auto flex shrink-0 items-center gap-1">

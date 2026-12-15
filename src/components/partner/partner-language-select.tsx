@@ -9,7 +9,10 @@ import {
 } from "@/lib/i18n/partner-config";
 import { LocaleFlag } from "@/components/brand/locale-flag";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import { CLOSE_FLOATING_UI_EVENT, closeFloatingUi } from "@/lib/ui/floating-ui";
 import { cn } from "@/lib/utils";
+
+const FLOATING_ID = "partner-language-select";
 
 export function PartnerLanguageSelect({
   className,
@@ -48,6 +51,16 @@ export function PartnerLanguageSelect({
   }, [open]);
 
   useEffect(() => {
+    const onCloseOthers = (event: Event) => {
+      const exceptId = String((event as CustomEvent<{ exceptId?: string }>).detail?.exceptId || "");
+      if (exceptId === FLOATING_ID) return;
+      setOpen(false);
+    };
+    window.addEventListener(CLOSE_FLOATING_UI_EVENT, onCloseOthers);
+    return () => window.removeEventListener(CLOSE_FLOATING_UI_EVENT, onCloseOthers);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node;
@@ -76,7 +89,13 @@ export function PartnerLanguageSelect({
     <div ref={wrapRef} className={cn("relative", className)}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setOpen((v) => {
+            const next = !v;
+            if (next) closeFloatingUi(FLOATING_ID);
+            return next;
+          });
+        }}
         className={cn(
           "inline-flex items-center gap-1 rounded-md px-1.5 text-[11px] font-semibold",
           compact || flagOnly ? "h-7" : "h-9 px-2.5 text-xs",
@@ -104,7 +123,7 @@ export function PartnerLanguageSelect({
               ref={menuRef}
               id={menuId}
               role="listbox"
-              className="fixed z-[200] max-h-[min(70vh,420px)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
+              className="fixed z-[80] max-h-[min(70vh,420px)] overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
               style={{ top: coords.top, left: coords.left, minWidth: coords.minWidth }}
             >
               {PARTNER_LOCALES.map((code) => (

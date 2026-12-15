@@ -4,9 +4,11 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { worldCountryName } from "@/lib/catalog/world-countries";
+import { CLOSE_FLOATING_UI_EVENT, closeFloatingUi } from "@/lib/ui/floating-ui";
 import { cn } from "@/lib/utils";
 
 const INLINE_MAX = 2;
+const FLOATING_ID_PREFIX = "admin-partner-countries-cell:";
 
 type MenuPos = { top?: number; bottom?: number; left: number; width: number; maxHeight: number };
 
@@ -77,6 +79,18 @@ export function PartnerCountriesCell({
     };
   }, [open, names.length]);
 
+  const floatingId = `${FLOATING_ID_PREFIX}${menuId}`;
+
+  useEffect(() => {
+    const onCloseOthers = (event: Event) => {
+      const exceptId = String((event as CustomEvent<{ exceptId?: string }>).detail?.exceptId || "");
+      if (exceptId === floatingId) return;
+      setOpen(false);
+    };
+    window.addEventListener(CLOSE_FLOATING_UI_EVENT, onCloseOthers);
+    return () => window.removeEventListener(CLOSE_FLOATING_UI_EVENT, onCloseOthers);
+  }, [floatingId]);
+
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: MouseEvent) => {
@@ -122,7 +136,7 @@ export function PartnerCountriesCell({
               left: pos.left,
               width: pos.width,
               maxHeight: pos.maxHeight,
-              zIndex: 100050,
+              zIndex: 80,
             }}
             className="overflow-y-auto rounded-md border border-slate-200 bg-white py-1 text-[11px] shadow-lg"
           >
@@ -144,7 +158,13 @@ export function PartnerCountriesCell({
         className="inline-flex max-w-full items-center gap-1 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-left text-[11px] font-semibold leading-tight text-slate-800 hover:bg-slate-50"
         aria-expanded={open}
         aria-controls={menuId}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          setOpen((value) => {
+            const next = !value;
+            if (next) closeFloatingUi(floatingId);
+            return next;
+          });
+        }}
         title={names.join(", ")}
       >
         <span className="min-w-0 truncate">{preview}</span>

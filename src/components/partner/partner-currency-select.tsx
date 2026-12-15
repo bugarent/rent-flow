@@ -9,7 +9,10 @@ import {
   type PartnerPricingCurrency,
 } from "@/lib/partners/company-settings";
 import { partnerCurrencySymbol } from "@/lib/partners/pricing-currency";
+import { CLOSE_FLOATING_UI_EVENT, closeFloatingUi } from "@/lib/ui/floating-ui";
 import { cn } from "@/lib/utils";
+
+const FLOATING_ID = "partner-currency-select";
 
 export function PartnerCurrencySelect({
   value,
@@ -54,6 +57,16 @@ export function PartnerCurrencySelect({
   }, [open]);
 
   useEffect(() => {
+    const onCloseOthers = (event: Event) => {
+      const exceptId = String((event as CustomEvent<{ exceptId?: string }>).detail?.exceptId || "");
+      if (exceptId === FLOATING_ID) return;
+      setOpen(false);
+    };
+    window.addEventListener(CLOSE_FLOATING_UI_EVENT, onCloseOthers);
+    return () => window.removeEventListener(CLOSE_FLOATING_UI_EVENT, onCloseOthers);
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     const onDoc = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node;
@@ -82,7 +95,13 @@ export function PartnerCurrencySelect({
     <div ref={wrapRef} className={cn("relative", className)}>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setOpen((v) => {
+            const next = !v;
+            if (next) closeFloatingUi(FLOATING_ID);
+            return next;
+          });
+        }}
         className={cn(
           "inline-flex items-center gap-1 rounded-md text-[11px] font-semibold",
           compact || symbolOnly ? "h-7 px-1.5" : "h-9 px-2.5 text-xs",
@@ -106,7 +125,7 @@ export function PartnerCurrencySelect({
               ref={menuRef}
               id={menuId}
               role="listbox"
-              className="fixed z-[200] overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
+              className="fixed z-[80] overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl"
               style={{ top: coords.top, left: coords.left, minWidth: coords.minWidth }}
             >
               {PARTNER_PRICING_CURRENCIES.map((code) => (
