@@ -108,7 +108,7 @@ const es: DeepPartial<Dictionary> = {
     fleetCtaBody: "Solicita ser socio. Tras la aprobación recibirás un enlace único por correo.",
   },
   common: {
-    businessPartnership: "Alianza comercial",
+    businessPartnership: "Gana con la asociación",
     aboutUs: "Sobre nosotros",
     about: "Nosotros",
     contact: "Contáctanos",
@@ -279,7 +279,7 @@ const it: DeepPartial<Dictionary> = {
     fleetCtaBody: "Candidati come partner. Dopo l'approvazione ricevi un link unico via email.",
   },
   common: {
-    businessPartnership: "Partnership commerciale",
+    businessPartnership: "Guadagna con la partnership",
     aboutUs: "Chi siamo",
     about: "Chi siamo",
     contact: "Contattaci",
@@ -432,7 +432,7 @@ const nl: DeepPartial<Dictionary> = {
     fleetCtaBody: "Meld je aan als partner. Na goedkeuring krijg je een unieke link per e-mail.",
   },
   common: {
-    businessPartnership: "Zakelijk partnerschap",
+    businessPartnership: "Verdien met partnerschap",
     aboutUs: "Over ons",
     about: "Over",
     contact: "Contact",
@@ -585,7 +585,7 @@ const tr: DeepPartial<Dictionary> = {
     fleetCtaBody: "Ortak olmak için başvurun. Onaydan sonra e-postayla benzersiz kayıt bağlantısı gelir.",
   },
   common: {
-    businessPartnership: "İş ortaklığı",
+    businessPartnership: "Ortaklıkla kazanın",
     aboutUs: "Hakkımızda",
     about: "Hakkında",
     contact: "Bize ulaşın",
@@ -764,7 +764,7 @@ const zh: DeepPartial<Dictionary> = {
     fleetCtaBody: "申请成为合作伙伴。审核通过后，您会收到唯一注册链接。",
   },
   common: {
-    businessPartnership: "商业合作",
+    businessPartnership: "通过合作赚取收益",
     aboutUs: "关于我们",
     about: "关于",
     contact: "联系我们",
@@ -948,7 +948,7 @@ const ko: DeepPartial<Dictionary> = {
     fleetCtaBody: "파트너 신청을 하세요. 승인 후 이메일로 고유 등록 링크를 받습니다.",
   },
   common: {
-    businessPartnership: "비즈니스 파트너십",
+    businessPartnership: "파트너십으로 수익 창출",
     aboutUs: "회사 소개",
     about: "소개",
     contact: "문의",
@@ -1101,7 +1101,7 @@ const th: DeepPartial<Dictionary> = {
     fleetCtaBody: "สมัครเป็นพาร์ทเนอร์ หลังอนุมัติคุณจะได้ลิงก์ลงทะเบียนทางอีเมล",
   },
   common: {
-    businessPartnership: "พาร์ทเนอร์ธุรกิจ",
+    businessPartnership: "สร้างรายได้จากพาร์ทเนอร์ชิป",
     aboutUs: "เกี่ยวกับเรา",
     about: "เกี่ยวกับ",
     contact: "ติดต่อเรา",
