@@ -3,6 +3,7 @@ import {
   buildSeoLocations,
   locationLandingCopy,
   seoLandingPath,
+  SEO_LANDING_LOCALES,
   type SeoLandingLocale,
   isSeoLandingLocale,
 } from "@/lib/seo/location-landings";
@@ -10,7 +11,10 @@ import { normalizeLocationCode } from "@/lib/catalog/search-places";
 import { getSearchDeliveryAirports } from "@/lib/server/delivery-locations";
 import { softTimeout } from "@/lib/server/soft-timeout";
 import type { Locale } from "@/lib/i18n/config";
-import { DestinationSlideshow } from "@/components/seo/destination-slideshow";
+import {
+  PopularDestinationsHome,
+  type PopularDestinationHomeItem,
+} from "@/components/seo/popular-destinations-home";
 
 function heading(locale: Locale): string {
   if (locale === "ka") return "პოპულარული მიმართულებები";
@@ -75,13 +79,13 @@ export async function PopularDestinations({
     );
   }
 
-  return (
-    <DestinationSlideshow
-      title={title}
-      items={rows.map((row) => ({
-        href: seoLandingPath(seoLocale, row.slug),
-        label: locationLandingCopy(row, seoLocale).anchor,
-      }))}
-    />
-  );
+  const items: PopularDestinationHomeItem[] = rows.map((row) => {
+    const labels: PopularDestinationHomeItem["labels"] = {};
+    for (const code of SEO_LANDING_LOCALES) {
+      labels[code] = locationLandingCopy(row, code).anchor;
+    }
+    return { slug: row.slug, labels };
+  });
+
+  return <PopularDestinationsHome items={items} />;
 }

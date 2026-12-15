@@ -65,6 +65,16 @@ function withSecurityHeaders(res: NextResponse) {
   return res;
 }
 
+/** Link / router prefetches must not rewrite the visitor's language cookie. */
+function isPrefetchRequest(req: NextRequest) {
+  const purpose = req.headers.get("purpose") || req.headers.get("sec-purpose");
+  if (purpose?.toLowerCase().includes("prefetch")) return true;
+  if (req.headers.get("Next-Router-Prefetch") === "1") return true;
+  if (req.headers.get("Next-Router-Segment-Prefetch")) return true;
+  if (req.headers.get("x-middleware-prefetch") === "1") return true;
+  return false;
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
@@ -152,16 +162,20 @@ export async function middleware(req: NextRequest) {
   }
 
   // SEO city/airport landings: /en/car-rental-kutaisi, /ka/mankanis-daqiraveba-tbilisi, …
+  // Only real navigations sync the locale cookie. Prefetch of old-language links
+  // was overwriting rac_locale and snapping the header language back.
   const seoMatch = pathname.match(/^\/([^/]+)\/([^/]+)\/?$/);
   if (seoMatch) {
     const parsed = parseSeoLandingPath(seoMatch[1] || "", seoMatch[2] || "");
     if (parsed) {
       const res = continueRequest(req);
-      res.cookies.set(LOCALE_COOKIE, parsed.locale, {
-        path: "/",
-        maxAge: 60 * 60 * 24 * 365,
-        sameSite: "lax",
-      });
+      if (!isPrefetchRequest(req)) {
+        res.cookies.set(LOCALE_COOKIE, parsed.locale, {
+          path: "/",
+          maxAge: 60 * 60 * 24 * 365,
+          sameSite: "lax",
+        });
+      }
       return withSecurityHeaders(res);
     }
   }

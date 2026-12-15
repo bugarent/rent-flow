@@ -66,6 +66,8 @@ export function PreferencesProvider({
   const [currency, setCurrencyState] = useState<Currency>(initialCurrency || DEFAULT_CURRENCY);
   const [hydrated, setHydrated] = useState(false);
 
+  // Hydrate once from cookie/localStorage. Re-running on every SSR `initialLocale`
+  // change let a stale/clobbered cookie snap the UI back after the user picked a language.
   useEffect(() => {
     const nextLocale = resolveClientPref(
       LOCALE_COOKIE,
@@ -83,7 +85,8 @@ export function PreferencesProvider({
     ) as Currency;
     setCurrencyState(nextCurrency);
     setHydrated(true);
-  }, [initialCurrency, initialLocale]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only; setLocale owns later updates
+  }, []);
 
   useEffect(() => {
     if (!publicSurface) return;

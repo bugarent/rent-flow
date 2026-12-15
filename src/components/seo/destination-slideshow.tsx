@@ -53,6 +53,7 @@ export function DestinationSlideshow({
             <li key={item.href} className={visible ? "min-w-0" : "hidden"} aria-hidden={visible ? undefined : true}>
               <Link
                 href={item.href}
+                prefetch={false}
                 tabIndex={visible ? undefined : -1}
                 className="inline-flex min-h-11 w-full items-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-sky-900 hover:bg-sky-50"
               >

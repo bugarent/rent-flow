@@ -73,8 +73,8 @@ export function clearPref(cookieName: string, storageKey: string) {
 }
 
 /**
- * Resolve preference: cookie first (matches SSR), then localStorage, then default.
- * Also re-syncs cookie from localStorage when cookie is missing.
+ * Resolve preference: cookie first (matches SSR / real SEO navigations), then
+ * localStorage, then default. Re-syncs cookie from localStorage when cookie is missing.
  */
 export function resolveClientPref(
   cookieName: string,
