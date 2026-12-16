@@ -220,7 +220,7 @@ export function PartnerDeliveryPanel() {
         {capNotice ? <p className="mb-3 text-sm font-medium text-amber-700">{capNotice}</p> : null}
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 pe-3">
             <p className="text-sm font-extrabold text-[#0b1f4b]">{t.crossBorderTitle}</p>
             <p className="mt-0.5 text-xs text-slate-500">{t.crossBorderHelp}</p>
           </div>
@@ -232,7 +232,9 @@ export function PartnerDeliveryPanel() {
           />
         </div>
 
-        {crossBorderEnabled ? (
+        <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <p className="text-sm font-extrabold text-[#0b1f4b]">{t.routeSectionTitle}</p>
+          <p className="mt-0.5 mb-3 text-xs text-slate-500">{t.routeSectionHelp}</p>
           <CrossBorderRoutesEditor
             places={enabledRows.map((row) => ({
               id: row.location.id,
@@ -245,7 +247,7 @@ export function PartnerDeliveryPanel() {
             t={t}
             onSave={saveRoutes}
           />
-        ) : null}
+        </div>
 
         {!sectionCountries.length ? (
           <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50 px-4 py-8 text-center">

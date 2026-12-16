@@ -217,7 +217,9 @@ export async function PUT(req: Request) {
     await syncPartnerEnabledDeliveryLocationIds(partnerId, syncedIds, { publish: false });
 
     let crossBorderEnabled = await isPartnerCrossBorderEnabled(partnerId);
+    let crossBorderChanged = false;
     if (typeof body?.crossBorderEnabled === "boolean") {
+      crossBorderChanged = body.crossBorderEnabled !== crossBorderEnabled;
       await setPartnerCrossBorderEnabled(partnerId, body.crossBorderEnabled);
       crossBorderEnabled = body.crossBorderEnabled;
     }
@@ -237,6 +239,37 @@ export async function PUT(req: Request) {
         await syncPartnerDeliveryPricesToListings(partnerId, saved, responseCatalog.locations);
       } catch (error) {
         console.error("[partners/delivery-prefs PUT] listing sync", error);
+      }
+      // Push the border-crossing permission onto listings so search filters see it.
+      if (crossBorderChanged) {
+        try {
+          const { listPartnerCarsForExtras } = await import("@/lib/server/partner-extras-fleet");
+          const { syncListingExtraPrices } = await import("@/lib/server/sync-listing-extra-prices");
+          const { CROSS_BORDER_EXTRA_ID } = await import("@/lib/extras/cross-border");
+          const fleet = await listPartnerCarsForExtras(session, partnerId);
+          const carIds = fleet.cars.map((car) => car.id);
+          if (carIds.length) {
+            await syncListingExtraPrices({
+              carIds,
+              userId: session.user.id,
+              email: session.user.email,
+              partnerId,
+              remoderate: false,
+              prices: [
+                {
+                  extraServiceId: CROSS_BORDER_EXTRA_ID,
+                  slug: "cross-border",
+                  name: "Border crossing",
+                  priceEur: 0,
+                  enabled: crossBorderEnabled,
+                  forbidden: false,
+                },
+              ],
+            });
+          }
+        } catch (error) {
+          console.error("[partners/delivery-prefs PUT] cross-border listing sync", error);
+        }
       }
     });
 

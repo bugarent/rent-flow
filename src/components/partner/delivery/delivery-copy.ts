@@ -25,11 +25,14 @@ export function deliveryCopyFor(locale: string) {
       errLoad: "მიწოდების ფასები ვერ ჩაიტვირთა. განაახლეთ გვერდი.",
       freeAfterCapped: "ადმინის მაქსიმუმია {n} დღე. უფრო გრძელი პერიოდი ჩაიწერა {n}-ად.",
       loading: "იტვირთება…",
-      crossBorderTitle: "შესაძლებელი საზღვრის გადაკვეთა",
+      crossBorderTitle: "შესაძლებელია საზღვრის გადაკვეთა",
       crossBorderHelp:
-        "ჩართეთ, თუ მანქანის სხვა ქვეყანაში დაბრუნება შეგიძლიათ. აირჩიეთ აყვანის და დაბრუნების ადგილი და მიუთითეთ ფასი — ის დაემატება ქირის ჯამს.",
+        "ჩართეთ, თუ მგზავრს შეუძლია მანქანით მეზობელ ქვეყანაში გადასვლა და შემდეგ ისევ აღების ქვეყანაში დაბრუნება. ეს აისახება ძიების ფილტრში; ქვემოთ ცალკე სექცია სხვა ქვეყანაში დაბრუნების ფასებს ეხება.",
       crossBorderOn: "ჩართულია",
       crossBorderOff: "გამორთულია",
+      routeSectionTitle: "სხვა ქვეყანაში დაბრუნება (ერთი მიმართულება)",
+      routeSectionHelp:
+        "აქ მიუთითეთ ფასი, როცა მანქანა ერთ ქვეყანაში აიყვანება და სხვა ქვეყანაში დაბრუნდება. ეს არ არის დაკავშირებული ზემოთ ტოგლთან.",
       routePickup: "აყვანის ადგილი",
       routeReturn: "დაბრუნების ადგილი",
       routePrice: "თანხა",
@@ -85,9 +88,12 @@ export function deliveryCopyFor(locale: string) {
       loading: "Загрузка…",
       crossBorderTitle: "Возможен выезд за границу",
       crossBorderHelp:
-        "Включите, если автомобиль можно вернуть в другой стране. Выберите место подачи и возврата и укажите цену — она добавится к сумме аренды.",
+        "Включите, если клиент может съездить в соседнюю страну и вернуть авто в стране подачи. Это видно в фильтре поиска; блок ниже — отдельно для возврата в другой стране.",
       crossBorderOn: "Включено",
       crossBorderOff: "Выключено",
+      routeSectionTitle: "Возврат в другой стране (в одну сторону)",
+      routeSectionHelp:
+        "Укажите цену, когда авто забирают в одной стране и возвращают в другой. Этот блок не связан с переключателем выше.",
       routePickup: "Место подачи",
       routeReturn: "Место возврата",
       routePrice: "Сумма",
@@ -142,9 +148,12 @@ export function deliveryCopyFor(locale: string) {
     loading: "Loading…",
     crossBorderTitle: "Border crossing allowed",
     crossBorderHelp:
-      "Turn this on when a car can be returned in another country. Choose the pick-up and return places and enter a price — it is added to the rental total.",
+      "Turn this on when the guest may drive into a neighbouring country and then return the car in the pick-up country. It appears in search filters; the section below is only for one-way returns abroad.",
     crossBorderOn: "On",
     crossBorderOff: "Off",
+    routeSectionTitle: "Return in another country (one way)",
+    routeSectionHelp:
+      "Set a fee when the car is picked up in one country and returned in another. This block is independent of the toggle above.",
     routePickup: "Pick-up place",
     routeReturn: "Return place",
     routePrice: "Amount",

@@ -127,7 +127,7 @@ export function CrossBorderRoutesEditor({
   }
 
   return (
-    <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div>
       <p className="mb-3 text-xs text-slate-500">{t.routeOtherCountries}</p>
       <div className="grid grid-cols-1 items-end gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem_auto]">
         <label className="block min-w-0">

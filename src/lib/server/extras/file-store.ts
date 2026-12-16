@@ -166,7 +166,8 @@ function defaultExtras(): StoredExtraService[] {
       id: "file-cross-border",
       slug: "cross-border",
       name: "Border crossing",
-      description: "Permission to take the vehicle across state borders.",
+      description:
+        "Guest may drive into a neighbouring country and return the car in the pick-up country.",
       isTpl: false,
       isActive: true,
       sortOrder: 35,
