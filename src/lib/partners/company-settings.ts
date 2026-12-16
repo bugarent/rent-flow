@@ -158,6 +158,11 @@ export type PartnerCompanySettings = {
    * At least one is required on new applications; older partners may be empty.
    */
   businessSectors: PartnerBusinessSector[];
+  /**
+   * Shared when the applicant selected 2–3 sectors on one form submit —
+   * each sector is its own Partner row, linked by this id.
+   */
+  multiSectorGroupId: string | null;
   /** Allocated TOUR-#### number (independent of PRT). */
   tourSequentialNumber: number | null;
   /** Allocated HOTEL-#### number (independent of PRT). */
@@ -288,6 +293,7 @@ export function defaultCompanySettings(
     centralOffice: "Kutaisi",
     address: "",
     businessSectors: [],
+    multiSectorGroupId: null,
     tourSequentialNumber: null,
     hotelSequentialNumber: null,
     clientLanguages: ["en"],
@@ -410,6 +416,10 @@ export function parseCompanySettings(raw: unknown, seed?: Parameters<typeof defa
     businessSectors: (() => {
       const sectors = parseBusinessSectors(o.businessSectors);
       return sectors.length ? sectors : base.businessSectors;
+    })(),
+    multiSectorGroupId: (() => {
+      const raw = String(o.multiSectorGroupId ?? "").trim();
+      return raw || base.multiSectorGroupId;
     })(),
     tourSequentialNumber: (() => {
       const n = Number(o.tourSequentialNumber);

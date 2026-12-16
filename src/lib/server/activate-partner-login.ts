@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { nextPartnerSequentialNumber, PORTAL_ID_START } from "@/lib/sequential-ids";
 import { findStoredPartnerPassword, getPartnerCredentials } from "@/lib/server/partner-credentials-store";
 import { partnerCanAccessPortal } from "@/lib/auth/partner-access";
+import { partnerHasSector } from "@/lib/partners/business-sectors";
+import { parseCompanySettings } from "@/lib/partners/company-settings";
 
 type MessengerName = "WHATSAPP" | "VIBER" | "TELEGRAM";
 
@@ -27,9 +29,24 @@ function asMessenger(value: unknown): MessengerName {
   return "WHATSAPP";
 }
 
+async function resolveFleetSequentialNumber(
+  partner: { sequentialNumber: number | null; companySettings: unknown },
+): Promise<number | null> {
+  const settings = parseCompanySettings(partner.companySettings);
+  const wantsFleet = partnerHasSector(settings.businessSectors, "fleet");
+  if (!wantsFleet) return null;
+  let sequentialNumber = partner.sequentialNumber;
+  if (!sequentialNumber || sequentialNumber < PORTAL_ID_START) {
+    sequentialNumber = await nextPartnerSequentialNumber();
+  }
+  return sequentialNumber;
+}
+
 /**
  * When an application stored a password, approval creates the cabinet login
  * (vendor user + APPROVED partner) instead of sending a second registration invite.
+ * Multi-sector siblings share one email: the first approved row owns userId;
+ * later siblings are approved without stealing that link.
  */
 export async function activatePartnerFromStoredPassword(partnerId: string): Promise<ActivatePartnerLoginResult> {
   const partner = await prisma.partner.findUnique({ where: { id: partnerId } });
@@ -46,9 +63,28 @@ export async function activatePartnerFromStoredPassword(partnerId: string): Prom
   if (existingUser && existingUser.role !== "VENDOR") {
     return { ok: false, reason: "email-taken" };
   }
+
+  const sequentialNumber = await resolveFleetSequentialNumber(partner);
+
   if (existingUser?.role === "VENDOR") {
     const owner = await prisma.partner.findUnique({ where: { userId: existingUser.id } });
-    if (owner && owner.id !== partner.id) return { ok: false, reason: "email-taken" };
+    if (owner && owner.id !== partner.id) {
+      const sameEmail = owner.email.trim().toLowerCase() === email;
+      if (!sameEmail) return { ok: false, reason: "email-taken" };
+      await prisma.partner.update({
+        where: { id: partner.id },
+        data: {
+          email,
+          status: "APPROVED",
+          approvedAt: new Date(),
+          sequentialNumber,
+          rejectionNote: null,
+          inviteToken: null,
+          inviteTokenExpiresAt: null,
+        },
+      });
+      return { ok: true, partnerId: partner.id, email };
+    }
   }
 
   const passwordHash = hashSecret(password);
@@ -82,11 +118,6 @@ export async function activatePartnerFromStoredPassword(partnerId: string): Prom
           messengers: partner.messengers ?? [],
         },
       });
-
-  let sequentialNumber = partner.sequentialNumber;
-  if (!sequentialNumber || sequentialNumber < PORTAL_ID_START) {
-    sequentialNumber = await nextPartnerSequentialNumber();
-  }
 
   await prisma.partner.update({
     where: { id: partner.id },

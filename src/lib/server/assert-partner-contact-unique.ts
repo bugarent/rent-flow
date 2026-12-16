@@ -45,6 +45,8 @@ export async function findPartnerContactConflict(opts: {
   secondaryPhone?: string | null;
   /** Skip this partner id (re-apply / update). */
   excludePartnerId?: string;
+  /** Skip several partner ids (multi-sector re-apply / sibling rows). */
+  excludePartnerIds?: string[];
 }): Promise<PartnerContactConflict | null> {
   const email = String(opts.email || "")
     .trim()
@@ -52,6 +54,13 @@ export async function findPartnerContactConflict(opts: {
   const phone = String(opts.phone || "").trim();
   const secondary = String(opts.secondaryPhone || "").trim();
   const phones = [phone, secondary].filter(Boolean);
+  const excludeIds = new Set(
+    [...(opts.excludePartnerIds || []), opts.excludePartnerId].filter(
+      (id): id is string => Boolean(id && String(id).trim()),
+    ),
+  );
+  const idNotExcluded =
+    excludeIds.size > 0 ? { id: { notIn: [...excludeIds] } } : {};
 
   try {
     if (email) {
@@ -71,7 +80,7 @@ export async function findPartnerContactConflict(opts: {
         where: {
           email,
           status: { in: [...ACTIVE_PARTNER_STATUSES] },
-          ...(opts.excludePartnerId ? { id: { not: opts.excludePartnerId } } : {}),
+          ...idNotExcluded,
         },
         select: { id: true },
       });
@@ -88,7 +97,7 @@ export async function findPartnerContactConflict(opts: {
       const phonePartners = await prisma.partner.findMany({
         where: {
           status: { in: [...ACTIVE_PARTNER_STATUSES] },
-          ...(opts.excludePartnerId ? { id: { not: opts.excludePartnerId } } : {}),
+          ...idNotExcluded,
           OR: [
             { phone: { in: phones } },
             { secondaryPhone: { in: phones } },
@@ -130,7 +139,7 @@ export async function findPartnerContactConflict(opts: {
   try {
     const filePartners = await listFilePartnerApplications();
     for (const p of filePartners) {
-      if (opts.excludePartnerId && p.id === opts.excludePartnerId) continue;
+      if (excludeIds.has(p.id)) continue;
       if (!ACTIVE_PARTNER_STATUSES.includes(p.status as (typeof ACTIVE_PARTNER_STATUSES)[number])) {
         continue;
       }

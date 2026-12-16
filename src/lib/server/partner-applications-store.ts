@@ -366,3 +366,218 @@ export async function createOrReapplyFilePartner(input: {
   await writeStore(fresh);
   return { partner, reapplied: false };
 }
+
+/**
+ * One file-partner row per selected sector so admin Cars / Tours / Hotels tabs
+ * each get a separate moderation application.
+ */
+export async function createOrReapplyFilePartnersBySector(input: {
+  snapshot: PartnerApplicationMessageSnapshot;
+  contactName: string;
+  secondaryPhone: string | null;
+  secondaryPhoneCountryIso2: string | null;
+  password?: string;
+  businessSectors: Array<"fleet" | "tour" | "hotel">;
+  multiSectorGroupId: string | null;
+  buildSettings: (sector: "fleet" | "tour" | "hotel") => Promise<unknown>;
+}): Promise<{ partners: FilePartnerApplication[]; reapplied: boolean }> {
+  const { parseCompanySettings } = await import("@/lib/partners/company-settings");
+  const { partnerHasSector, primaryBusinessSector, parseBusinessSectors } = await import(
+    "@/lib/partners/business-sectors"
+  );
+  const sectors = input.businessSectors.length
+    ? input.businessSectors
+    : (["fleet"] as Array<"fleet" | "tour" | "hotel">);
+  const windowStart = partnerReapplyWindowStart();
+  const store = await readStore();
+  const reopenCandidates = store.partners
+    .filter(
+      (p) =>
+        (p.status === "PENDING" || p.status === "REJECTED") &&
+        new Date(p.updatedAt) >= windowStart &&
+        (p.email === input.snapshot.email || p.phone === input.snapshot.phone),
+    )
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
+
+  const reopenIds = new Set(reopenCandidates.map((p) => p.id));
+  const digits = (v: string) => String(v || "").replace(/\D/g, "");
+  const phoneKey = digits(input.snapshot.phone);
+  const phoneTail = phoneKey.length > 9 ? phoneKey.slice(-9) : phoneKey;
+
+  const blocking = store.partners.find((p) => {
+    if (reopenIds.has(p.id)) return false;
+    if (!["PENDING", "INVITED", "PENDING_FINAL", "NEEDS_CORRECTION", "APPROVED"].includes(p.status)) {
+      return false;
+    }
+    if (p.email === input.snapshot.email) return true;
+    const keys = [digits(p.phone), digits(p.secondaryPhone || "")].filter(Boolean);
+    return keys.some((k) => {
+      if (k === phoneKey) return true;
+      const tail = k.length > 9 ? k.slice(-9) : k;
+      return phoneTail.length >= 8 && tail === phoneTail;
+    });
+  });
+  if (blocking) {
+    throw new Error(blocking.email === input.snapshot.email ? "EMAIL_EXISTS" : "PHONE_EXISTS");
+  }
+
+  const usedIds = new Set<string>();
+  const results: FilePartnerApplication[] = [];
+  let anyReapplied = false;
+  let working = await readStore();
+
+  for (const sector of sectors) {
+    const settings = parseCompanySettings(await input.buildSettings(sector));
+    const sectorSnapshot: PartnerApplicationMessageSnapshot = {
+      ...input.snapshot,
+      businessSectors: [sector],
+    };
+    const wantsFleet = partnerHasSector([sector], "fleet");
+
+    const exact = reopenCandidates.find((c) => {
+      if (usedIds.has(c.id)) return false;
+      const secs = parseBusinessSectors(
+        (c.companySettings as { businessSectors?: unknown } | null)?.businessSectors,
+      );
+      return secs.length <= 1 && primaryBusinessSector(secs) === sector;
+    });
+    const legacyMulti = reopenCandidates.find((c) => {
+      if (usedIds.has(c.id) || exact) return false;
+      const secs = parseBusinessSectors(
+        (c.companySettings as { businessSectors?: unknown } | null)?.businessSectors,
+      );
+      return secs.length > 1 && secs.includes(sector);
+    });
+    const existing = exact || legacyMulti;
+
+    if (existing) {
+      usedIds.add(existing.id);
+      anyReapplied = true;
+      const messages = parsePartnerApplicationMessages(existing.applicationMessages);
+      if (!messages.some((m) => m.kind === "INITIAL")) {
+        messages.unshift(
+          buildPartnerApplicationMessage(
+            "INITIAL",
+            {
+              firstName: existing.representativeFirstName,
+              lastName: existing.representativeLastName,
+              kind: existing.kind,
+              identificationNumber: existing.personalId,
+              email: existing.email,
+              phone: existing.phone,
+              phoneCountryIso2: existing.phoneCountryIso2,
+              messengers: existing.messengers,
+              fleetSize: existing.fleetSize,
+              fleetAgeRange: existing.fleetAgeRange,
+              countryIso2s: existing.operatingCountryIso2s,
+              locationCodes: [],
+              businessSectors: parseBusinessSectors(
+                (existing.companySettings as { businessSectors?: unknown } | null)?.businessSectors,
+              ),
+            },
+            true,
+          ),
+        );
+      }
+      messages.push(buildPartnerApplicationMessage("REAPPLY", sectorSnapshot, false));
+      const unreadReapplyCount = messages.filter((m) => m.kind === "REAPPLY" && !m.readByAdmin).length;
+      let sequentialNumber = existing.sequentialNumber;
+      if (wantsFleet && (sequentialNumber == null || sequentialNumber < PORTAL_ID_START)) {
+        sequentialNumber = await allocateFilePartnerSequentialNumber();
+      }
+      if (!wantsFleet) sequentialNumber = null;
+
+      const index = working.partners.findIndex((p) => p.id === existing.id);
+      const updated: FilePartnerApplication = {
+        ...existing,
+        kind: sectorSnapshot.kind,
+        contactName: input.contactName,
+        companyName:
+          sectorSnapshot.kind === "COMPANY"
+            ? input.contactName
+            : `${input.contactName} (Private)`,
+        personalId: sectorSnapshot.identificationNumber,
+        representativeFirstName: sectorSnapshot.firstName,
+        representativeLastName: sectorSnapshot.lastName,
+        email: sectorSnapshot.email,
+        phone: sectorSnapshot.phone,
+        phoneCountryIso2: sectorSnapshot.phoneCountryIso2,
+        secondaryPhone: input.secondaryPhone,
+        secondaryPhoneCountryIso2: input.secondaryPhoneCountryIso2,
+        messengers: sectorSnapshot.messengers,
+        fleetSize: sectorSnapshot.fleetSize,
+        fleetAgeRange: sectorSnapshot.fleetAgeRange,
+        operatingCountryIso2s: sectorSnapshot.countryIso2s,
+        status: "PENDING",
+        applicationMessages: messages,
+        unreadReapplyCount,
+        unreadForAdmin: unreadReapplyCount || 1,
+        sequentialNumber,
+        companySettings: settings,
+        updatedAt: new Date().toISOString(),
+      };
+      if (index >= 0) working.partners[index] = updated;
+      else working.partners.unshift(updated);
+      if (sequentialNumber != null) {
+        working.nextSequentialNumber = Math.max(working.nextSequentialNumber, sequentialNumber + 1);
+      }
+      results.push(updated);
+      continue;
+    }
+
+    const seq = wantsFleet ? await allocateFilePartnerSequentialNumber() : null;
+    const now = new Date().toISOString();
+    const partner: FilePartnerApplication = {
+      id: randomUUID(),
+      kind: sectorSnapshot.kind,
+      companyName:
+        sectorSnapshot.kind === "COMPANY"
+          ? input.contactName
+          : `${input.contactName} (Private)`,
+      contactName: input.contactName,
+      personalId: sectorSnapshot.identificationNumber,
+      representativeFirstName: sectorSnapshot.firstName,
+      representativeLastName: sectorSnapshot.lastName,
+      email: sectorSnapshot.email,
+      phone: sectorSnapshot.phone,
+      phoneCountryIso2: sectorSnapshot.phoneCountryIso2,
+      secondaryPhone: input.secondaryPhone,
+      secondaryPhoneCountryIso2: input.secondaryPhoneCountryIso2,
+      messengers: sectorSnapshot.messengers,
+      fleetSize: sectorSnapshot.fleetSize,
+      fleetAgeRange: sectorSnapshot.fleetAgeRange,
+      operatingCountryIso2s: sectorSnapshot.countryIso2s,
+      status: "PENDING",
+      rejectionNote: null,
+      applicationMessages: [buildPartnerApplicationMessage("INITIAL", sectorSnapshot, true)],
+      unreadReapplyCount: 0,
+      unreadForAdmin: 1,
+      sequentialNumber: seq,
+      companySettings: settings,
+      createdAt: now,
+      updatedAt: now,
+    };
+    working.partners.unshift(partner);
+    if (seq != null) {
+      working.nextSequentialNumber = Math.max(working.nextSequentialNumber, seq + 1);
+    }
+    results.push(partner);
+  }
+
+  for (const leftover of reopenCandidates) {
+    if (usedIds.has(leftover.id)) continue;
+    if (leftover.status !== "PENDING") continue;
+    const index = working.partners.findIndex((p) => p.id === leftover.id);
+    if (index < 0) continue;
+    working.partners[index] = {
+      ...working.partners[index],
+      status: "REJECTED",
+      rejectionNote: "Superseded by updated multi-sector application",
+      sequentialNumber: null,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  await writeStore(working);
+  return { partners: results, reapplied: anyReapplied };
+}

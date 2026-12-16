@@ -204,7 +204,7 @@ export async function allocatePartnerSectorNumbers(sectors: Array<"fleet" | "tou
   tourSequentialNumber: number | null;
   hotelSequentialNumber: number | null;
 }> {
-  const wantsFleet = !sectors.length || sectors.includes("fleet");
+  const wantsFleet = sectors.includes("fleet");
   const wantsTour = sectors.includes("tour");
   const wantsHotel = sectors.includes("hotel");
   const [sequentialNumber, tourSequentialNumber, hotelSequentialNumber] = await Promise.all([

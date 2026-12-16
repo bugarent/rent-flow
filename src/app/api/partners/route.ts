@@ -1,4 +1,5 @@
 import type { Messenger } from "@prisma/client";
+import { randomUUID } from "crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -10,10 +11,15 @@ import {
   saveApplicationPlaces,
 } from "@/lib/server/partner-search-coverage";
 import type { PartnerCompanySettings } from "@/lib/partners/company-settings";
-import { PARTNER_BUSINESS_SECTORS, parseBusinessSectors } from "@/lib/partners/business-sectors";
+import {
+  PARTNER_BUSINESS_SECTORS,
+  parseBusinessSectors,
+  partnerHasSector,
+  primaryBusinessSector,
+  type PartnerBusinessSector,
+} from "@/lib/partners/business-sectors";
 import { assertAllowedOperatingCountries } from "@/lib/server/partner-operating-countries";
 import { isDbOfflineError } from "@/lib/server/db-errors";
-import { createOrReapplyFilePartner } from "@/lib/server/partner-applications-store";
 import {
   buildPartnerApplicationMessage,
   parsePartnerApplicationMessages,
@@ -25,7 +31,6 @@ import {
   allocatePartnerSectorNumbers,
   nextPartnerSequentialNumber,
 } from "@/lib/sequential-ids";
-import { partnerHasSector } from "@/lib/partners/business-sectors";
 
 const businessSectorValues = [...PARTNER_BUSINESS_SECTORS] as [string, ...string[]];
 
@@ -91,44 +96,131 @@ async function rememberPartnerPassword(partnerId: string, email: string, passwor
   }
 }
 
+function buildSectorSettings(input: {
+  brandName: string;
+  body: z.infer<typeof applicationSchema>;
+  email: string;
+  phone: string;
+  secondaryPhone: string;
+  messengers: string[];
+  countryIso2s: string[];
+  locationCodes: string[];
+  sector: PartnerBusinessSector;
+  multiSectorGroupId: string | null;
+  tourSequentialNumber: number | null;
+  hotelSequentialNumber: number | null;
+}): PartnerCompanySettings {
+  return {
+    ...applicationCompanySettings({
+      companyName: input.brandName,
+      firstName: input.body.firstName.trim(),
+      lastName: input.body.lastName.trim(),
+      email: input.body.contactEmail?.trim() || input.email,
+      phone: input.phone,
+      secondaryPhone: input.secondaryPhone || "",
+      messengers: input.messengers,
+      secondaryMessengers: input.body.secondaryMessengers || [],
+      countryIso2s: input.countryIso2s,
+      locationCodes: input.locationCodes,
+      officeCountry: input.body.officeCountry || "",
+      centralOffice: input.body.centralOffice || "",
+      address: input.body.address || "",
+      clientLanguages: input.body.clientLanguages || [],
+      logoUrl: input.body.logoUrl || "",
+      website: input.body.website || "",
+      businessSectors: [input.sector],
+    }),
+    multiSectorGroupId: input.multiSectorGroupId,
+    tourSequentialNumber: input.tourSequentialNumber,
+    hotelSequentialNumber: input.hotelSequentialNumber,
+  };
+}
+
 async function saveViaFile(input: {
   snapshot: PartnerApplicationMessageSnapshot;
   contactName: string;
   secondaryPhone: string | null;
   secondaryPhoneCountryIso2: string | null;
   password: string;
-  settings: PartnerCompanySettings;
+  brandName: string;
+  body: z.infer<typeof applicationSchema>;
+  email: string;
+  phone: string;
+  messengers: string[];
+  countryIso2s: string[];
+  locationCodes: string[];
+  businessSectors: PartnerBusinessSector[];
+  multiSectorGroupId: string | null;
 }) {
   try {
-    const { partner, reapplied } = await createOrReapplyFilePartner(input);
-    try {
-      const { saveApplicationPlaces } = await import("@/lib/server/partner-search-coverage");
-      await saveApplicationPlaces(partner.id, input.settings);
-      await registerApplicationLocations(input.settings.deliveryLocationIds || []);
-    } catch {
-      /* the application itself is already stored */
+    const { createOrReapplyFilePartnersBySector } = await import(
+      "@/lib/server/partner-applications-store"
+    );
+    const { partners, reapplied } = await createOrReapplyFilePartnersBySector({
+      snapshot: input.snapshot,
+      contactName: input.contactName,
+      secondaryPhone: input.secondaryPhone,
+      secondaryPhoneCountryIso2: input.secondaryPhoneCountryIso2,
+      password: input.password,
+      businessSectors: input.businessSectors,
+      multiSectorGroupId: input.multiSectorGroupId,
+      buildSettings: async (sector) => {
+        const numbers = await allocatePartnerSectorNumbers([sector]);
+        return buildSectorSettings({
+          brandName: input.brandName,
+          body: input.body,
+          email: input.email,
+          phone: input.phone,
+          secondaryPhone: input.secondaryPhone || "",
+          messengers: input.messengers,
+          countryIso2s: input.countryIso2s,
+          locationCodes: input.locationCodes,
+          sector,
+          multiSectorGroupId: input.multiSectorGroupId,
+          tourSequentialNumber: numbers.tourSequentialNumber,
+          hotelSequentialNumber: numbers.hotelSequentialNumber,
+        });
+      },
+    });
+
+    for (const partner of partners) {
+      try {
+        const settings = partner.companySettings as PartnerCompanySettings | undefined;
+        if (settings) {
+          await saveApplicationPlaces(partner.id, settings);
+          await registerApplicationLocations(settings.deliveryLocationIds || []);
+        }
+      } catch {
+        /* the application itself is already stored */
+      }
+      try {
+        const { setPartnerCredentials } = await import("@/lib/server/partner-credentials-store");
+        await setPartnerCredentials(partner.id, input.snapshot.email, input.password);
+      } catch {
+        /* cabinet password is applied again when an admin approves */
+      }
     }
-    try {
-      const { setPartnerCredentials } = await import("@/lib/server/partner-credentials-store");
-      await setPartnerCredentials(partner.id, input.snapshot.email, input.password);
-    } catch {
-      /* cabinet password is applied again when an admin approves */
-    }
+
     const { invalidateAdminModerationUnread } = await import(
       "@/lib/server/admin-moderation-unread"
     );
     invalidateAdminModerationUnread();
+    const primary = partners[0];
     return NextResponse.json(
       {
-        partnerId: partner.id,
-        status: partner.status,
+        partnerId: primary?.id,
+        partnerIds: partners.map((p) => p.id),
+        sectors: input.businessSectors,
+        status: primary?.status || "PENDING",
         reapplied,
-        unreadReapplyCount: partner.unreadReapplyCount,
+        unreadReapplyCount: partners.reduce((n, p) => n + (p.unreadReapplyCount || 0), 0),
         countries: input.snapshot.countryIso2s,
         storedLocally: true,
         message: reapplied
           ? "Your previous application was updated. An administrator will review the new request shortly."
-          : "Application received. An administrator will review it shortly.",
+          : input.businessSectors.length > 1
+            ? "Applications received. Each selected sector will be reviewed separately."
+            : "Application received. An administrator will review it shortly.",
       },
       { status: reapplied ? 200 : 201 },
     );
@@ -153,6 +245,38 @@ async function saveViaFile(input: {
     }
     throw error;
   }
+}
+
+type ReopenRow = {
+  id: string;
+  status: string;
+  sequentialNumber: number | null;
+  contactName: string;
+  email: string;
+  phone: string;
+  phoneCountryIso2: string | null;
+  messengers: unknown;
+  fleetSize: number;
+  fleetAgeRange: string;
+  kind: string;
+  personalId: string | null;
+  representativeFirstName: string | null;
+  representativeLastName: string | null;
+  operatingCountryIso2s: unknown;
+  companySettings: unknown;
+  applicationMessages?: unknown;
+};
+
+function sectorOfRow(row: ReopenRow): PartnerBusinessSector {
+  return primaryBusinessSector(
+    (row.companySettings as { businessSectors?: unknown } | null)?.businessSectors,
+  );
+}
+
+function sectorsOfRow(row: ReopenRow): PartnerBusinessSector[] {
+  return parseBusinessSectors(
+    (row.companySettings as { businessSectors?: unknown } | null)?.businessSectors,
+  );
 }
 
 /** Public partner application. The email and password become the cabinet login after approval. */
@@ -218,49 +342,41 @@ export async function POST(req: Request) {
       businessSectors,
     };
     const brandName = body.title?.trim() || contactName;
-    const sectorNumbers = await allocatePartnerSectorNumbers(businessSectors);
-    const placeSettings = {
-      ...applicationCompanySettings({
-        companyName: brandName,
-        firstName: body.firstName.trim(),
-        lastName: body.lastName.trim(),
-        email: body.contactEmail?.trim() || email,
-        phone,
-        secondaryPhone: secondaryPhone || "",
-        messengers,
-        secondaryMessengers: body.secondaryMessengers || [],
-        countryIso2s,
-        locationCodes,
-        officeCountry: body.officeCountry || "",
-        centralOffice: body.centralOffice || "",
-        address: body.address || "",
-        clientLanguages: body.clientLanguages || [],
-        logoUrl: body.logoUrl || "",
-        website: body.website || "",
-        businessSectors,
-      }),
-      tourSequentialNumber: sectorNumbers.tourSequentialNumber,
-      hotelSequentialNumber: sectorNumbers.hotelSequentialNumber,
-    };
+    const multiSectorGroupId = businessSectors.length > 1 ? randomUUID() : null;
+
     const filePayload = {
       snapshot,
       contactName,
       secondaryPhone: secondaryPhone || null,
       secondaryPhoneCountryIso2: body.secondaryPhoneCountryIso2?.toUpperCase() || null,
       password: body.password,
-      settings: placeSettings,
+      brandName,
+      body,
+      email,
+      phone,
+      messengers,
+      countryIso2s,
+      locationCodes,
+      businessSectors,
+      multiSectorGroupId,
     };
 
     try {
       const windowStart = partnerReapplyWindowStart();
-      const reopenCandidate = await prisma.partner.findFirst({
+      const reopenCandidates = (await prisma.partner.findMany({
         where: {
           status: { in: ["PENDING", "REJECTED"] },
           updatedAt: { gte: windowStart },
-          OR: [{ email }, { phone }, ...(secondaryPhone ? [{ phone: secondaryPhone }] : [])],
+          OR: [
+            { email },
+            { phone },
+            ...(secondaryPhone
+              ? [{ phone: secondaryPhone }, { secondaryPhone }, { secondaryPhone: phone }]
+              : []),
+          ],
         },
         orderBy: { updatedAt: "desc" },
-      });
+      })) as ReopenRow[];
 
       const { findPartnerContactConflict } = await import(
         "@/lib/server/assert-partner-contact-unique"
@@ -269,7 +385,7 @@ export async function POST(req: Request) {
         email,
         phone,
         secondaryPhone,
-        excludePartnerId: reopenCandidate?.id,
+        excludePartnerIds: reopenCandidates.map((c) => c.id),
       });
       if (conflict) {
         return NextResponse.json(
@@ -278,162 +394,103 @@ export async function POST(req: Request) {
         );
       }
 
-      if (reopenCandidate) {
-        const messages = parsePartnerApplicationMessages(
-          (reopenCandidate as { applicationMessages?: unknown }).applicationMessages,
-        );
-        if (!messages.some((m) => m.kind === "INITIAL")) {
-          messages.unshift(
-            buildPartnerApplicationMessage(
-              "INITIAL",
-              {
-                firstName:
-                  reopenCandidate.representativeFirstName ||
-                  reopenCandidate.contactName.split(/\s+/)[0] ||
-                  "",
-                lastName:
-                  reopenCandidate.representativeLastName ||
-                  reopenCandidate.contactName.split(/\s+/).slice(1).join(" ") ||
-                  "",
-                kind: reopenCandidate.kind === "PRIVATE" ? "PRIVATE" : "COMPANY",
-                identificationNumber: reopenCandidate.personalId || "",
-                email: reopenCandidate.email,
-                phone: reopenCandidate.phone,
-                phoneCountryIso2: reopenCandidate.phoneCountryIso2 || "GE",
-                messengers: Array.isArray(reopenCandidate.messengers)
-                  ? (reopenCandidate.messengers as string[])
-                  : [],
-                fleetSize: reopenCandidate.fleetSize,
-                fleetAgeRange: reopenCandidate.fleetAgeRange,
-                countryIso2s: Array.isArray(reopenCandidate.operatingCountryIso2s)
-                  ? (reopenCandidate.operatingCountryIso2s as string[])
-                  : [],
-                locationCodes: [],
-                businessSectors: parseBusinessSectors(
-                  (reopenCandidate.companySettings as { businessSectors?: unknown } | null)
-                    ?.businessSectors,
-                ),
-              },
-              true,
-            ),
-          );
-        }
-        messages.push(buildPartnerApplicationMessage("REAPPLY", snapshot, false));
-        const unreadReapplyCount = messages.filter((m) => m.kind === "REAPPLY" && !m.readByAdmin).length;
+      const usedIds = new Set<string>();
+      const createdIds: string[] = [];
+      let anyReapplied = false;
+      let maxUnread = 0;
 
-        let sequentialNumber = reopenCandidate.sequentialNumber;
-        const wantsFleet = partnerHasSector(businessSectors, "fleet");
-        if (wantsFleet && (sequentialNumber == null || sequentialNumber < PORTAL_ID_START)) {
-          sequentialNumber = await nextPartnerSequentialNumber();
-        }
-        if (!wantsFleet) sequentialNumber = null;
-
-        const updated = await prisma.partner.update({
-          where: { id: reopenCandidate.id },
-          data: {
-            kind: body.kind,
-            contactName,
-            companyName: brandName,
-            personalId: body.identificationNumber.trim(),
-            email,
-            phone,
-            phoneCountryIso2: body.phoneCountryIso2.toUpperCase(),
-            secondaryPhone: secondaryPhone || null,
-            secondaryPhoneCountryIso2: body.secondaryPhoneCountryIso2?.toUpperCase() || null,
-            messenger: asMessenger(messengers[0]),
-            messengers,
-            fleetSize: body.fleetSize,
-            fleetAgeRange: body.fleetAgeRange as "AGE_0_5" | "AGE_6_9" | "AGE_10_PLUS",
-            representativeFirstName: body.firstName.trim(),
-            representativeLastName: body.lastName.trim(),
-            operatingCountryIso2s: countryIso2s,
-            companySettings: placeSettings,
-            applicationMessages: messages,
-            unreadReapplyCount,
-            sequentialNumber,
-            status: "PENDING",
-          },
-        });
-
-        await saveApplicationPlaces(updated.id, placeSettings);
-        await registerApplicationLocations(locationCodes);
-        await rememberPartnerPassword(updated.id, email, body.password);
-
-        return NextResponse.json(
-          {
-            partnerId: updated.id,
-            status: updated.status,
-            reapplied: true,
-            unreadReapplyCount,
-            countries: countryIso2s,
-            message:
-              "Your previous application was updated. An administrator will review the new request shortly.",
-          },
-          { status: 200 },
-        );
-      }
-
-      const initialMessage = buildPartnerApplicationMessage("INITIAL", snapshot, true);
-      const sequentialNumber = sectorNumbers.sequentialNumber;
-      const partner = await prisma.partner.create({
-        data: {
-          kind: body.kind,
-          contactName,
-          companyName: brandName,
-          personalId: body.identificationNumber,
+      for (const sector of businessSectors) {
+        const numbers = await allocatePartnerSectorNumbers([sector]);
+        const placeSettings = buildSectorSettings({
+          brandName,
+          body,
           email,
           phone,
-          phoneCountryIso2: body.phoneCountryIso2.toUpperCase(),
-          secondaryPhone: secondaryPhone || null,
-          secondaryPhoneCountryIso2: body.secondaryPhoneCountryIso2?.toUpperCase() || null,
-          messenger: asMessenger(messengers[0]),
+          secondaryPhone: secondaryPhone || "",
           messengers,
-          fleetSize: body.fleetSize,
-          fleetAgeRange: body.fleetAgeRange as "AGE_0_5" | "AGE_6_9" | "AGE_10_PLUS",
-          status: "PENDING",
-          representativeFirstName: body.firstName.trim(),
-          representativeLastName: body.lastName.trim(),
-          operatingCountryIso2s: countryIso2s,
-          companySettings: placeSettings,
-          applicationMessages: [initialMessage],
-          unreadReapplyCount: 0,
-          sequentialNumber,
-        },
-      });
+          countryIso2s,
+          locationCodes,
+          sector,
+          multiSectorGroupId,
+          tourSequentialNumber: numbers.tourSequentialNumber,
+          hotelSequentialNumber: numbers.hotelSequentialNumber,
+        });
+        const sectorSnapshot: PartnerApplicationMessageSnapshot = {
+          ...snapshot,
+          businessSectors: [sector],
+        };
 
-      await saveApplicationPlaces(partner.id, placeSettings);
-      await registerApplicationLocations(locationCodes);
-      await rememberPartnerPassword(partner.id, email, body.password);
+        const exact = reopenCandidates.find((c) => {
+          if (usedIds.has(c.id)) return false;
+          const secs = sectorsOfRow(c);
+          return secs.length <= 1 && sectorOfRow(c) === sector;
+        });
+        const legacyMulti = reopenCandidates.find((c) => {
+          if (usedIds.has(c.id) || exact) return false;
+          const secs = sectorsOfRow(c);
+          return secs.length > 1 && secs.includes(sector);
+        });
+        const reopenCandidate = exact || legacyMulti;
 
-      const { invalidateAdminModerationUnread } = await import(
-        "@/lib/server/admin-moderation-unread"
-      );
-      invalidateAdminModerationUnread();
-      return NextResponse.json(
-        {
-          partnerId: partner.id,
-          status: partner.status,
-          countries: countryIso2s,
-          message: "Application received. An administrator will review it shortly.",
-        },
-        { status: 201 },
-      );
-    } catch (dbError) {
-      if (isDbOfflineError(dbError)) {
-        console.warn("[partners application POST] DB offline — using file store");
-        return saveViaFile(filePayload);
-      }
-      // Columns may be missing before prisma db push — retry without new fields, else file.
-      const msg = dbError instanceof Error ? dbError.message : "";
-      if (/applicationMessages|unreadReapplyCount|Unknown arg|column/i.test(msg)) {
-        try {
-          const sequentialNumber = sectorNumbers.sequentialNumber;
-          const partner = await prisma.partner.create({
+        if (reopenCandidate) {
+          usedIds.add(reopenCandidate.id);
+          anyReapplied = true;
+          const messages = parsePartnerApplicationMessages(
+            (reopenCandidate as { applicationMessages?: unknown }).applicationMessages,
+          );
+          if (!messages.some((m) => m.kind === "INITIAL")) {
+            messages.unshift(
+              buildPartnerApplicationMessage(
+                "INITIAL",
+                {
+                  firstName:
+                    reopenCandidate.representativeFirstName ||
+                    reopenCandidate.contactName.split(/\s+/)[0] ||
+                    "",
+                  lastName:
+                    reopenCandidate.representativeLastName ||
+                    reopenCandidate.contactName.split(/\s+/).slice(1).join(" ") ||
+                    "",
+                  kind: reopenCandidate.kind === "PRIVATE" ? "PRIVATE" : "COMPANY",
+                  identificationNumber: reopenCandidate.personalId || "",
+                  email: reopenCandidate.email,
+                  phone: reopenCandidate.phone,
+                  phoneCountryIso2: reopenCandidate.phoneCountryIso2 || "GE",
+                  messengers: Array.isArray(reopenCandidate.messengers)
+                    ? (reopenCandidate.messengers as string[])
+                    : [],
+                  fleetSize: reopenCandidate.fleetSize,
+                  fleetAgeRange: reopenCandidate.fleetAgeRange,
+                  countryIso2s: Array.isArray(reopenCandidate.operatingCountryIso2s)
+                    ? (reopenCandidate.operatingCountryIso2s as string[])
+                    : [],
+                  locationCodes: [],
+                  businessSectors: sectorsOfRow(reopenCandidate),
+                },
+                true,
+              ),
+            );
+          }
+          messages.push(buildPartnerApplicationMessage("REAPPLY", sectorSnapshot, false));
+          const unreadReapplyCount = messages.filter(
+            (m) => m.kind === "REAPPLY" && !m.readByAdmin,
+          ).length;
+          maxUnread = Math.max(maxUnread, unreadReapplyCount);
+
+          let sequentialNumber = reopenCandidate.sequentialNumber;
+          const wantsFleet = partnerHasSector([sector], "fleet");
+          if (wantsFleet && (sequentialNumber == null || sequentialNumber < PORTAL_ID_START)) {
+            sequentialNumber = numbers.sequentialNumber ?? (await nextPartnerSequentialNumber());
+          }
+          if (!wantsFleet) sequentialNumber = null;
+
+          const updated = await prisma.partner.update({
+            where: { id: reopenCandidate.id },
             data: {
               kind: body.kind,
               contactName,
               companyName: brandName,
-              personalId: body.identificationNumber,
+              personalId: body.identificationNumber.trim(),
               email,
               phone,
               phoneCountryIso2: body.phoneCountryIso2.toUpperCase(),
@@ -443,34 +500,100 @@ export async function POST(req: Request) {
               messengers,
               fleetSize: body.fleetSize,
               fleetAgeRange: body.fleetAgeRange as "AGE_0_5" | "AGE_6_9" | "AGE_10_PLUS",
-              status: "PENDING",
               representativeFirstName: body.firstName.trim(),
               representativeLastName: body.lastName.trim(),
               operatingCountryIso2s: countryIso2s,
+              companySettings: placeSettings,
+              applicationMessages: messages,
+              unreadReapplyCount,
               sequentialNumber,
+              status: "PENDING",
             },
           });
-          await saveApplicationPlaces(partner.id, placeSettings);
-          await registerApplicationLocations(locationCodes);
-          await rememberPartnerPassword(partner.id, email, body.password);
-          const { invalidateAdminModerationUnread } = await import(
-            "@/lib/server/admin-moderation-unread"
-          );
-          invalidateAdminModerationUnread();
-          return NextResponse.json(
-            {
-              partnerId: partner.id,
-              status: partner.status,
-              countries: countryIso2s,
-              message: "Application received. An administrator will review it shortly.",
-            },
-            { status: 201 },
-          );
-        } catch (retryError) {
-          if (isDbOfflineError(retryError)) return saveViaFile(filePayload);
-          console.error("[partners application POST retry]", retryError);
-          return saveViaFile(filePayload);
+
+          await saveApplicationPlaces(updated.id, placeSettings);
+          await rememberPartnerPassword(updated.id, email, body.password);
+          createdIds.push(updated.id);
+          continue;
         }
+
+        const initialMessage = buildPartnerApplicationMessage("INITIAL", sectorSnapshot, true);
+        const partner = await prisma.partner.create({
+          data: {
+            kind: body.kind,
+            contactName,
+            companyName: brandName,
+            personalId: body.identificationNumber,
+            email,
+            phone,
+            phoneCountryIso2: body.phoneCountryIso2.toUpperCase(),
+            secondaryPhone: secondaryPhone || null,
+            secondaryPhoneCountryIso2: body.secondaryPhoneCountryIso2?.toUpperCase() || null,
+            messenger: asMessenger(messengers[0]),
+            messengers,
+            fleetSize: body.fleetSize,
+            fleetAgeRange: body.fleetAgeRange as "AGE_0_5" | "AGE_6_9" | "AGE_10_PLUS",
+            status: "PENDING",
+            representativeFirstName: body.firstName.trim(),
+            representativeLastName: body.lastName.trim(),
+            operatingCountryIso2s: countryIso2s,
+            companySettings: placeSettings,
+            applicationMessages: [initialMessage],
+            unreadReapplyCount: 0,
+            sequentialNumber: numbers.sequentialNumber,
+          },
+        });
+
+        await saveApplicationPlaces(partner.id, placeSettings);
+        await rememberPartnerPassword(partner.id, email, body.password);
+        createdIds.push(partner.id);
+      }
+
+      await registerApplicationLocations(locationCodes);
+
+      for (const leftover of reopenCandidates) {
+        if (usedIds.has(leftover.id)) continue;
+        if (leftover.status !== "PENDING") continue;
+        try {
+          await prisma.partner.update({
+            where: { id: leftover.id },
+            data: {
+              status: "REJECTED",
+              rejectionNote: "Superseded by updated multi-sector application",
+              sequentialNumber: null,
+            },
+          });
+        } catch {
+          /* best-effort cleanup of unused pending rows */
+        }
+      }
+
+      const { invalidateAdminModerationUnread } = await import(
+        "@/lib/server/admin-moderation-unread"
+      );
+      invalidateAdminModerationUnread();
+
+      return NextResponse.json(
+        {
+          partnerId: createdIds[0],
+          partnerIds: createdIds,
+          sectors: businessSectors,
+          status: "PENDING",
+          reapplied: anyReapplied,
+          unreadReapplyCount: maxUnread,
+          countries: countryIso2s,
+          message: anyReapplied
+            ? "Your previous application was updated. An administrator will review the new request shortly."
+            : businessSectors.length > 1
+              ? "Applications received. Each selected sector will be reviewed separately."
+              : "Application received. An administrator will review it shortly.",
+        },
+        { status: anyReapplied ? 200 : 201 },
+      );
+    } catch (dbError) {
+      if (isDbOfflineError(dbError)) {
+        console.warn("[partners application POST] DB offline — using file store");
+        return saveViaFile(filePayload);
       }
       console.error("[partners application POST]", dbError);
       return saveViaFile(filePayload);

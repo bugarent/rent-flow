@@ -38,6 +38,11 @@ export function partnerHasSector(raw: unknown, sector: PartnerBusinessSector): b
   return effectiveBusinessSectors(raw).includes(sector);
 }
 
+/** First (primary) sector on a partner row — each application row should store exactly one. */
+export function primaryBusinessSector(raw: unknown): PartnerBusinessSector {
+  return effectiveBusinessSectors(raw)[0] || "fleet";
+}
+
 /** True when hotel is selected and fleet is not — hotel-only field labels apply. */
 export function isHotelOnlyPartner(raw: unknown): boolean {
   const sectors = parseBusinessSectors(raw);
