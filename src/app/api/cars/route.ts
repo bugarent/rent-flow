@@ -261,9 +261,7 @@ export async function POST(req: Request) {
       plate: plateRaw,
       clone: cloneRaw,
       categorySlug: categorySlugRaw,
-      listingKind: listingKindRaw,
     } = body;
-    const tourListing = listingKindRaw === "tour";
 
     let description: string | null | undefined = descriptionRaw;
     const publicPhotos = clampPublicPhotoUrls(photos ?? images ?? []);
@@ -283,7 +281,7 @@ export async function POST(req: Request) {
     const registrationNumber = normalizeRegistrationNumber(
       String(registrationNumberRaw ?? plateRaw ?? ""),
     );
-    if (forSale && !tourListing && !registrationNumber) {
+    if (forSale && !registrationNumber) {
       return NextResponse.json({ error: "Registration number is required" }, { status: 400 });
     }
     if (registrationNumber && !isValidRegistrationNumber(registrationNumber)) {
@@ -311,6 +309,9 @@ export async function POST(req: Request) {
 
     const front = passportFrontUrl ?? techPassportUrl;
     const back = passportBackUrl;
+    if (forSale && (!front || !back)) {
+      return NextResponse.json({ error: "Both sides of the car passport are required" }, { status: 400 });
+    }
 
     const transmissionValue =
       String(transmission || "").toUpperCase() === "MANUAL" ? "MANUAL" : "AUTOMATIC";
