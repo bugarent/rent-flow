@@ -33,7 +33,7 @@ const REORDER_COPY = {
     right: "მარჯვნივ გადატანა",
   },
   ru: {
-    hint: "Перетащите фото (на телефоне удерживайте) или используйте стрелки, чтобы изменить порядок. Первое фото — обложка.",
+    hint: "Первое фото — обложка, её видят клиенты. Перетащите фото или используйте стрелки, чтобы сменить обложку.",
     left: "Сдвинуть влево",
     right: "Сдвинуть вправо",
   },
@@ -69,6 +69,7 @@ export function PartnerCarPhotoGallery({
     uploading: string;
     remove: string;
     formats: string;
+    cover: string;
   };
 }) {
   const { locale } = usePartnerLocale();
@@ -209,7 +210,7 @@ export function PartnerCarPhotoGallery({
 
       <div
         className={cn(
-          "grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5",
+          "grid grid-cols-2 gap-2 sm:grid-cols-4",
           invalid && "rounded-lg p-1 ring-2 ring-red-200",
         )}
       >
@@ -254,6 +255,11 @@ export function PartnerCarPhotoGallery({
                 onPointerUp={clearLongPress}
                 onPointerCancel={clearLongPress}
               >
+                {index === 0 ? (
+                  <span className="absolute start-1.5 top-1.5 z-10 rounded-full bg-[#0b1f4b] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                    {labels.cover}
+                  </span>
+                ) : null}
                 {filled ? (
                   <>
                     <SiteImage

@@ -1937,6 +1937,7 @@ export function PartnerCreateCarForm({
               upload: cc.selectFiles,
               uploading: cc.uploading,
               remove: cc.removeFile,
+              cover: cc.cover,
               formats: cc.photoFormats
                 .replace("{n}", String(MIN_PUBLIC_PHOTOS))
                 .replace("{max}", String(MAX_PUBLIC_PHOTOS)),

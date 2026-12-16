@@ -532,7 +532,7 @@ export const partnerUiEn: PartnerUiPack = {
     uploading: "Uploading…",
     cover: "Cover",
     coverHint:
-      "The photo in the first slot is the cover. Drag photos to change the order.",
+      "The first photo is the cover visitors see. Drag photos to choose a different cover.",
     coverNeedIdentity: "Choose the make, model, year, and color before the cover photo.",
     coverStyleFailed: "The studio cover could not be created. Try again.",
     dragImage: "Drag the image or",
@@ -842,7 +842,7 @@ export const partnerUiKa: PartnerUiPack = {
     uploading: "იტვირთება…",
     cover: "ყდა",
     coverHint:
-      "პირველ უჯრაში ატვირთული ფოტო არის ყდის სურათი. რიგის შესაცვლელად გადაათრიეთ ფოტოები.",
+      "პირველი სურათი არის ყდა და ასე ჩანს განცხადებაზე. რიგის შესაცვლელად გადაათრიეთ ფოტოები.",
     coverNeedIdentity: "ყდის სურათისთვის ჯერ აირჩიეთ მარკა, მოდელი, წელი და ფერი.",
     coverStyleFailed: "ყდის სტუდიური სურათი ვერ შეიქმნა. სცადეთ თავიდან.",
     dragImage: "გადაიტანეთ სურათი ან",
@@ -1153,7 +1153,7 @@ export const partnerUiRu: PartnerUiPack = {
     uploading: "Загрузка…",
     cover: "Обложка",
     coverHint:
-      "Фото в первой ячейке — это обложка. Перетащите фото, чтобы изменить порядок.",
+      "Первое фото — обложка, её видят клиенты. Перетащите фото, чтобы выбрать другую обложку.",
     coverNeedIdentity: "Перед обложкой выберите марку, модель, год и цвет.",
     coverStyleFailed: "Не удалось создать студийную обложку. Попробуйте ещё раз.",
     dragImage: "Перетащите изображение или",
