@@ -1,10 +1,15 @@
 "use client";
 
 import type { PartnerPricingCurrency } from "@/lib/partners/company-settings";
+import {
+  parseBusinessSectors,
+  type PartnerBusinessSector,
+} from "@/lib/partners/business-sectors";
 
 export type PartnerChromeSettings = {
   pricingCurrency: PartnerPricingCurrency | null;
   pendingRemoderation: boolean;
+  businessSectors: PartnerBusinessSector[];
 };
 
 /** One shared fetch for top-bar currency + remodeation banner (avoids stacking /me). */
@@ -32,7 +37,7 @@ export function fetchPartnerChromeSettings(force = false): Promise<PartnerChrome
         signal: ac?.signal,
       });
       if (!res.ok) {
-        return { pricingCurrency: null, pendingRemoderation: false };
+        return { pricingCurrency: null, pendingRemoderation: false, businessSectors: [] };
       }
       const data = await res.json();
       const c = data.settings?.pricingCurrency;
@@ -41,12 +46,13 @@ export function fetchPartnerChromeSettings(force = false): Promise<PartnerChrome
       const next: PartnerChromeSettings = {
         pricingCurrency,
         pendingRemoderation: Boolean(data.moderation?.pendingRemoderation),
+        businessSectors: parseBusinessSectors(data.settings?.businessSectors),
       };
       cached = next;
       cachedAt = Date.now();
       return next;
     } catch {
-      return { pricingCurrency: null, pendingRemoderation: false };
+      return { pricingCurrency: null, pendingRemoderation: false, businessSectors: [] };
     } finally {
       if (timer != null) window.clearTimeout(timer);
       inflight = null;
@@ -77,6 +83,7 @@ export function publishPartnerChromeSettings(patch: Partial<PartnerChromeSetting
   const next: PartnerChromeSettings = {
     pricingCurrency: null,
     pendingRemoderation: false,
+    businessSectors: [],
     ...cached,
     ...patch,
   };

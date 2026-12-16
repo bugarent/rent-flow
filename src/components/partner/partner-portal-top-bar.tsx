@@ -14,6 +14,8 @@ import { PartnerCountryCabinetSwitch } from "@/components/partner/partner-countr
 import { PortalSignOut } from "@/components/auth/portal-sign-out";
 import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
 import { isPartnerPricingCurrency, type PartnerPricingCurrency } from "@/lib/partners/company-settings";
+import { fetchPartnerChromeSettings } from "@/components/partner/partner-chrome-settings";
+import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { CLOSE_FLOATING_UI_EVENT } from "@/lib/ui/floating-ui";
 import { cn } from "@/lib/utils";
 
@@ -43,7 +45,10 @@ export function PartnerPortalTopBar({
   const t = dictionary.calendar;
   const dark = variant === "dark";
   const [menuOpen, setMenuOpen] = useState(false);
+  const [primarySector, setPrimarySector] = useState<"fleet" | "tour" | "hotel">("fleet");
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const addLabel =
+    primarySector === "tour" ? t.addTour : primarySector === "hotel" ? t.addHotel : t.addCar;
 
   useEffect(() => {
     setMenuOpen(false);
@@ -53,6 +58,17 @@ export function PartnerPortalTopBar({
     const onCloseFloating = () => setMenuOpen(false);
     window.addEventListener(CLOSE_FLOATING_UI_EVENT, onCloseFloating);
     return () => window.removeEventListener(CLOSE_FLOATING_UI_EVENT, onCloseFloating);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPartnerChromeSettings().then((data) => {
+      if (cancelled) return;
+      setPrimarySector(primaryBusinessSector(data.businessSectors));
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const onCurrencyChange = useCallback(
@@ -96,7 +112,7 @@ export function PartnerPortalTopBar({
     },
     {
       href: `${PARTNER_BASE}/cars/new`,
-      label: t.addCar,
+      label: addLabel,
       icon: Plus,
       mode: "prefix" as const,
       addCar: true,

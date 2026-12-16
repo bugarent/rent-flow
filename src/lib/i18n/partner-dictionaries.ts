@@ -143,6 +143,8 @@ export type PartnerDictionary = {
     integration: string;
     allCars: string;
     addCar: string;
+    addTour: string;
+    addHotel: string;
     noCars: string;
     loading: string;
     loadRetrying: string;
@@ -294,6 +296,8 @@ const en: PartnerDictionary = {
     integration: "Integration",
     allCars: "All cars",
     addCar: "Add car",
+    addTour: "Add tour",
+    addHotel: "Add hotel",
     noCars: "No cars in your fleet yet.",
     loading: "Loading…",
     loadRetrying: "Could not load your cars. Trying again…",
@@ -443,6 +447,8 @@ const ka: PartnerDictionary = {
     integration: "ინტეგრაცია",
     allCars: "ყველა მანქანა",
     addCar: "მანქანის დამატება",
+    addTour: "ტურის დამატება",
+    addHotel: "სასტუმროს დამატება",
     noCars: "ავტოპარკში მანქანები ჯერ არ არის.",
     loading: "იტვირთება…",
     loadRetrying: "მანქანები ვერ ჩაიტვირთა. ვცდილობთ ხელახლა…",
@@ -592,6 +598,8 @@ const ru: PartnerDictionary = {
     integration: "Интеграция",
     allCars: "Все авто",
     addCar: "Добавить авто",
+    addTour: "Добавить тур",
+    addHotel: "Добавить отель",
     noCars: "В автопарке пока нет машин.",
     loading: "Загрузка…",
     loadRetrying: "Не удалось загрузить машины. Пробуем ещё раз…",
