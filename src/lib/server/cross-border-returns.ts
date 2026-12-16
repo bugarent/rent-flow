@@ -7,9 +7,8 @@ import {
 import { loadCrossBorderRouteIndex } from "@/lib/server/cross-border-route-index";
 
 /**
- * Return places outside the pickup country: only pairs the partner saved under
- * “return shows only other-country places”, with border-crossing switched on
- * and a live car on the platform.
+ * Return places outside the pickup country from explicit one-way route prices
+ * on Delivery (both directions). Needs a live car; the permission toggle is separate.
  */
 export async function getCrossBorderReturnPlaces(): Promise<CrossBorderReturnsData> {
   try {

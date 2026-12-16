@@ -68,6 +68,18 @@ async function writeStore(data: StoreFile) {
   lastGood = data;
   const { clearSearchCatalog } = await import("@/lib/server/search-catalog");
   clearSearchCatalog();
+  try {
+    const { clearCrossBorderRouteIndex } = await import("@/lib/server/cross-border-route-index");
+    clearCrossBorderRouteIndex();
+  } catch {
+    /* optional in edge */
+  }
+  try {
+    const { revalidatePublishedContent } = await import("@/lib/server/revalidate-public-content");
+    revalidatePublishedContent();
+  } catch {
+    /* optional */
+  }
 }
 
 export async function readPartnerCrossBorderRoutes(partnerId: string): Promise<CrossBorderRoute[]> {

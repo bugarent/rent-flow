@@ -98,8 +98,10 @@ function viewFromPair(
 }
 
 /**
- * Only routes the partner saved under “return shows only other-country places”.
- * Toggle ON alone is not enough — each pickup→return pair needs an explicit price.
+ * Explicit one-way pairs from Delivery (“return in another country”).
+ * Each saved pair is published both ways so the homepage return list shows
+ * Kutaisi→Yerevan and Yerevan→Kutaisi when either end is the pickup.
+ * The border-crossing permission toggle is independent and not required here.
  */
 function viewsFor(
   routes: CrossBorderRoute[],
@@ -109,17 +111,22 @@ function viewsFor(
   const out: CrossBorderRouteView[] = [];
   const seen = new Set<string>();
 
+  const push = (view: CrossBorderRouteView | null) => {
+    if (!view) return;
+    const key = `${view.pickup}>${view.dropoff}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(view);
+  };
+
   for (const route of routes) {
     if (!on.has(route.pickupLocationId) || !on.has(route.returnLocationId)) continue;
     const pickup = places.get(route.pickupLocationId);
     const dropoff = places.get(route.returnLocationId);
     if (!pickup || !dropoff) continue;
-    const view = viewFromPair(pickup, dropoff, route.priceEur);
-    if (!view) continue;
-    const key = `${view.pickup}>${view.dropoff}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push(view);
+    push(viewFromPair(pickup, dropoff, route.priceEur));
+    // Same fee both ways unless the partner later saves a different reverse pair.
+    push(viewFromPair(dropoff, pickup, route.priceEur));
   }
 
   return out;
@@ -189,40 +196,35 @@ export async function loadCrossBorderRouteIndex(): Promise<CrossBorderRouteIndex
     const [
       { readAllCrossBorderRoutes },
       { readAllPartnerDeliveryPrefs },
-      { listCrossBorderEnabledPartnerIds },
       { listDeliveryLocations },
       { partnerKeysWithLiveCars },
     ] = await Promise.all([
       import("@/lib/server/partner-cross-border-routes-store"),
       import("@/lib/server/partner-delivery-prefs-store"),
-      import("@/lib/server/partner-extras-prefs-store"),
       import("@/lib/server/delivery-locations"),
       import("@/lib/server/search-place-coverage"),
     ]);
-    const [routesByPartner, prefsByPartner, enabledPartners, locations, live] = await Promise.all([
+    const [routesByPartner, prefsByPartner, locations, live] = await Promise.all([
       readAllCrossBorderRoutes(),
       readAllPartnerDeliveryPrefs(),
-      listCrossBorderEnabledPartnerIds(),
       listDeliveryLocations({ activeOnly: false }),
       partnerKeysWithLiveCars(),
     ]);
     const places = locationById(locations);
     const byPartner = new Map<string, CrossBorderRouteView[]>();
     const partnerIds = new Set<string>();
-    for (const id of enabledPartners) {
-      const bare = bareId(id);
-      if (bare) partnerIds.add(bare);
-    }
     for (const id of routesByPartner.keys()) {
       const bare = bareId(id);
       if (bare) partnerIds.add(bare);
     }
     for (const bare of partnerIds) {
-      if (!enabledPartners.has(bare) || !live.has(bare)) continue;
+      // Live fleet required; border-crossing toggle is not (one-way fees are separate).
+      if (!live.has(bare)) continue;
       const routes =
         routesByPartner.get(bare) ||
         routesByPartner.get(`file-partner-${bare}`) ||
         [];
+      if (!routes.length) continue;
       const prefs =
         prefsByPartner.get(bare) ||
         prefsByPartner.get(`file-partner-${bare}`) ||
