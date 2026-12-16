@@ -32,7 +32,7 @@ export function whatsappUrl(message: string) {
 export const BOOKING_BUFFER_HOURS = 12;
 /** A listing needs at least one public photo. More are optional, up to the cap. */
 export const MIN_PUBLIC_PHOTOS = 1;
-export const MAX_PUBLIC_PHOTOS = 10;
+export const MAX_PUBLIC_PHOTOS = 8;
 
 export function clampPublicPhotoUrls(urls: unknown): string[] {
   if (!Array.isArray(urls)) return [];

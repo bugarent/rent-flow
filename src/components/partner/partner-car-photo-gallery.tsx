@@ -23,12 +23,12 @@ function normalizePhotoUrl(raw: string | null | undefined): string {
 
 const REORDER_COPY = {
   en: {
-    hint: "Drag a photo (or hold it on a phone) or use the arrows to change the order. The first photo is the cover.",
+    hint: "The first photo is the cover visitors see. Drag a photo (or hold it on a phone) or use the arrows to change which one is first.",
     left: "Move left",
     right: "Move right",
   },
   ka: {
-    hint: "რიგის შესაცვლელად გადაათრიეთ ფოტო (ტელეფონზე ცოტა ხანს დააჭირეთ) ან გამოიყენეთ ისრები. პირველი ფოტო მთავარია.",
+    hint: "პირველი სურათი არის ყდა — ის ჩანს განცხადების მთავარ ფოტოდ. რიგის შესაცვლელად გადაათრიეთ ან გამოიყენეთ ისრები.",
     left: "მარცხნივ გადატანა",
     right: "მარჯვნივ გადატანა",
   },

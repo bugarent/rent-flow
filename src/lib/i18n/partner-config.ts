@@ -17,6 +17,9 @@ export const PARTNER_LOCALE_STORAGE = "rac_partner_locale";
 /** Display currency for the partner cabinet only. Does not change company pricing currency or the public site. */
 export const PARTNER_CURRENCY_COOKIE = "rac_partner_currency";
 export const PARTNER_CURRENCY_STORAGE = "rac_partner_currency";
+/** Last cabinet sector, so a slow database does not paint the fleet bar first. */
+export const PARTNER_SECTOR_COOKIE = "rac_partner_sector";
+export const PARTNER_SECTOR_STORAGE = "rac_partner_sector";
 
 export const PARTNER_LOCALE_LABELS = LOCALE_LABELS;
 

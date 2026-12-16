@@ -3,7 +3,11 @@ import { PartnerPortalShell } from "@/components/partner/portal-shell";
 import { PortalSessionProvider } from "@/components/auth/portal-session-provider";
 import { PartnerLocaleProvider } from "@/components/providers/partner-locale-context";
 import { PartnerMoneyProvider } from "@/components/providers/partner-money-context";
-import { readPartnerDisplayCurrency, readPartnerLocale } from "@/lib/server/partner-preferences";
+import {
+  readPartnerDisplayCurrency,
+  readPartnerLocale,
+  readPartnerPrimarySector,
+} from "@/lib/server/partner-preferences";
 import { defaultFxRates } from "@/lib/server/preferences";
 import { cachedFxRates } from "@/lib/server/public-page-data";
 import { softTimeout } from "@/lib/server/soft-timeout";
@@ -56,23 +60,25 @@ async function readPartnerCabinetSeed(): Promise<PartnerCabinetSeed> {
 export default async function PartnerPortalLayout({ children }: { children: React.ReactNode }) {
   // A cold database must not hold every cabinet page; the cookie currency needs no query at all.
   const cookieCurrency = await readPartnerDisplayCurrency("" as PartnerPricingCurrency);
-  const [locale, fxRates, seed] = await Promise.all([
+  const [locale, fxRates, seed, rememberedSector] = await Promise.all([
     readPartnerLocale(),
     softTimeout(cachedFxRates(), defaultFxRates(), 300),
-    // null sector on timeout — never flash the wrong “Add car” label for tour/hotel.
+    // null sector on timeout — the remembered cookie fills in below.
     softTimeout(
       readPartnerCabinetSeed(),
       { pricingCurrency: DEFAULT_PARTNER_PRICING_CURRENCY, primarySector: null },
       800,
     ),
+    readPartnerPrimarySector(),
   ]);
   const pricingCurrency = cookieCurrency || seed.pricingCurrency;
+  const primarySector = seed.primarySector ?? rememberedSector;
 
   return (
     <PortalSessionProvider portal="partner">
       <PartnerLocaleProvider initialLocale={locale}>
         <PartnerMoneyProvider initialCurrency={pricingCurrency} fxRates={fxRates}>
-          <PartnerPortalShell initialPrimarySector={seed.primarySector}>{children}</PartnerPortalShell>
+          <PartnerPortalShell initialPrimarySector={primarySector}>{children}</PartnerPortalShell>
         </PartnerMoneyProvider>
       </PartnerLocaleProvider>
     </PortalSessionProvider>

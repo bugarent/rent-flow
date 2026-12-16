@@ -3,6 +3,7 @@ import {
   DEFAULT_PARTNER_LOCALE,
   PARTNER_CURRENCY_COOKIE,
   PARTNER_LOCALE_COOKIE,
+  PARTNER_SECTOR_COOKIE,
   isPartnerLocale,
   type PartnerLocale,
 } from "@/lib/i18n/partner-config";
@@ -11,6 +12,10 @@ import {
   isPartnerPricingCurrency,
   type PartnerPricingCurrency,
 } from "@/lib/partners/company-settings";
+import {
+  isPartnerBusinessSector,
+  type PartnerBusinessSector,
+} from "@/lib/partners/business-sectors";
 
 /** Partner cabinet follows the language chosen on the public site, then its own cookie. */
 export async function readPartnerLocale(): Promise<PartnerLocale> {
@@ -28,4 +33,11 @@ export async function readPartnerDisplayCurrency(
   const jar = await cookies();
   const raw = jar.get(PARTNER_CURRENCY_COOKIE)?.value;
   return isPartnerPricingCurrency(raw) ? raw : fallback;
+}
+
+/** Last known cabinet sector. Used when the database seed is still in flight. */
+export async function readPartnerPrimarySector(): Promise<PartnerBusinessSector | null> {
+  const jar = await cookies();
+  const raw = jar.get(PARTNER_SECTOR_COOKIE)?.value;
+  return isPartnerBusinessSector(raw) ? raw : null;
 }

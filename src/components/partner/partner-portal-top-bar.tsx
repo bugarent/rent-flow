@@ -15,6 +15,8 @@ import { PortalSignOut } from "@/components/auth/portal-sign-out";
 import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
 import { isPartnerPricingCurrency, type PartnerPricingCurrency } from "@/lib/partners/company-settings";
 import { fetchPartnerChromeSettings } from "@/components/partner/partner-chrome-settings";
+import { PARTNER_SECTOR_COOKIE, PARTNER_SECTOR_STORAGE } from "@/lib/i18n/partner-config";
+import { persistPref } from "@/lib/i18n/pref-storage";
 import {
   primaryBusinessSector,
   type PartnerBusinessSector,
@@ -77,12 +79,14 @@ export function PartnerPortalTopBar({
   useEffect(() => {
     if (initialPrimarySector) {
       setPrimarySector(initialPrimarySector);
-      return;
+      persistPref(PARTNER_SECTOR_COOKIE, PARTNER_SECTOR_STORAGE, initialPrimarySector);
     }
     let cancelled = false;
     void fetchPartnerChromeSettings().then((data) => {
-      if (cancelled) return;
-      setPrimarySector(primaryBusinessSector(data.businessSectors));
+      if (cancelled || data.businessSectors.length === 0) return;
+      const next = primaryBusinessSector(data.businessSectors);
+      setPrimarySector((current) => (current === next ? current : next));
+      persistPref(PARTNER_SECTOR_COOKIE, PARTNER_SECTOR_STORAGE, next);
     });
     return () => {
       cancelled = true;
@@ -134,7 +138,6 @@ export function PartnerPortalTopBar({
       icon: Plus,
       mode: "prefix" as const,
       addCar: true,
-      hideLabelOnSmall: true,
     },
     {
       href: `${PARTNER_BASE}/personal-info`,
@@ -180,9 +183,10 @@ export function PartnerPortalTopBar({
     `${PARTNER_BASE}/equipment-service`,
     `${PARTNER_BASE}/integration`,
   ]);
-  const navItems = tourCabinet
+  const navItems = (tourCabinet
     ? orderedItems.filter((item) => !hiddenOnTour.has(item.href))
-    : orderedItems;
+    : orderedItems
+  ).filter((item) => !(item.addCar && !item.label));
 
   const activeLabel =
     items.find((item) => isActivePath(pathname, item.href, item.mode))?.label ?? "Partner";
@@ -253,13 +257,7 @@ export function PartnerPortalTopBar({
                 {Icon ? (
                   <Icon className={item.addCar ? "h-3 w-3 shrink-0" : iconClass} />
                 ) : null}
-                {item.hideLabelOnSmall ? (
-                  <span className="hidden lg:inline">{item.label}</span>
-                ) : item.truncate ? (
-                  <span className="truncate">{item.label}</span>
-                ) : (
-                  item.label
-                )}
+                {item.truncate ? <span className="truncate">{item.label}</span> : item.label}
               </Link>
             </span>
           );
