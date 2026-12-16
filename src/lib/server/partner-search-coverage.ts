@@ -6,6 +6,7 @@ import {
   parseCompanySettings,
   type PartnerCompanySettings,
 } from "@/lib/partners/company-settings";
+import { parseBusinessSectors } from "@/lib/partners/business-sectors";
 import { prisma } from "@/lib/prisma";
 import { parsePartnerApplicationMessages } from "@/lib/partner-application-messages";
 import { parseProfileModeration } from "@/lib/partners/profile-moderation";
@@ -53,7 +54,9 @@ export function applicationCompanySettings(input: {
   clientLanguages?: string[];
   logoUrl?: string;
   website?: string;
+  businessSectors?: string[];
 }): PartnerCompanySettings {
+  const businessSectors = parseBusinessSectors(input.businessSectors);
   const primaryMessengers = input.messengers.filter(
     (item): item is PartnerCompanySettings["primaryMessengers"][number] =>
       item === "WHATSAPP" || item === "VIBER" || item === "TELEGRAM",
@@ -91,6 +94,7 @@ export function applicationCompanySettings(input: {
     website: input.website || "",
     deliveryCountryIso2s: input.countryIso2s,
     deliveryLocationIds: input.locationCodes,
+    businessSectors,
   };
 }
 

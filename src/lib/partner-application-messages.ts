@@ -1,3 +1,8 @@
+import {
+  parseBusinessSectors,
+  type PartnerBusinessSector,
+} from "@/lib/partners/business-sectors";
+
 function newMessageId() {
   if (typeof globalThis.crypto?.randomUUID === "function") {
     return globalThis.crypto.randomUUID();
@@ -23,6 +28,8 @@ export type PartnerApplicationMessageSnapshot = {
   countryIso2s: string[];
   /** Airport IATA codes and city pickup codes the applicant asked for. */
   locationCodes: string[];
+  /** Become a Partner sectors — fleet / tour / hotel (at least one). */
+  businessSectors: PartnerBusinessSector[];
 };
 
 export type PartnerApplicationMessage = {
@@ -66,6 +73,7 @@ export function parsePartnerApplicationMessages(raw: unknown): PartnerApplicatio
           locationCodes: Array.isArray(snapshot.locationCodes)
             ? snapshot.locationCodes.map(String)
             : [],
+          businessSectors: parseBusinessSectors(snapshot.businessSectors),
         },
       };
     })

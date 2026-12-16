@@ -5,6 +5,8 @@ import {
   type PartnerSeasonalPricing,
 } from "@/lib/partners/seasonal-pricing";
 import { parsePartnerMessengers, type PartnerSocialPlatform } from "@/lib/partner";
+import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
+import { parseBusinessSectors } from "@/lib/partners/business-sectors";
 
 export type { PartnerSocialPlatform };
 /** Currencies partners may price in. Public site still converts from EUR via FX. */
@@ -151,6 +153,11 @@ export type PartnerCompanySettings = {
   country: string;
   centralOffice: string;
   address: string;
+  /**
+   * Sectors chosen on Become a Partner: fleet / tour / hotel.
+   * At least one is required on new applications; older partners may be empty.
+   */
+  businessSectors: PartnerBusinessSector[];
   /** Locale codes the partner can speak with customers (site header languages). */
   clientLanguages: string[];
   logoUrl: string;
@@ -276,6 +283,7 @@ export function defaultCompanySettings(
     country: "GE",
     centralOffice: "Kutaisi",
     address: "",
+    businessSectors: [],
     clientLanguages: ["en"],
     logoUrl: "",
     primaryPhone: seed?.phone ?? "",
@@ -393,6 +401,10 @@ export function parseCompanySettings(raw: unknown, seed?: Parameters<typeof defa
     country: String(o.country ?? base.country),
     centralOffice: String(o.centralOffice ?? base.centralOffice),
     address: String(o.address ?? base.address),
+    businessSectors: (() => {
+      const sectors = parseBusinessSectors(o.businessSectors);
+      return sectors.length ? sectors : base.businessSectors;
+    })(),
     clientLanguages: clientLanguages.length ? clientLanguages : ["en"],
     logoUrl: String(o.logoUrl ?? base.logoUrl),
     primaryPhone: String(o.primaryPhone ?? base.primaryPhone),

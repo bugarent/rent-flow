@@ -1,0 +1,59 @@
+/** Sectors a partner can register for on “Become a Partner”. At least one required. */
+export const PARTNER_BUSINESS_SECTORS = ["fleet", "tour", "hotel"] as const;
+
+export type PartnerBusinessSector = (typeof PARTNER_BUSINESS_SECTORS)[number];
+
+const SECTOR_SET = new Set<string>(PARTNER_BUSINESS_SECTORS);
+
+export function isPartnerBusinessSector(value: unknown): value is PartnerBusinessSector {
+  return typeof value === "string" && SECTOR_SET.has(value);
+}
+
+/** Unique valid sectors; empty when none selected. */
+export function parseBusinessSectors(raw: unknown): PartnerBusinessSector[] {
+  if (!Array.isArray(raw)) return [];
+  const out: PartnerBusinessSector[] = [];
+  const seen = new Set<string>();
+  for (const item of raw) {
+    const key = String(item || "")
+      .trim()
+      .toLowerCase();
+    if (!isPartnerBusinessSector(key) || seen.has(key)) continue;
+    seen.add(key);
+    out.push(key);
+  }
+  return out;
+}
+
+export function businessSectorLabels(
+  locale: string,
+): Record<PartnerBusinessSector, string> {
+  if (locale === "ka") {
+    return {
+      fleet: "ავტოპარკის რეგისტრაცია",
+      tour: "ტურის რეგისტრაცია",
+      hotel: "სასტუმროს რეგისტრაცია",
+    };
+  }
+  if (locale === "ru") {
+    return {
+      fleet: "Регистрация автопарка",
+      tour: "Регистрация туров",
+      hotel: "Регистрация гостиницы",
+    };
+  }
+  return {
+    fleet: "Fleet registration",
+    tour: "Tour registration",
+    hotel: "Hotel registration",
+  };
+}
+
+export function formatBusinessSectors(
+  sectors: PartnerBusinessSector[],
+  locale = "en",
+): string {
+  if (!sectors.length) return "—";
+  const labels = businessSectorLabels(locale);
+  return sectors.map((s) => labels[s]).join(", ");
+}

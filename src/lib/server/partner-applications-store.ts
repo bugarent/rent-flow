@@ -238,6 +238,7 @@ export async function createOrReapplyFilePartner(input: {
             fleetAgeRange: existing.fleetAgeRange,
             countryIso2s: existing.operatingCountryIso2s,
             locationCodes: [],
+            businessSectors: snapshot.businessSectors || [],
           },
           true,
         ),

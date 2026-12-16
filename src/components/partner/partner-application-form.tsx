@@ -11,13 +11,27 @@ import { WORLD_COUNTRIES, worldCountryName } from "@/lib/catalog/world-countries
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/config";
 import { PARTNER_LOGIN } from "@/lib/routes";
 import { PARTNER_SOCIAL_PLATFORMS, type PartnerSocialPlatform } from "@/lib/partner";
+import {
+  PARTNER_BUSINESS_SECTORS,
+  businessSectorLabels,
+  type PartnerBusinessSector,
+} from "@/lib/partners/business-sectors";
 import { cn } from "@/lib/utils";
 
 function copyFor(locale: string) {
+  const sectors = businessSectorLabels(locale);
   if (locale === "ka") {
     return {
       title: "პარტნიორობის შეთავაზება",
       close: "დახურვა",
+      sectorsTitle: "მონიშნე სასურველი სფერო",
+      sectorsHelp: "შეგიძლიათ აირჩიოთ ერთი, ორი ან სამივე სფერო. მინიმუმ ერთი აუცილებელია.",
+      sectorsRequired: "მონიშნეთ მინიმუმ ერთი სფერო",
+      sectorOn: "ჩართული",
+      sectorOff: "გამორთული",
+      sectorFleet: sectors.fleet,
+      sectorTour: sectors.tour,
+      sectorHotel: sectors.hotel,
       firstName: "სახელი",
       lastName: "გვარი",
       country: "ქვეყანა",
@@ -53,6 +67,14 @@ function copyFor(locale: string) {
     return {
       title: "Предложение о партнёрстве",
       close: "Закрыть",
+      sectorsTitle: "Отметьте нужную сферу",
+      sectorsHelp: "Можно выбрать одну, две или все три. Минимум одна обязательна.",
+      sectorsRequired: "Выберите хотя бы одну сферу",
+      sectorOn: "Вкл.",
+      sectorOff: "Выкл.",
+      sectorFleet: sectors.fleet,
+      sectorTour: sectors.tour,
+      sectorHotel: sectors.hotel,
       firstName: "Имя",
       lastName: "Фамилия",
       country: "Страна",
@@ -87,6 +109,14 @@ function copyFor(locale: string) {
   return {
     title: "Partnership offer",
     close: "Close",
+    sectorsTitle: "Select your business area",
+    sectorsHelp: "You can choose one, two, or all three. At least one is required.",
+    sectorsRequired: "Select at least one area",
+    sectorOn: "On",
+    sectorOff: "Off",
+    sectorFleet: sectors.fleet,
+    sectorTour: sectors.tour,
+    sectorHotel: sectors.hotel,
     firstName: "First name",
     lastName: "Last name",
     country: "Country",
@@ -183,6 +213,8 @@ export function PartnerApplicationForm({
   const [loginEmail, setLoginEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [businessSectors, setBusinessSectors] = useState<PartnerBusinessSector[]>([]);
+  const [sectorsOpen, setSectorsOpen] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [ok, setOk] = useState(false);
@@ -194,7 +226,17 @@ export function PartnerApplicationForm({
     PARTNER_SOCIAL_PLATFORMS.map((item) => [item.value, item.label]),
   ) as Record<PartnerSocialPlatform, string>;
 
+  const sectorLabel = (sector: PartnerBusinessSector) =>
+    sector === "fleet" ? t.sectorFleet : sector === "tour" ? t.sectorTour : t.sectorHotel;
+
+  const toggleSector = (sector: PartnerBusinessSector) => {
+    setBusinessSectors((current) =>
+      current.includes(sector) ? current.filter((item) => item !== sector) : [...current, sector],
+    );
+  };
+
   const invalid = {
+    sectors: businessSectors.length === 0,
     firstName: !firstName.trim(),
     lastName: !lastName.trim(),
     officeCountry: !officeCountry.trim(),
@@ -230,6 +272,7 @@ export function PartnerApplicationForm({
     setError("");
     setShowErrors(true);
     if (Object.values(invalid).some(Boolean)) {
+      if (invalid.sectors) setSectorsOpen(true);
       requestAnimationFrame(() => {
         formRef.current
           ?.querySelector("[data-invalid='true']")
@@ -265,6 +308,7 @@ export function PartnerApplicationForm({
           address: address.trim(),
           clientLanguages: languages,
           website: noWebsite ? "" : website.trim(),
+          businessSectors,
           password,
           confirmPassword,
         }),
@@ -313,6 +357,86 @@ export function PartnerApplicationForm({
           >
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
             {error ? <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
+            <div
+              data-invalid={mark("sectors") ? "true" : undefined}
+              className={cn(
+                "mb-3 overflow-hidden rounded-xl border bg-white shadow-sm",
+                mark("sectors") ? "border-red-500" : "border-slate-200",
+              )}
+            >
+              <button
+                type="button"
+                className="flex w-full items-start justify-between gap-3 px-3 py-3 text-left sm:px-4"
+                aria-expanded={sectorsOpen}
+                onClick={() => setSectorsOpen((open) => !open)}
+              >
+                <span className="min-w-0">
+                  <span className="block text-sm font-extrabold text-[#0b1f4b] sm:text-base">
+                    {t.sectorsTitle} <span className="text-[#e11d48]">*</span>
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-snug text-slate-600 sm:text-sm">
+                    {t.sectorsHelp}
+                  </span>
+                  {!sectorsOpen && businessSectors.length ? (
+                    <span className="mt-1 block text-xs font-semibold text-emerald-800">
+                      {businessSectors.map(sectorLabel).join(" · ")}
+                    </span>
+                  ) : null}
+                </span>
+                <span
+                  className={cn(
+                    "mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition",
+                    sectorsOpen && "rotate-180 bg-slate-50",
+                  )}
+                  aria-hidden
+                >
+                  ▾
+                </span>
+              </button>
+              {sectorsOpen ? (
+                <div className="space-y-2 border-t border-slate-100 px-3 py-3 sm:px-4">
+                  {PARTNER_BUSINESS_SECTORS.map((sector) => {
+                    const on = businessSectors.includes(sector);
+                    return (
+                      <div
+                        key={sector}
+                        className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-[#f8fafc] px-3 py-2"
+                      >
+                        <span className="min-w-0 text-sm font-semibold text-slate-800">
+                          {sectorLabel(sector)}
+                        </span>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={on}
+                          aria-label={sectorLabel(sector)}
+                          onClick={() => toggleSector(sector)}
+                          className={cn(
+                            "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition",
+                            on ? "bg-emerald-500" : "bg-slate-300",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "absolute top-1 h-6 w-6 rounded-full bg-white shadow transition",
+                              on ? "left-7" : "left-1",
+                            )}
+                          />
+                          <span className="sr-only">{on ? t.sectorOn : t.sectorOff}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {mark("sectors") ? (
+                    <p className="text-xs font-semibold text-red-700">{t.sectorsRequired}</p>
+                  ) : null}
+                </div>
+              ) : mark("sectors") ? (
+                <p className="border-t border-red-100 px-3 py-2 text-xs font-semibold text-red-700 sm:px-4">
+                  {t.sectorsRequired}
+                </p>
+              ) : null}
+            </div>
             <div className="rounded-xl border border-slate-200 bg-[#eef3f8] p-3">
               <div className="grid gap-4 lg:grid-cols-2 lg:gap-5 xl:grid-cols-[1.35fr_1fr_0.8fr]">
                 <div className="space-y-3">

@@ -10,6 +10,7 @@ import {
   saveApplicationPlaces,
 } from "@/lib/server/partner-search-coverage";
 import type { PartnerCompanySettings } from "@/lib/partners/company-settings";
+import { PARTNER_BUSINESS_SECTORS, parseBusinessSectors } from "@/lib/partners/business-sectors";
 import { assertAllowedOperatingCountries } from "@/lib/server/partner-operating-countries";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 import { createOrReapplyFilePartner } from "@/lib/server/partner-applications-store";
@@ -21,6 +22,8 @@ import {
 } from "@/lib/partner-application-messages";
 import { PORTAL_ID_START } from "@/lib/ids";
 import { nextPartnerSequentialNumber } from "@/lib/sequential-ids";
+
+const businessSectorValues = [...PARTNER_BUSINESS_SECTORS] as [string, ...string[]];
 
 function asMessenger(value: string | undefined): Messenger {
   if (value === "VIBER" || value === "TELEGRAM") return value;
@@ -57,6 +60,7 @@ const applicationSchema = z
     logoUrl: z.string().trim().max(300).optional(),
     website: z.string().trim().max(200).optional(),
     secondaryMessengers: z.array(z.enum(socialValues)).optional(),
+    businessSectors: z.array(z.enum(businessSectorValues)).min(1).max(3),
     password: z.string().min(6).max(128),
     confirmPassword: z.string().min(6).max(128),
   })
@@ -187,6 +191,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: countryError }, { status: 400 });
     }
     const contactName = `${body.firstName.trim()} ${body.lastName.trim()}`.trim();
+    const businessSectors = parseBusinessSectors(body.businessSectors);
+    if (!businessSectors.length) {
+      return NextResponse.json(
+        { error: "Select at least one business sector (fleet, tour, or hotel)." },
+        { status: 400 },
+      );
+    }
     const snapshot: PartnerApplicationMessageSnapshot = {
       firstName: body.firstName.trim(),
       lastName: body.lastName.trim(),
@@ -200,6 +211,7 @@ export async function POST(req: Request) {
       fleetAgeRange: body.fleetAgeRange,
       countryIso2s,
       locationCodes,
+      businessSectors,
     };
     const brandName = body.title?.trim() || contactName;
     const placeSettings = applicationCompanySettings({
@@ -219,6 +231,7 @@ export async function POST(req: Request) {
       clientLanguages: body.clientLanguages || [],
       logoUrl: body.logoUrl || "",
       website: body.website || "",
+      businessSectors,
     });
     const filePayload = {
       snapshot,
@@ -287,6 +300,10 @@ export async function POST(req: Request) {
                   ? (reopenCandidate.operatingCountryIso2s as string[])
                   : [],
                 locationCodes: [],
+                businessSectors: parseBusinessSectors(
+                  (reopenCandidate.companySettings as { businessSectors?: unknown } | null)
+                    ?.businessSectors,
+                ),
               },
               true,
             ),

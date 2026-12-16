@@ -187,6 +187,24 @@ function ApplicationSnapshotView({ snapshot }: { snapshot: PartnerApplicationMes
       <DetailRow label="Fleet size" value={String(snapshot.fleetSize)} />
       <DetailRow label="Fleet average age" value={fleetAgeLabel(snapshot.fleetAgeRange)} />
       <DetailRow
+        label="Business sectors"
+        value={
+          snapshot.businessSectors?.length
+            ? snapshot.businessSectors
+                .map((sector) =>
+                  sector === "fleet"
+                    ? "Fleet"
+                    : sector === "tour"
+                      ? "Tour"
+                      : sector === "hotel"
+                        ? "Hotel"
+                        : sector,
+                )
+                .join(", ")
+            : "—"
+        }
+      />
+      <DetailRow
         label="Operating countries"
         value={
           snapshot.countryIso2s.length
