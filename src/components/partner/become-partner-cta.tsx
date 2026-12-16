@@ -30,7 +30,14 @@ export function BecomePartnerCta({
         {label ?? dictionary.partner.applyCta}
       </button>
       {mounted ? (
-        <PartnerApplicationForm open={open} onClose={() => setOpen(false)} />
+        <PartnerApplicationForm
+          open={open}
+          onClose={() => {
+            setOpen(false);
+            // Unmount so the next open does not reuse a leftover success screen.
+            setMounted(false);
+          }}
+        />
       ) : null}
     </>
   );

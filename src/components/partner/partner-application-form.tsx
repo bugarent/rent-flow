@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { ResidenceCountrySelect } from "@/components/cars/residence-country-select";
 import { PhoneMessengerIcons } from "@/components/partner/phone-messenger-icons";
@@ -219,6 +219,15 @@ export function PartnerApplicationForm({
   const [loading, setLoading] = useState(false);
   const [ok, setOk] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
+
+  // Parent keeps this mounted while toggling `open`; clear success so reopen is a fresh form.
+  useEffect(() => {
+    if (open) return;
+    setOk(false);
+    setError("");
+    setLoading(false);
+    setShowErrors(false);
+  }, [open]);
 
   if (!open) return null;
 
