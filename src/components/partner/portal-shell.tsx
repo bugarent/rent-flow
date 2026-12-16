@@ -13,6 +13,7 @@ import { PartnerIdleLogout } from "@/components/partner/partner-idle-logout";
 import { PartnerRemoderationBanner } from "@/components/partner/partner-remoderation-banner";
 import { PARTNER_BASE, PARTNER_LOGIN, PARTNER_REGISTER, PARTNER_VERIFY } from "@/lib/routes";
 import { HERO_BACKGROUND_URL } from "@/lib/brand";
+import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
 import { cn } from "@/lib/utils";
 
 function isAuthPath(pathname: string) {
@@ -37,7 +38,13 @@ function usesOwnPageBackground(pathname: string) {
 /**
  * Shared partner chrome: sticky top strip on every cabinet page.
  */
-export function PartnerPortalShell({ children }: { children: ReactNode }) {
+export function PartnerPortalShell({
+  children,
+  initialPrimarySector = null,
+}: {
+  children: ReactNode;
+  initialPrimarySector?: PartnerBusinessSector | null;
+}) {
   const pathname = usePathname();
 
   if (isAuthPath(pathname)) {
@@ -46,12 +53,18 @@ export function PartnerPortalShell({ children }: { children: ReactNode }) {
 
   return (
     <PartnerExtrasGateProvider>
-      <PartnerCabinetFrame>{children}</PartnerCabinetFrame>
+      <PartnerCabinetFrame initialPrimarySector={initialPrimarySector}>{children}</PartnerCabinetFrame>
     </PartnerExtrasGateProvider>
   );
 }
 
-function PartnerCabinetFrame({ children }: { children: ReactNode }) {
+function PartnerCabinetFrame({
+  children,
+  initialPrimarySector,
+}: {
+  children: ReactNode;
+  initialPrimarySector: PartnerBusinessSector | null;
+}) {
   const pathname = usePathname();
   const { gate } = usePartnerExtrasGate();
   const blocked = gate && !isPartnerExtrasPath(pathname);
@@ -84,7 +97,11 @@ function PartnerCabinetFrame({ children }: { children: ReactNode }) {
         )}
       >
         <div className="px-2 py-1.5 sm:px-3 sm:py-1">
-          <PartnerPortalTopBar variant="dark" className="w-full" />
+          <PartnerPortalTopBar
+            variant="dark"
+            className="w-full"
+            initialPrimarySector={initialPrimarySector}
+          />
         </div>
       </header>
       <PartnerRemoderationBanner />

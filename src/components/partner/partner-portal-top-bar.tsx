@@ -15,7 +15,10 @@ import { PortalSignOut } from "@/components/auth/portal-sign-out";
 import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
 import { isPartnerPricingCurrency, type PartnerPricingCurrency } from "@/lib/partners/company-settings";
 import { fetchPartnerChromeSettings } from "@/components/partner/partner-chrome-settings";
-import { primaryBusinessSector } from "@/lib/partners/business-sectors";
+import {
+  primaryBusinessSector,
+  type PartnerBusinessSector,
+} from "@/lib/partners/business-sectors";
 import { CLOSE_FLOATING_UI_EVENT } from "@/lib/ui/floating-ui";
 import { cn } from "@/lib/utils";
 
@@ -34,9 +37,12 @@ function isActivePath(pathname: string, href: string, mode: "exact" | "prefix" =
 export function PartnerPortalTopBar({
   variant = "dark",
   className,
+  initialPrimarySector = null,
 }: {
   variant?: Variant;
   className?: string;
+  /** From layout SSR — avoids flashing “Add car” on tour/hotel cabinets. */
+  initialPrimarySector?: PartnerBusinessSector | null;
 }) {
   const pathname = usePathname();
   const { gate, extrasHref } = usePartnerExtrasGate();
@@ -45,10 +51,18 @@ export function PartnerPortalTopBar({
   const t = dictionary.calendar;
   const dark = variant === "dark";
   const [menuOpen, setMenuOpen] = useState(false);
-  const [primarySector, setPrimarySector] = useState<"fleet" | "tour" | "hotel">("fleet");
+  const [primarySector, setPrimarySector] = useState<PartnerBusinessSector | null>(
+    initialPrimarySector,
+  );
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const addLabel =
-    primarySector === "tour" ? t.addTour : primarySector === "hotel" ? t.addHotel : t.addCar;
+    primarySector === "tour"
+      ? t.addTour
+      : primarySector === "hotel"
+        ? t.addHotel
+        : primarySector === "fleet"
+          ? t.addCar
+          : "";
 
   useEffect(() => {
     setMenuOpen(false);
@@ -61,6 +75,10 @@ export function PartnerPortalTopBar({
   }, []);
 
   useEffect(() => {
+    if (initialPrimarySector) {
+      setPrimarySector(initialPrimarySector);
+      return;
+    }
     let cancelled = false;
     void fetchPartnerChromeSettings().then((data) => {
       if (cancelled) return;
@@ -69,7 +87,7 @@ export function PartnerPortalTopBar({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialPrimarySector]);
 
   const onCurrencyChange = useCallback(
     (next: PartnerPricingCurrency) => {

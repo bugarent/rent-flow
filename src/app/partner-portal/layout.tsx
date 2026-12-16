@@ -14,52 +14,65 @@ import {
 import { getPartnerSession } from "@/lib/auth/sessions";
 import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
 import { prisma } from "@/lib/prisma";
-import { normalizeLogin } from "@/lib/crypto";
-import { LOCAL_PARTNER_ID } from "@/lib/auth/local-partner-store";
+import {
+  primaryBusinessSector,
+  type PartnerBusinessSector,
+} from "@/lib/partners/business-sectors";
+import { resolveActivePartner } from "@/lib/server/active-partner";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true, noarchive: true },
 };
 
-async function readPartnerPricingCurrency(): Promise<PartnerPricingCurrency> {
+type PartnerCabinetSeed = {
+  pricingCurrency: PartnerPricingCurrency;
+  primarySector: PartnerBusinessSector | null;
+};
+
+async function readPartnerCabinetSeed(): Promise<PartnerCabinetSeed> {
   try {
     const session = await getPartnerSession();
-    if (!session?.user) return DEFAULT_PARTNER_PRICING_CURRENCY;
-    const email = normalizeLogin(session.user.email || "");
-    const partner = await prisma.partner.findFirst({
-      where: {
-        OR: [
-          { userId: session.user.id },
-          ...(session.user.id === LOCAL_PARTNER_ID ? [{ id: LOCAL_PARTNER_ID }] : []),
-          ...(email ? [{ email }] : []),
-        ],
-      },
-    });
-    if (!partner) return DEFAULT_PARTNER_PRICING_CURRENCY;
+    if (!session?.user) {
+      return { pricingCurrency: DEFAULT_PARTNER_PRICING_CURRENCY, primarySector: "fleet" };
+    }
+    const active = await resolveActivePartner(session.user.id, session.user.email);
+    if (!active?.id) {
+      return { pricingCurrency: DEFAULT_PARTNER_PRICING_CURRENCY, primarySector: "fleet" };
+    }
+    const partner = await prisma.partner.findUnique({ where: { id: active.id } });
+    if (!partner) {
+      return { pricingCurrency: DEFAULT_PARTNER_PRICING_CURRENCY, primarySector: "fleet" };
+    }
     const settings = await resolveCompanySettings(partner);
-    return settings.pricingCurrency || DEFAULT_PARTNER_PRICING_CURRENCY;
+    return {
+      pricingCurrency: settings.pricingCurrency || DEFAULT_PARTNER_PRICING_CURRENCY,
+      primarySector: primaryBusinessSector(settings.businessSectors),
+    };
   } catch {
-    return DEFAULT_PARTNER_PRICING_CURRENCY;
+    return { pricingCurrency: DEFAULT_PARTNER_PRICING_CURRENCY, primarySector: null };
   }
 }
 
 export default async function PartnerPortalLayout({ children }: { children: React.ReactNode }) {
   // A cold database must not hold every cabinet page; the cookie currency needs no query at all.
   const cookieCurrency = await readPartnerDisplayCurrency("" as PartnerPricingCurrency);
-  const [locale, fxRates, companyCurrency] = await Promise.all([
+  const [locale, fxRates, seed] = await Promise.all([
     readPartnerLocale(),
     softTimeout(cachedFxRates(), defaultFxRates(), 300),
-    cookieCurrency
-      ? Promise.resolve(cookieCurrency)
-      : softTimeout(readPartnerPricingCurrency(), DEFAULT_PARTNER_PRICING_CURRENCY, 400),
+    // null sector on timeout — never flash the wrong “Add car” label for tour/hotel.
+    softTimeout(
+      readPartnerCabinetSeed(),
+      { pricingCurrency: DEFAULT_PARTNER_PRICING_CURRENCY, primarySector: null },
+      800,
+    ),
   ]);
-  const pricingCurrency = cookieCurrency || companyCurrency;
+  const pricingCurrency = cookieCurrency || seed.pricingCurrency;
 
   return (
     <PortalSessionProvider portal="partner">
       <PartnerLocaleProvider initialLocale={locale}>
         <PartnerMoneyProvider initialCurrency={pricingCurrency} fxRates={fxRates}>
-          <PartnerPortalShell>{children}</PartnerPortalShell>
+          <PartnerPortalShell initialPrimarySector={seed.primarySector}>{children}</PartnerPortalShell>
         </PartnerMoneyProvider>
       </PartnerLocaleProvider>
     </PortalSessionProvider>
