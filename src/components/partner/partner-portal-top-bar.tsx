@@ -183,10 +183,12 @@ export function PartnerPortalTopBar({
     `${PARTNER_BASE}/equipment-service`,
     `${PARTNER_BASE}/integration`,
   ]);
-  const navItems = (tourCabinet
-    ? orderedItems.filter((item) => !hiddenOnTour.has(item.href))
-    : orderedItems
-  ).filter((item) => !(item.addCar && !item.label));
+  const navItems = !primarySector
+    ? []
+    : (tourCabinet
+        ? orderedItems.filter((item) => !hiddenOnTour.has(item.href))
+        : orderedItems
+      ).filter((item) => !(item.addCar && !item.label));
 
   const activeLabel =
     items.find((item) => isActivePath(pathname, item.href, item.mode))?.label ?? "Partner";
