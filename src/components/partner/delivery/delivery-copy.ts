@@ -32,7 +32,7 @@ export function deliveryCopyFor(locale: string) {
       crossBorderOff: "გამორთულია",
       routeSectionTitle: "სხვა ქვეყანაში დაბრუნება (ერთი მიმართულება)",
       routeSectionHelp:
-        "აქ მიუთითეთ ფასი, როცა მანქანა ერთ ქვეყანაში აიყვანება და სხვა ქვეყანაში დაბრუნდება. ეს არ არის დაკავშირებული ზემოთ ტოგლთან.",
+        "გამოჩნდება, როცა პირად ინფოში მეორე ქვეყანაც გაქვთ. აქ დააფიქსირეთ ფასი (მაგ. აყვანა საქართველოში, დაბრუნება სომხეთში) — ჯავშნისას ემატება საერთო ფასს. ზემოთ ტოგლთან დაკავშირებული არ არის.",
       routePickup: "აყვანის ადგილი",
       routeReturn: "დაბრუნების ადგილი",
       routePrice: "თანხა",
@@ -93,7 +93,7 @@ export function deliveryCopyFor(locale: string) {
       crossBorderOff: "Выключено",
       routeSectionTitle: "Возврат в другой стране (в одну сторону)",
       routeSectionHelp:
-        "Укажите цену, когда авто забирают в одной стране и возвращают в другой. Этот блок не связан с переключателем выше.",
+        "Появляется после добавления второй страны в личной информации. Задайте цену (например, подача в Грузии, возврат в Армении) — она войдёт в итог бронирования. Не связан с переключателем выше.",
       routePickup: "Место подачи",
       routeReturn: "Место возврата",
       routePrice: "Сумма",
@@ -153,7 +153,7 @@ export function deliveryCopyFor(locale: string) {
     crossBorderOff: "Off",
     routeSectionTitle: "Return in another country (one way)",
     routeSectionHelp:
-      "Set a fee when the car is picked up in one country and returned in another. This block is independent of the toggle above.",
+      "Appears once a second country is added in Personal info. Set a fee (e.g. pick-up in Georgia, return in Armenia) — it is added to the booking total. Independent of the toggle above.",
     routePickup: "Pick-up place",
     routeReturn: "Return place",
     routePrice: "Amount",

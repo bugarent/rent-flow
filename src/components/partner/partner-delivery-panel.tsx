@@ -232,22 +232,24 @@ export function PartnerDeliveryPanel() {
           />
         </div>
 
-        <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-sm font-extrabold text-[#0b1f4b]">{t.routeSectionTitle}</p>
-          <p className="mt-0.5 mb-3 text-xs text-slate-500">{t.routeSectionHelp}</p>
-          <CrossBorderRoutesEditor
-            places={enabledRows.map((row) => ({
-              id: row.location.id,
-              countryIso2: (row.location.countryIso2 || "").toUpperCase(),
-              country: row.location.country,
-              label: placeLabel(row.location, locale),
-            }))}
-            countryCount={sectionCountries.length}
-            routes={routes}
-            t={t}
-            onSave={saveRoutes}
-          />
-        </div>
+        {sectionCountries.length >= 2 ? (
+          <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+            <p className="text-sm font-extrabold text-[#0b1f4b]">{t.routeSectionTitle}</p>
+            <p className="mt-0.5 mb-3 text-xs text-slate-500">{t.routeSectionHelp}</p>
+            <CrossBorderRoutesEditor
+              places={enabledRows.map((row) => ({
+                id: row.location.id,
+                countryIso2: (row.location.countryIso2 || "").toUpperCase(),
+                country: row.location.country,
+                label: placeLabel(row.location, locale),
+              }))}
+              countryCount={sectionCountries.length}
+              routes={routes}
+              t={t}
+              onSave={saveRoutes}
+            />
+          </div>
+        ) : null}
 
         {!sectionCountries.length ? (
           <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50 px-4 py-8 text-center">
