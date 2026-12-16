@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requirePartnerApi } from "@/lib/auth/sessions";
 import { prisma } from "@/lib/prisma";
-import { clampPublicPhotoUrls, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
+import { clampPublicPhotoUrls, photoLimitsForListing } from "@/lib/brand";
 import {
   normalizePartnerCategorySlug,
   resolveCategorySlugForCar,
@@ -264,9 +264,10 @@ export async function POST(req: Request) {
       listingKind: listingKindRaw,
     } = body;
     const tourListing = listingKindRaw === "tour";
+    const photoLimits = photoLimitsForListing(tourListing ? "tour" : "fleet");
 
     let description: string | null | undefined = descriptionRaw;
-    const publicPhotos = clampPublicPhotoUrls(photos ?? images ?? []);
+    const publicPhotos = clampPublicPhotoUrls(photos ?? images ?? [], photoLimits.max);
     const listingStatus =
       String(statusRaw || "").toUpperCase() === "DRAFT" || String(statusRaw || "").toUpperCase() === "HIDDEN"
         ? "DRAFT"
@@ -302,9 +303,9 @@ export async function POST(req: Request) {
       }
     }
 
-    if (forSale && publicPhotos.length < MIN_PUBLIC_PHOTOS) {
+    if (forSale && publicPhotos.length < photoLimits.min) {
       return NextResponse.json(
-        { error: `At least ${MIN_PUBLIC_PHOTOS} public vehicle photos are required` },
+        { error: `At least ${photoLimits.min} public vehicle photos are required` },
         { status: 400 },
       );
     }

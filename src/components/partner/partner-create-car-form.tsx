@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, EyeOff, Trash2, UploadCloud } from "lucide-react";
-import { CREATE_AUTO_BACKDROP_URL, MAX_PUBLIC_PHOTOS, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
+import {
+  CREATE_AUTO_BACKDROP_URL,
+  TOUR_MAX_PUBLIC_PHOTOS,
+  photoLimitsForListing,
+} from "@/lib/brand";
 import { isStudioCoverUrl } from "@/lib/cars/studio-cover-url";
 import { PARTNER_BASE } from "@/lib/routes";
 import { finishAndGo, navigateBack } from "@/lib/navigation/history-back";
@@ -151,8 +155,8 @@ function tiersFromSaved(
   return { prices: pins.map((pin) => displayStickyMoney(pin, currency, fx)), pins };
 }
 
+/** Fleet/car form order (original). Tour uses a shorter photo-first set. */
 const SECTION_IDS = [
-  "photo",
   "main-info",
   "pricing",
   "mileage",
@@ -160,6 +164,7 @@ const SECTION_IDS = [
   "extras",
   "specs",
   "music",
+  "photo",
   "certificate",
 ] as const;
 
@@ -433,9 +438,9 @@ async function uploadFile(file: File, options?: { original?: boolean; document?:
 }
 
 /** Form slots for saved photos; old auto-generated studio covers are dropped so the first real photo is the cover. */
-function photoSlotsFromSaved(urls: string[]) {
+function photoSlotsFromSaved(urls: string[], maxSlots = TOUR_MAX_PUBLIC_PHOTOS) {
   const own = urls.map((url) => String(url || "").trim()).filter((url) => url && !isStudioCoverUrl(url));
-  return Array.from({ length: MAX_PUBLIC_PHOTOS }, (_, index) => own[index] || "");
+  return Array.from({ length: maxSlots }, (_, index) => own[index] || "");
 }
 
 function displayExtraPrices(
@@ -507,6 +512,7 @@ export function PartnerCreateCarForm({
   const [tourSummary, setTourSummary] = useState("");
   const [loadedTourRecord, setLoadedTourRecord] = useState(false);
   const isTour = listingSector === "tour" || loadedTourRecord;
+  const photoLimits = photoLimitsForListing(isTour ? "tour" : "fleet");
   useEffect(() => {
     if (!isTour) return;
     const max = Math.max(1, Math.min(30, Number(tourDays) || 1));
@@ -521,7 +527,7 @@ export function PartnerCreateCarForm({
     if (isTour && id === "main-info") return uiText(locale, "Tour", "ტური", "Тур");
     return cc.sections[SECTION_COPY_KEY[id as CreateCarSectionId]];
   };
-  const [activeSection, setActiveSection] = useState<string>("photo");
+  const [activeSection, setActiveSection] = useState<string>(isTour ? "photo" : "main-info");
   const [error, setError] = useState("");
   const [saveNotice, setSaveNotice] = useState("");
   const [invalidFields, setInvalidFields] = useState<Set<string>>(new Set());
@@ -593,7 +599,7 @@ export function PartnerCreateCarForm({
   const [esp, setEsp] = useState(false);
   const [music, setMusic] = useState<string[]>([]);
   const [photos, setPhotos] = useState<string[]>(() =>
-    Array.from({ length: MAX_PUBLIC_PHOTOS }, () => ""),
+    Array.from({ length: TOUR_MAX_PUBLIC_PHOTOS }, () => ""),
   );
   const [passportFront, setPassportFront] = useState("");
   const [passportBack, setPassportBack] = useState("");
@@ -1427,7 +1433,7 @@ export function PartnerCreateCarForm({
       if (forSale && !drive.trim()) mark("specs", ["drive"]);
     }
 
-    if (forSale && filledPhotoCount(photos) < MIN_PUBLIC_PHOTOS) mark("photo", ["photos"]);
+    if (forSale && filledPhotoCount(photos) < photoLimits.min) mark("photo", ["photos"]);
     if (!isTour) {
       if (forSale && !passportFront) mark("certificate", ["passport-front", "passport"]);
       if (forSale && !passportBack) mark("certificate", ["passport-back", "passport"]);
@@ -1459,7 +1465,7 @@ export function PartnerCreateCarForm({
         else if (uniqueGroups.has("plate")) message = cc.errPlateRequired;
         else if (uniqueGroups.has("price")) message = cc.errDailyPrice;
         else if (uniqueGroups.has("photos")) {
-          message = cc.errPhotos.replace("{n}", String(MIN_PUBLIC_PHOTOS));
+          message = cc.errPhotos.replace("{n}", String(photoLimits.min));
         }
         else if (uniqueGroups.has("passport")) message = cc.errCertificate;
       } else if (uniqueGroups.has("passport")) {
@@ -2002,30 +2008,34 @@ export function PartnerCreateCarForm({
           </div>
         ) : null}
 
-        <SectionCard
-          id="photo"
-          title={cc.sections.photo}
-          invalid={fieldInvalid("photos")}
-          changed={isChanged("photos")}
-        >
-          <PartnerCarPhotoGallery
-            photos={photos}
-            onChange={setPhotos}
-            uploading={uploading}
-            onUploadFiles={onGalleryFiles}
+        {isTour ? (
+          <SectionCard
+            id="photo"
+            title={cc.sections.photo}
             invalid={fieldInvalid("photos")}
-            accentColor={ACCENT_GREEN}
-            labels={{
-              upload: cc.selectFiles,
-              uploading: cc.uploading,
-              remove: cc.removeFile,
-              cover: cc.cover,
-              formats: cc.photoFormats
-                .replace("{n}", String(MIN_PUBLIC_PHOTOS))
-                .replace("{max}", String(MAX_PUBLIC_PHOTOS)),
-            }}
-          />
-        </SectionCard>
+            changed={isChanged("photos")}
+          >
+            <PartnerCarPhotoGallery
+              photos={photos}
+              onChange={setPhotos}
+              uploading={uploading}
+              onUploadFiles={onGalleryFiles}
+              invalid={fieldInvalid("photos")}
+              accentColor={ACCENT_GREEN}
+              slotCount={photoLimits.max}
+              showCoverBadge
+              labels={{
+                upload: cc.selectFiles,
+                uploading: cc.uploading,
+                remove: cc.removeFile,
+                cover: cc.cover,
+                formats: cc.photoFormatsTour
+                  .replace("{n}", String(photoLimits.min))
+                  .replace("{max}", String(photoLimits.max)),
+              }}
+            />
+          </SectionCard>
+        ) : null}
 
         <SectionCard
           id="main-info"
@@ -2816,6 +2826,33 @@ export function PartnerCreateCarForm({
             ))}
           </div>
         </SectionCard>
+
+        {!isTour ? (
+          <SectionCard
+            id="photo"
+            title={cc.sections.photo}
+            invalid={fieldInvalid("photos")}
+            changed={isChanged("photos")}
+          >
+            <PartnerCarPhotoGallery
+              photos={photos}
+              onChange={setPhotos}
+              uploading={uploading}
+              onUploadFiles={onGalleryFiles}
+              invalid={fieldInvalid("photos")}
+              accentColor={ACCENT_GREEN}
+              slotCount={photoLimits.max}
+              showCoverBadge={false}
+              labels={{
+                upload: cc.selectFiles,
+                uploading: cc.uploading,
+                remove: cc.removeFile,
+                cover: cc.cover,
+                formats: cc.photoFormats.replace("{n}", String(photoLimits.min)),
+              }}
+            />
+          </SectionCard>
+        ) : null}
 
         <SectionCard
           id="certificate"

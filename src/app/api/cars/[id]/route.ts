@@ -2,7 +2,14 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { getAdminSession, getPartnerSession } from "@/lib/auth/sessions";
 import { prisma } from "@/lib/prisma";
-import { clampPublicPhotoUrls, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
+import { clampPublicPhotoUrls, photoLimitsForListing } from "@/lib/brand";
+import { parseCarDetails } from "@/lib/cars/car-details";
+import { readTourStory } from "@/lib/tours/tour-story";
+
+function isTourListingPayload(listingKind: unknown, description: string | null | undefined) {
+  if (listingKind === "tour") return true;
+  return Boolean(readTourStory(parseCarDetails(description)));
+}
 import {
   isMandatoryExtra,
   normalizePartnerExtraPrice,
@@ -304,13 +311,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const fileAdmin = adminSession?.user.role === "ADMIN";
     if (!fileOwner && !fileAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     const fileBody = await req.json();
+    const fileTour = isTourListingPayload(fileBody.listingKind, fileCar.description || "");
+    const filePhotoLimits = photoLimitsForListing(fileTour ? "tour" : "fleet");
     const filePhotosRaw = fileBody.photos ?? fileBody.images;
     const photos: string[] | undefined = Array.isArray(filePhotosRaw)
-      ? clampPublicPhotoUrls(filePhotosRaw)
+      ? clampPublicPhotoUrls(filePhotosRaw, filePhotoLimits.max)
       : undefined;
-    if (fileOwner && photos && photos.length < MIN_PUBLIC_PHOTOS) {
+    if (fileOwner && photos && photos.length < filePhotoLimits.min) {
       return NextResponse.json(
-        { error: `At least ${MIN_PUBLIC_PHOTOS} public photos are required` },
+        { error: `At least ${filePhotoLimits.min} public photos are required` },
         { status: 400 },
       );
     }
@@ -544,13 +553,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const adminCorrection = Boolean(isAdmin && body.adminEdit === true);
   const adminPublish = Boolean(adminCorrection && body.publish === true);
   if (isOwner || adminCorrection) {
+    const tourListing = isTourListingPayload(body.listingKind, car.description || "");
+    const photoLimits = photoLimitsForListing(tourListing ? "tour" : "fleet");
     const photosRaw = body.photos ?? body.images;
     const photos: string[] | undefined = Array.isArray(photosRaw)
-      ? clampPublicPhotoUrls(photosRaw)
+      ? clampPublicPhotoUrls(photosRaw, photoLimits.max)
       : undefined;
-    if (photos && photos.length < MIN_PUBLIC_PHOTOS) {
+    if (photos && photos.length < photoLimits.min) {
       return NextResponse.json(
-        { error: `At least ${MIN_PUBLIC_PHOTOS} public photos are required` },
+        { error: `At least ${photoLimits.min} public photos are required` },
         { status: 400 },
       );
     }

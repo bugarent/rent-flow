@@ -30,18 +30,36 @@ export function whatsappUrl(message: string) {
 }
 
 export const BOOKING_BUFFER_HOURS = 12;
-/** A listing needs at least one public photo. More are optional, up to the cap. */
-export const MIN_PUBLIC_PHOTOS = 1;
-export const MAX_PUBLIC_PHOTOS = 8;
+/** Fleet/car listings — original gallery (5 required slots). */
+export const FLEET_MIN_PUBLIC_PHOTOS = 5;
+export const FLEET_MAX_PUBLIC_PHOTOS = 5;
+/** Tour listings — lighter gallery. */
+export const TOUR_MIN_PUBLIC_PHOTOS = 1;
+export const TOUR_MAX_PUBLIC_PHOTOS = 8;
 
-export function clampPublicPhotoUrls(urls: unknown): string[] {
+/** Default = fleet (keeps car APIs/UI on the original rules). */
+export const MIN_PUBLIC_PHOTOS = FLEET_MIN_PUBLIC_PHOTOS;
+/** Upper bound used when clamping search/display photos. */
+export const MAX_PUBLIC_PHOTOS = TOUR_MAX_PUBLIC_PHOTOS;
+
+export function photoLimitsForListing(kind: "fleet" | "tour" | "hotel" = "fleet"): {
+  min: number;
+  max: number;
+} {
+  if (kind === "tour") {
+    return { min: TOUR_MIN_PUBLIC_PHOTOS, max: TOUR_MAX_PUBLIC_PHOTOS };
+  }
+  return { min: FLEET_MIN_PUBLIC_PHOTOS, max: FLEET_MAX_PUBLIC_PHOTOS };
+}
+
+export function clampPublicPhotoUrls(urls: unknown, max = MAX_PUBLIC_PHOTOS): string[] {
   if (!Array.isArray(urls)) return [];
   const out: string[] = [];
   for (const raw of urls) {
     const url = String(raw ?? "").trim();
     if (!url || url === "undefined" || url === "null") continue;
     out.push(url);
-    if (out.length >= MAX_PUBLIC_PHOTOS) break;
+    if (out.length >= max) break;
   }
   return out;
 }

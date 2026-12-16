@@ -242,6 +242,7 @@ export type PartnerCreateCarCopy = {
   coverStyleFailed: string;
   dragImage: string;
   photoFormats: string;
+  photoFormatsTour: string;
   certPrivate: string;
   front: string;
   back: string;
@@ -538,7 +539,8 @@ export const partnerUiEn: PartnerUiPack = {
     coverNeedIdentity: "Choose the make, model, year, and color before the cover photo.",
     coverStyleFailed: "The studio cover could not be created. Try again.",
     dragImage: "Drag the image or",
-    photoFormats: "PNG, JPG, GIF up to 20 Mb · original files kept · at least {n}, up to {max}",
+    photoFormats: "PNG, JPG, GIF up to 20 Mb · original files kept · min {n}",
+    photoFormatsTour: "PNG, JPG, GIF up to 20 Mb · original files kept · at least {n}, up to {max}",
     certPrivate: "Image and info will not be available to clients.",
     front: "Front",
     back: "Back",
@@ -849,7 +851,8 @@ export const partnerUiKa: PartnerUiPack = {
     coverNeedIdentity: "ყდის სურათისთვის ჯერ აირჩიეთ მარკა, მოდელი, წელი და ფერი.",
     coverStyleFailed: "ყდის სტუდიური სურათი ვერ შეიქმნა. სცადეთ თავიდან.",
     dragImage: "გადაიტანეთ სურათი ან",
-    photoFormats: "PNG, JPG, GIF 20 მბ-მდე · ფაილი უცვლელი რჩება · მინიმუმ {n}, მაქსიმუმ {max}",
+    photoFormats: "PNG, JPG, GIF 20 მბ-მდე · ფაილი უცვლელი რჩება · მინ. {n}",
+    photoFormatsTour: "PNG, JPG, GIF 20 მბ-მდე · ფაილი უცვლელი რჩება · მინიმუმ {n}, მაქსიმუმ {max}",
     certPrivate: "სურათი და ინფორმაცია კლიენტებისთვის ხელმისაწვდომი არ იქნება.",
     front: "წინა",
     back: "უკანა",
@@ -1161,7 +1164,8 @@ export const partnerUiRu: PartnerUiPack = {
     coverNeedIdentity: "Перед обложкой выберите марку, модель, год и цвет.",
     coverStyleFailed: "Не удалось создать студийную обложку. Попробуйте ещё раз.",
     dragImage: "Перетащите изображение или",
-    photoFormats: "PNG, JPG, GIF до 20 Мб · файл сохраняется как есть · минимум {n}, максимум {max}",
+    photoFormats: "PNG, JPG, GIF до 20 Мб · файл сохраняется как есть · мин. {n}",
+    photoFormatsTour: "PNG, JPG, GIF до 20 Мб · файл сохраняется как есть · минимум {n}, максимум {max}",
     certPrivate: "Изображение и данные недоступны клиентам.",
     front: "Лицевая",
     back: "Оборотная",

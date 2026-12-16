@@ -3,17 +3,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Trash2, Upload } from "lucide-react";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
-import { MAX_PUBLIC_PHOTOS } from "@/lib/brand";
+import { FLEET_MAX_PUBLIC_PHOTOS } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { SiteImage } from "@/components/ui/site-image";
 import { PartnerImageLightbox } from "@/components/partner/partner-image-lightbox";
 
-const SLOT_COUNT = MAX_PUBLIC_PHOTOS;
 const LONG_PRESS_MS = 420;
-
-function padSlots(photos: string[]): string[] {
-  return Array.from({ length: SLOT_COUNT }, (_, i) => normalizePhotoUrl(photos[i]));
-}
 
 function normalizePhotoUrl(raw: string | null | undefined): string {
   const s = String(raw ?? "").trim();
@@ -23,31 +18,30 @@ function normalizePhotoUrl(raw: string | null | undefined): string {
 
 const REORDER_COPY = {
   en: {
-    hint: "The first photo is the cover visitors see. Drag a photo (or hold it on a phone) or use the arrows to change which one is first.",
+    fleetHint:
+      "Drag a photo (or hold it on a phone) or use the arrows to change the order. The first photo is the cover.",
+    tourHint:
+      "The first photo is the cover visitors see. Drag a photo (or hold it on a phone) or use the arrows to change which one is first.",
     left: "Move left",
     right: "Move right",
   },
   ka: {
-    hint: "პირველი სურათი არის ყდა — ის ჩანს განცხადების მთავარ ფოტოდ. რიგის შესაცვლელად გადაათრიეთ ან გამოიყენეთ ისრები.",
+    fleetHint:
+      "რიგის შესაცვლელად გადაათრიეთ ფოტო (ტელეფონზე ცოტა ხანს დააჭირეთ) ან გამოიყენეთ ისრები. პირველი ფოტო მთავარია.",
+    tourHint:
+      "პირველი სურათი არის ყდა — ის ჩანს განცხადების მთავარ ფოტოდ. რიგის შესაცვლელად გადაათრიეთ ან გამოიყენეთ ისრები.",
     left: "მარცხნივ გადატანა",
     right: "მარჯვნივ გადატანა",
   },
   ru: {
-    hint: "Первое фото — обложка, её видят клиенты. Перетащите фото или используйте стрелки, чтобы сменить обложку.",
+    fleetHint:
+      "Перетащите фото (на телефоне удерживайте) или используйте стрелки, чтобы изменить порядок. Первое фото — обложка.",
+    tourHint:
+      "Первое фото — обложка, её видят клиенты. Перетащите фото или используйте стрелки, чтобы сменить обложку.",
     left: "Сдвинуть влево",
     right: "Сдвинуть вправо",
   },
 } as const;
-
-function moveSlot(photos: string[], from: number, to: number): string[] {
-  if (from === to || from < 0 || to < 0 || from >= SLOT_COUNT || to >= SLOT_COUNT) {
-    return padSlots(photos);
-  }
-  const next = padSlots(photos);
-  const [item] = next.splice(from, 1);
-  next.splice(to, 0, item ?? "");
-  return next;
-}
 
 export function PartnerCarPhotoGallery({
   photos,
@@ -57,6 +51,8 @@ export function PartnerCarPhotoGallery({
   invalid,
   accentColor,
   labels,
+  slotCount = FLEET_MAX_PUBLIC_PHOTOS,
+  showCoverBadge = false,
 }: {
   photos: string[];
   onChange: (next: string[]) => void;
@@ -71,9 +67,25 @@ export function PartnerCarPhotoGallery({
     formats: string;
     cover: string;
   };
+  /** Fleet: 5 slots (original). Tour: up to 8. */
+  slotCount?: number;
+  /** Tour-only Cover pill on the first photo. */
+  showCoverBadge?: boolean;
 }) {
   const { locale } = usePartnerLocale();
   const copy = REORDER_COPY[locale as keyof typeof REORDER_COPY] || REORDER_COPY.en;
+  const SLOT_COUNT = Math.max(1, Math.min(12, Math.trunc(slotCount) || FLEET_MAX_PUBLIC_PHOTOS));
+  const padSlots = (list: string[]): string[] =>
+    Array.from({ length: SLOT_COUNT }, (_, i) => normalizePhotoUrl(list[i]));
+  const moveSlot = (list: string[], from: number, to: number): string[] => {
+    if (from === to || from < 0 || to < 0 || from >= SLOT_COUNT || to >= SLOT_COUNT) {
+      return padSlots(list);
+    }
+    const next = padSlots(list);
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item ?? "");
+    return next;
+  };
   const slots = padSlots(photos);
   const fileRefs = useRef<Array<HTMLInputElement | null>>([]);
   const galleryRef = useRef<HTMLDivElement | null>(null);
@@ -206,11 +218,14 @@ export function PartnerCarPhotoGallery({
   return (
     <div ref={galleryRef} className="space-y-3">
       <p className="text-xs text-slate-500">{labels.formats}</p>
-      <p className="text-xs font-semibold text-sky-800">{copy.hint}</p>
+      <p className="text-xs font-semibold text-sky-800">
+        {showCoverBadge ? copy.tourHint : copy.fleetHint}
+      </p>
 
       <div
         className={cn(
-          "grid grid-cols-2 gap-2 sm:grid-cols-4",
+          "grid grid-cols-2 gap-2",
+          SLOT_COUNT <= 5 ? "sm:grid-cols-3 md:grid-cols-5" : "sm:grid-cols-4",
           invalid && "rounded-lg p-1 ring-2 ring-red-200",
         )}
       >
@@ -218,13 +233,14 @@ export function PartnerCarPhotoGallery({
           const isDragging = dragFrom === index;
           const isOver = dragOver === index && dragFrom != null && dragFrom !== index;
           const filled = Boolean(url);
+          const slotInvalid = Boolean(invalid) && (showCoverBadge ? index === 0 && !filled : !filled);
           return (
             <div
               key={`slot-${index}`}
               data-photo-slot={index}
               className={cn(
                 "relative flex min-h-[160px] flex-col overflow-hidden rounded-xl border-2 bg-white shadow-sm transition",
-                invalid && !filled && index === 0 ? "border-red-400" : "border-slate-200",
+                slotInvalid ? "border-red-400" : "border-slate-200",
                 isDragging && "opacity-60 ring-2 ring-sky-400",
                 isOver && "border-sky-500 bg-sky-50",
                 dragFrom != null && "select-none",
@@ -255,7 +271,7 @@ export function PartnerCarPhotoGallery({
                 onPointerUp={clearLongPress}
                 onPointerCancel={clearLongPress}
               >
-                {index === 0 ? (
+                {showCoverBadge && index === 0 ? (
                   <span className="absolute start-1.5 top-1.5 z-10 rounded-full bg-[#0b1f4b] px-2 py-0.5 text-[10px] font-extrabold text-white">
                     {labels.cover}
                   </span>
@@ -382,9 +398,9 @@ function isSavedPhotoUrl(url: string) {
 }
 
 export function filledPhotoCount(photos: string[]) {
-  return padSlots(photos).filter(isSavedPhotoUrl).length;
+  return photos.map((url) => normalizePhotoUrl(url)).filter(isSavedPhotoUrl).length;
 }
 
 export function photosForSave(photos: string[]) {
-  return padSlots(photos).filter(isSavedPhotoUrl);
+  return photos.map((url) => normalizePhotoUrl(url)).filter(isSavedPhotoUrl);
 }
