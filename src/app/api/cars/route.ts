@@ -309,9 +309,6 @@ export async function POST(req: Request) {
 
     const front = passportFrontUrl ?? techPassportUrl;
     const back = passportBackUrl;
-    if (forSale && (!front || !back)) {
-      return NextResponse.json({ error: "Both sides of the car passport are required" }, { status: 400 });
-    }
 
     const transmissionValue =
       String(transmission || "").toUpperCase() === "MANUAL" ? "MANUAL" : "AUTOMATIC";
