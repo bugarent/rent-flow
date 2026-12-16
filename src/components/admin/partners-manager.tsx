@@ -899,25 +899,20 @@ export function PartnersManager({
                             ) : null}
                             {"sectorBadges" in p && Array.isArray((p as { sectorBadges?: string[] }).sectorBadges) ? (
                               <span className="mt-0.5 flex flex-wrap gap-0.5">
-                                {((p as { sectorBadges: Array<"fleet" | "tour" | "hotel"> }).sectorBadges).map(
-                                  (sector) => (
+                                {((p as { sectorBadges: Array<"fleet" | "tour" | "hotel"> }).sectorBadges)
+                                  .filter((sector) => sector === "tour" || sector === "hotel")
+                                  .map((sector) => (
                                     <span
                                       key={sector}
                                       className={cn(
                                         "rounded px-1 py-0.5 text-[9px] font-bold",
-                                        sector === "fleet" && "bg-sky-100 text-sky-900",
                                         sector === "tour" && "bg-violet-100 text-violet-900",
                                         sector === "hotel" && "bg-amber-100 text-amber-900",
                                       )}
                                     >
-                                      {sector === "fleet"
-                                        ? t.sectorFleet
-                                        : sector === "tour"
-                                          ? t.sectorTour
-                                          : t.sectorHotel}
+                                      {sector === "tour" ? t.sectorTour : t.sectorHotel}
                                     </span>
-                                  ),
-                                )}
+                                  ))}
                               </span>
                             ) : null}
                           </td>

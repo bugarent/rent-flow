@@ -17,6 +17,8 @@ import {
   MobileDataRow,
 } from "@/components/ui/responsive-data-list";
 
+export type ModerationListingSector = "fleet" | "tour" | "hotel";
+
 export type ModerationCarView = {
   id: string;
   status: string;
@@ -32,6 +34,8 @@ export type ModerationCarView = {
   passportBackUrl: string | null;
   country: string;
   bodyType: string;
+  /** Partner direction — car listings stay fleet; tour/hotel queues stay separate. */
+  listingSector: ModerationListingSector;
 };
 
 export type ModerationReviewView = {
@@ -90,6 +94,14 @@ type Labels = {
   profilesTab: string;
   listingsTitle: string;
   listingsBody: string;
+  carsListingsTab: string;
+  tourListingsTab: string;
+  hotelListingsTab: string;
+  carsListingsBody: string;
+  tourListingsBody: string;
+  hotelListingsBody: string;
+  noTourListings: string;
+  noHotelListings: string;
   reviewsTitle: string;
   reviewsBody: string;
   profilesTitle: string;
@@ -123,8 +135,15 @@ type Props = {
 };
 
 type TabId = "listings" | "reviews" | "profiles";
+type ListingSectorTab = ModerationListingSector;
 
 const PRIMARY_STATUSES = new Set(["PENDING", "INVITED", "PENDING_FINAL", "NEEDS_CORRECTION"]);
+
+function parseListingSectorTab(raw: string | null): ListingSectorTab {
+  if (raw === "tour" || raw === "tours") return "tour";
+  if (raw === "hotel" || raw === "hotels") return "hotel";
+  return "fleet";
+}
 
 function partnerAttention(p: ModerationPartnerRow) {
   const unread = Number(p.unreadForAdmin) || Number(p.unreadReapplyCount) || 0;
@@ -176,9 +195,37 @@ export function ModerationHub({
       profilesTab: phrase("Profile", "პროფილი", "Профиль"),
       listingsTitle: phrase("Listing moderation", "განცხადებების მოდერაცია", "Модерация объявлений"),
       listingsBody: phrase(
+        "Approve or reject listings waiting for review.",
+        "დაამტკიცეთ ან უარყავით განცხადებები.",
+        "Одобряйте или отклоняйте объявления.",
+      ),
+      carsListingsTab: phrase("Cars", "მანქანები", "Авто"),
+      tourListingsTab: phrase("Tours", "ტურები", "Туры"),
+      hotelListingsTab: phrase("Hotels", "სასტუმროები", "Отели"),
+      carsListingsBody: phrase(
         "Approve or reject car listings waiting for review.",
         "დაამტკიცეთ ან უარყავით მანქანების განცხადებები.",
         "Одобрение или отклонение автомобилей.",
+      ),
+      tourListingsBody: phrase(
+        "Approve or reject tour listings waiting for review.",
+        "დაამტკიცეთ ან უარყავით ტურების განცხადებები.",
+        "Одобряйте или отклоняйте объявления туров.",
+      ),
+      hotelListingsBody: phrase(
+        "Approve or reject hotel listings waiting for review.",
+        "დაამტკიცეთ ან უარყავით სასტუმროების განცხადებები.",
+        "Одобряйте или отклоняйте объявления отелей.",
+      ),
+      noTourListings: phrase(
+        "No tour listings awaiting moderation.",
+        "მოდერაციის მოლოდინში ტურის განცხადება არ არის.",
+        "Нет туров, ожидающих модерации.",
+      ),
+      noHotelListings: phrase(
+        "No hotel listings awaiting moderation.",
+        "მოდერაციის მოლოდინში სასტუმროს განცხადება არ არის.",
+        "Нет отелей, ожидающих модерации.",
       ),
       reviewsTitle: dictionary.pages.reviews.title,
       reviewsBody: dictionary.pages.reviews.body,
@@ -235,6 +282,24 @@ export function ModerationHub({
       if (next === "profiles") params.delete("tab");
       else params.set("tab", next);
       params.delete("partnerTab");
+      if (next !== "listings") params.delete("listingSector");
+      const qs = params.toString();
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
+  const listingSector: ListingSectorTab = useMemo(
+    () => parseListingSectorTab(searchParams.get("listingSector")),
+    [searchParams],
+  );
+
+  const setListingSector = useCallback(
+    (next: ListingSectorTab) => {
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("tab", "listings");
+      if (next === "fleet") params.delete("listingSector");
+      else params.set("listingSector", next);
       const qs = params.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
@@ -275,6 +340,14 @@ export function ModerationHub({
   const visibleCars = cars.filter(
     (car) => !removedCarIds.includes(car.id) && car.id !== doneFromUrl,
   );
+  const sectorCars = visibleCars.filter(
+    (car) => (car.listingSector || "fleet") === listingSector,
+  );
+  const listingSectorCounts = {
+    fleet: visibleCars.filter((car) => (car.listingSector || "fleet") === "fleet").length,
+    tour: visibleCars.filter((car) => car.listingSector === "tour").length,
+    hotel: visibleCars.filter((car) => car.listingSector === "hotel").length,
+  } as const;
 
   useEffect(() => {
     setCountryPendingCount(Math.max(0, Number(initialCountryPendingCount) || 0));
@@ -495,6 +568,53 @@ export function ModerationHub({
           <h2 className="text-lg font-extrabold text-[#0b1f4b]">{labels.listingsTitle}</h2>
           <p className="mt-1 text-sm text-slate-500">{labels.listingsBody}</p>
 
+          <div
+            className="mt-4 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:grid-cols-3"
+            role="tablist"
+            aria-label={labels.listingsTitle}
+          >
+            {(
+              [
+                ["fleet", labels.carsListingsTab, listingSectorCounts.fleet],
+                ["tour", labels.tourListingsTab, listingSectorCounts.tour],
+                ["hotel", labels.hotelListingsTab, listingSectorCounts.hotel],
+              ] as const
+            ).map(([id, label, count]) => {
+              const selected = listingSector === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setListingSector(id)}
+                  className={cn(
+                    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-bold transition",
+                    selected ? "bg-[#0b1f4b] text-white" : "bg-white text-[#0b1f4b] hover:bg-slate-100",
+                  )}
+                >
+                  <span>{label}</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[11px] font-extrabold",
+                      selected ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700",
+                    )}
+                  >
+                    {count > 99 ? "99+" : count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-3 text-sm text-slate-500">
+            {listingSector === "tour"
+              ? labels.tourListingsBody
+              : listingSector === "hotel"
+                ? labels.hotelListingsBody
+                : labels.carsListingsBody}
+          </p>
+
           {(listingsDbOffline || listingsError) && (
             <div
               role="status"
@@ -508,7 +628,7 @@ export function ModerationHub({
           )}
 
           <div className="mt-5 space-y-3">
-            {visibleCars.map((car) => (
+            {sectorCars.map((car) => (
               <ModerationListingCard
                 key={car.id}
                 car={car}
@@ -519,9 +639,15 @@ export function ModerationHub({
                 }
               />
             ))}
-            {visibleCars.length === 0 ? (
+            {sectorCars.length === 0 ? (
               <p className="text-slate-500">
-                {listingsDbOffline ? labels.dbOfflineHint : labels.noListings}
+                {listingsDbOffline
+                  ? labels.dbOfflineHint
+                  : listingSector === "tour"
+                    ? labels.noTourListings
+                    : listingSector === "hotel"
+                      ? labels.noHotelListings
+                      : labels.noListings}
               </p>
             ) : null}
           </div>

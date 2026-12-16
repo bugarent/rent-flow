@@ -26,6 +26,9 @@ import {
   EMPTY_ADMIN_MODERATION_UNREAD,
   getAdminModerationUnread,
 } from "@/lib/server/admin-moderation-unread";
+import { primaryBusinessSector } from "@/lib/partners/business-sectors";
+import { parseCompanySettings } from "@/lib/partners/company-settings";
+import type { ModerationListingSector } from "@/components/admin/moderation-hub";
 
 function registrationEmail(
   partner: { email?: string | null; user?: { email?: string | null } | null } | undefined,
@@ -79,6 +82,7 @@ async function loadCars(): Promise<{
               id: true,
               companyName: true,
               email: true,
+              companySettings: true,
               user: { select: { email: true } },
             },
           })
@@ -95,6 +99,13 @@ async function loadCars(): Promise<{
     }
     const passportByCar = new Map(passports.map((p) => [p.carId, p]));
     const partnerById = new Map(partners.map((p) => [p.id, p]));
+    const sectorForPartner = (partnerId: string): ModerationListingSector => {
+      const partner = partnerById.get(partnerId);
+      if (!partner) return "fleet";
+      return primaryBusinessSector(
+        parseCompanySettings(partner.companySettings).businessSectors,
+      );
+    };
 
     const prismaCars: ModerationCarView[] = rows.map((car) => {
       const passport = passportByCar.get(car.id);
@@ -113,6 +124,7 @@ async function loadCars(): Promise<{
         passportBackUrl: passport?.backUrl ?? null,
         country: countriesFromCarDescription(car.description),
         bodyType: bodyTypeFromCarDescription(car.description),
+        listingSector: sectorForPartner(car.partnerId),
       };
     });
     const seen = new Set(prismaCars.map((c) => c.id));
@@ -140,6 +152,7 @@ async function loadCars(): Promise<{
               (car.deliveryPrices || []).map((row) => isoByLocationId.get(row.deliveryLocationId) || ""),
             ),
             bodyType: bodyTypeFromCarDescription(car.description),
+            listingSector: sectorForPartner(car.partnerId),
           };
         }),
     ];
@@ -180,6 +193,7 @@ async function loadCars(): Promise<{
             (car.deliveryPrices || []).map((row) => isoByLocationId.get(row.deliveryLocationId) || ""),
           ),
           bodyType: bodyTypeFromCarDescription(car.description),
+          listingSector: "fleet" as const,
         };
       }),
       dbOffline,
