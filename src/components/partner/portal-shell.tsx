@@ -67,7 +67,7 @@ function PartnerCabinetFrame({
 }) {
   const pathname = usePathname();
   const { gate } = usePartnerExtrasGate();
-  const blocked = gate && !isPartnerExtrasPath(pathname);
+  const blocked = gate && initialPrimarySector !== "tour" && !isPartnerExtrasPath(pathname);
   const ownBg = usesOwnPageBackground(pathname);
   const calendar = isCalendarPath(pathname) && !blocked;
 

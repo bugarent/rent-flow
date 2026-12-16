@@ -170,11 +170,19 @@ export function PartnerPortalTopBar({
     },
   ];
 
+  const tourCabinet = primarySector === "tour";
   // Tour cabinets: personal info leads the bar; calendar takes its former slot.
-  const navItems =
-    primarySector === "tour"
-      ? [items[2], items[1], items[0], ...items.slice(3)]
-      : items;
+  // Integration and additional services are fleet tools, so they stay off this bar.
+  const orderedItems = tourCabinet
+    ? [items[2], items[1], items[0], ...items.slice(3)]
+    : items;
+  const hiddenOnTour = new Set([
+    `${PARTNER_BASE}/equipment-service`,
+    `${PARTNER_BASE}/integration`,
+  ]);
+  const navItems = tourCabinet
+    ? orderedItems.filter((item) => !hiddenOnTour.has(item.href))
+    : orderedItems;
 
   const activeLabel =
     items.find((item) => isActivePath(pathname, item.href, item.mode))?.label ?? "Partner";
@@ -224,7 +232,7 @@ export function PartnerPortalTopBar({
         {navItems.map((item) => {
           const active = isActivePath(pathname, item.href, item.mode);
           const Icon = "icon" in item ? item.icon : null;
-          const blocked = gate && !isExtrasItem(item.href);
+          const blocked = gate && !tourCabinet && !isExtrasItem(item.href);
           return (
             <span key={item.href} className="inline-flex shrink-0 items-center gap-x-0.5">
               <Link
@@ -291,7 +299,7 @@ export function PartnerPortalTopBar({
           {navItems.map((item) => {
             const active = isActivePath(pathname, item.href, item.mode);
             const Icon = "icon" in item ? item.icon : null;
-            const blocked = gate && !isExtrasItem(item.href);
+            const blocked = gate && !tourCabinet && !isExtrasItem(item.href);
             return (
               <Link
                 key={item.href}
