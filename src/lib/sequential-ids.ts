@@ -1,18 +1,24 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { BOOKING_REF_START, PORTAL_ID_START } from "@/lib/ids";
+import { BOOKING_REF_START, HOTEL_ID_START, PORTAL_ID_START, TOUR_ID_START } from "@/lib/ids";
 
 export {
   PORTAL_ID_START,
   PARTNER_CODE_PREFIX,
+  TOUR_ID_START,
+  HOTEL_ID_START,
+  TOUR_CODE_PREFIX,
+  HOTEL_CODE_PREFIX,
   BOOKING_REF_PREFIX,
   BOOKING_REF_START,
   formatPartnerCode,
+  formatTourCode,
+  formatHotelCode,
   formatCustomerId,
   formatBookingRef,
 } from "@/lib/ids";
 
-export type SequentialIdKey = "partner" | "customer" | "booking";
+export type SequentialIdKey = "partner" | "customer" | "booking" | "tour-partner" | "hotel-partner";
 
 type SqlClient = {
   $queryRaw: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<Array<{ value: number | bigint }>>;
@@ -44,6 +50,8 @@ const SEQUENCE_START: Record<SequentialIdKey, number> = {
   partner: PORTAL_ID_START,
   customer: PORTAL_ID_START,
   booking: BOOKING_REF_START,
+  "tour-partner": TOUR_ID_START,
+  "hotel-partner": HOTEL_ID_START,
 };
 
 async function nextSequentialValue(key: SequentialIdKey): Promise<number> {
@@ -170,6 +178,41 @@ export async function nextPartnerSequentialNumber(): Promise<number> {
       return nextSequentialValue("partner");
     }
   }
+}
+
+export async function nextTourSequentialNumber(): Promise<number> {
+  try {
+    return await nextSequentialValue("tour-partner");
+  } catch (error) {
+    console.error("[nextTourSequentialNumber] IdSequence failed", error);
+    return TOUR_ID_START;
+  }
+}
+
+export async function nextHotelSequentialNumber(): Promise<number> {
+  try {
+    return await nextSequentialValue("hotel-partner");
+  } catch (error) {
+    console.error("[nextHotelSequentialNumber] IdSequence failed", error);
+    return HOTEL_ID_START;
+  }
+}
+
+/** Allocate PRT / TOUR / HOTEL numbers for the selected business sectors. */
+export async function allocatePartnerSectorNumbers(sectors: Array<"fleet" | "tour" | "hotel">): Promise<{
+  sequentialNumber: number | null;
+  tourSequentialNumber: number | null;
+  hotelSequentialNumber: number | null;
+}> {
+  const wantsFleet = !sectors.length || sectors.includes("fleet");
+  const wantsTour = sectors.includes("tour");
+  const wantsHotel = sectors.includes("hotel");
+  const [sequentialNumber, tourSequentialNumber, hotelSequentialNumber] = await Promise.all([
+    wantsFleet ? nextPartnerSequentialNumber() : Promise.resolve(null),
+    wantsTour ? nextTourSequentialNumber() : Promise.resolve(null),
+    wantsHotel ? nextHotelSequentialNumber() : Promise.resolve(null),
+  ]);
+  return { sequentialNumber, tourSequentialNumber, hotelSequentialNumber };
 }
 
 export async function nextCustomerNumber(): Promise<number> {

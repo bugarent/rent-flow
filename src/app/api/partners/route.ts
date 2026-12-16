@@ -21,7 +21,11 @@ import {
   type PartnerApplicationMessageSnapshot,
 } from "@/lib/partner-application-messages";
 import { PORTAL_ID_START } from "@/lib/ids";
-import { nextPartnerSequentialNumber } from "@/lib/sequential-ids";
+import {
+  allocatePartnerSectorNumbers,
+  nextPartnerSequentialNumber,
+} from "@/lib/sequential-ids";
+import { partnerHasSector } from "@/lib/partners/business-sectors";
 
 const businessSectorValues = [...PARTNER_BUSINESS_SECTORS] as [string, ...string[]];
 
@@ -214,25 +218,30 @@ export async function POST(req: Request) {
       businessSectors,
     };
     const brandName = body.title?.trim() || contactName;
-    const placeSettings = applicationCompanySettings({
-      companyName: brandName,
-      firstName: body.firstName.trim(),
-      lastName: body.lastName.trim(),
-      email: body.contactEmail?.trim() || email,
-      phone,
-      secondaryPhone: secondaryPhone || "",
-      messengers,
-      secondaryMessengers: body.secondaryMessengers || [],
-      countryIso2s,
-      locationCodes,
-      officeCountry: body.officeCountry || "",
-      centralOffice: body.centralOffice || "",
-      address: body.address || "",
-      clientLanguages: body.clientLanguages || [],
-      logoUrl: body.logoUrl || "",
-      website: body.website || "",
-      businessSectors,
-    });
+    const sectorNumbers = await allocatePartnerSectorNumbers(businessSectors);
+    const placeSettings = {
+      ...applicationCompanySettings({
+        companyName: brandName,
+        firstName: body.firstName.trim(),
+        lastName: body.lastName.trim(),
+        email: body.contactEmail?.trim() || email,
+        phone,
+        secondaryPhone: secondaryPhone || "",
+        messengers,
+        secondaryMessengers: body.secondaryMessengers || [],
+        countryIso2s,
+        locationCodes,
+        officeCountry: body.officeCountry || "",
+        centralOffice: body.centralOffice || "",
+        address: body.address || "",
+        clientLanguages: body.clientLanguages || [],
+        logoUrl: body.logoUrl || "",
+        website: body.website || "",
+        businessSectors,
+      }),
+      tourSequentialNumber: sectorNumbers.tourSequentialNumber,
+      hotelSequentialNumber: sectorNumbers.hotelSequentialNumber,
+    };
     const filePayload = {
       snapshot,
       contactName,
@@ -313,9 +322,11 @@ export async function POST(req: Request) {
         const unreadReapplyCount = messages.filter((m) => m.kind === "REAPPLY" && !m.readByAdmin).length;
 
         let sequentialNumber = reopenCandidate.sequentialNumber;
-        if (sequentialNumber == null || sequentialNumber < PORTAL_ID_START) {
+        const wantsFleet = partnerHasSector(businessSectors, "fleet");
+        if (wantsFleet && (sequentialNumber == null || sequentialNumber < PORTAL_ID_START)) {
           sequentialNumber = await nextPartnerSequentialNumber();
         }
+        if (!wantsFleet) sequentialNumber = null;
 
         const updated = await prisma.partner.update({
           where: { id: reopenCandidate.id },
@@ -363,7 +374,7 @@ export async function POST(req: Request) {
       }
 
       const initialMessage = buildPartnerApplicationMessage("INITIAL", snapshot, true);
-      const sequentialNumber = await nextPartnerSequentialNumber();
+      const sequentialNumber = sectorNumbers.sequentialNumber;
       const partner = await prisma.partner.create({
         data: {
           kind: body.kind,
@@ -416,7 +427,7 @@ export async function POST(req: Request) {
       const msg = dbError instanceof Error ? dbError.message : "";
       if (/applicationMessages|unreadReapplyCount|Unknown arg|column/i.test(msg)) {
         try {
-          const sequentialNumber = await nextPartnerSequentialNumber();
+          const sequentialNumber = sectorNumbers.sequentialNumber;
           const partner = await prisma.partner.create({
             data: {
               kind: body.kind,

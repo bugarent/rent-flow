@@ -461,7 +461,20 @@ export function PartnerApplicationForm({
                       required
                     />
                   </div>
-                  <TextField label={t.address} value={address} onChange={setAddress} invalid={mark("address")} />
+                  <TextField
+                    label={
+                      businessSectors.includes("hotel")
+                        ? locale === "ka"
+                          ? "სასტუმროს მისამართი"
+                          : locale === "ru"
+                            ? "Адрес отеля"
+                            : "Hotel address"
+                        : t.address
+                    }
+                    value={address}
+                    onChange={setAddress}
+                    invalid={mark("address")}
+                  />
                   <div data-invalid={mark("languages") ? "true" : undefined}>
                     <p className={cn("mb-1.5 text-sm font-semibold", mark("languages") ? "text-red-700" : "text-[#3a4553]")}>
                       {t.languages} <span className="text-[#e11d48]">*</span>

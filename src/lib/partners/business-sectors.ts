@@ -25,6 +25,34 @@ export function parseBusinessSectors(raw: unknown): PartnerBusinessSector[] {
   return out;
 }
 
+/**
+ * Effective sectors for admin filters. Legacy partners with an empty list are
+ * treated as car/fleet partners so existing PRT rows stay on the Cars tab.
+ */
+export function effectiveBusinessSectors(raw: unknown): PartnerBusinessSector[] {
+  const sectors = parseBusinessSectors(raw);
+  return sectors.length ? sectors : ["fleet"];
+}
+
+export function partnerHasSector(raw: unknown, sector: PartnerBusinessSector): boolean {
+  return effectiveBusinessSectors(raw).includes(sector);
+}
+
+/** True when hotel is selected and fleet is not — hotel-only field labels apply. */
+export function isHotelOnlyPartner(raw: unknown): boolean {
+  const sectors = parseBusinessSectors(raw);
+  return sectors.includes("hotel") && !sectors.includes("fleet") && !sectors.includes("tour");
+}
+
+/**
+ * Hotel-oriented labels (no brand name, hotel photo/address) when hotel is selected
+ * and fleet is not — tour+hotel still uses hotel address labels without car branding.
+ */
+export function partnerUsesHotelLabels(raw: unknown): boolean {
+  const sectors = parseBusinessSectors(raw);
+  return sectors.includes("hotel") && !sectors.includes("fleet");
+}
+
 export function businessSectorLabels(
   locale: string,
 ): Record<PartnerBusinessSector, string> {

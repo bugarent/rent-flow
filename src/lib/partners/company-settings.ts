@@ -158,6 +158,10 @@ export type PartnerCompanySettings = {
    * At least one is required on new applications; older partners may be empty.
    */
   businessSectors: PartnerBusinessSector[];
+  /** Allocated TOUR-#### number (independent of PRT). */
+  tourSequentialNumber: number | null;
+  /** Allocated HOTEL-#### number (independent of PRT). */
+  hotelSequentialNumber: number | null;
   /** Locale codes the partner can speak with customers (site header languages). */
   clientLanguages: string[];
   logoUrl: string;
@@ -284,6 +288,8 @@ export function defaultCompanySettings(
     centralOffice: "Kutaisi",
     address: "",
     businessSectors: [],
+    tourSequentialNumber: null,
+    hotelSequentialNumber: null,
     clientLanguages: ["en"],
     logoUrl: "",
     primaryPhone: seed?.phone ?? "",
@@ -404,6 +410,14 @@ export function parseCompanySettings(raw: unknown, seed?: Parameters<typeof defa
     businessSectors: (() => {
       const sectors = parseBusinessSectors(o.businessSectors);
       return sectors.length ? sectors : base.businessSectors;
+    })(),
+    tourSequentialNumber: (() => {
+      const n = Number(o.tourSequentialNumber);
+      return Number.isFinite(n) && n > 0 ? Math.trunc(n) : base.tourSequentialNumber;
+    })(),
+    hotelSequentialNumber: (() => {
+      const n = Number(o.hotelSequentialNumber);
+      return Number.isFinite(n) && n > 0 ? Math.trunc(n) : base.hotelSequentialNumber;
     })(),
     clientLanguages: clientLanguages.length ? clientLanguages : ["en"],
     logoUrl: String(o.logoUrl ?? base.logoUrl),

@@ -40,6 +40,7 @@ export type FilePartnerApplication = {
   /** Unread for admin nav (new app or re-apply). */
   unreadForAdmin: number;
   sequentialNumber: number | null;
+  companySettings?: unknown;
   createdAt: string;
   updatedAt: string;
 };
@@ -204,6 +205,8 @@ export async function createOrReapplyFilePartner(input: {
   contactName: string;
   secondaryPhone: string | null;
   secondaryPhoneCountryIso2: string | null;
+  settings?: unknown;
+  password?: string;
 }): Promise<{ partner: FilePartnerApplication; reapplied: boolean }> {
   const store = await readStore();
   const { snapshot } = input;
@@ -246,10 +249,18 @@ export async function createOrReapplyFilePartner(input: {
     }
     messages.push(buildPartnerApplicationMessage("REAPPLY", snapshot, false));
     const unreadReapplyCount = messages.filter((m) => m.kind === "REAPPLY" && !m.readByAdmin).length;
+    const { parseCompanySettings } = await import("@/lib/partners/company-settings");
+    const { partnerHasSector } = await import("@/lib/partners/business-sectors");
+    const settings = input.settings ? parseCompanySettings(input.settings) : undefined;
+    const wantsFleet = partnerHasSector(
+      settings?.businessSectors ?? snapshot.businessSectors,
+      "fleet",
+    );
     let sequentialNumber = existing.sequentialNumber;
-    if (sequentialNumber == null || sequentialNumber < PORTAL_ID_START) {
+    if (wantsFleet && (sequentialNumber == null || sequentialNumber < PORTAL_ID_START)) {
       sequentialNumber = await allocateFilePartnerSequentialNumber();
     }
+    if (!wantsFleet) sequentialNumber = null;
     const fresh = await readStore();
     const freshIndex = fresh.partners.findIndex((p) => p.id === existing.id);
     const updated: FilePartnerApplication = {
@@ -275,6 +286,7 @@ export async function createOrReapplyFilePartner(input: {
       unreadReapplyCount,
       unreadForAdmin: unreadReapplyCount || 1,
       sequentialNumber,
+      companySettings: settings ?? existing.companySettings,
       updatedAt: new Date().toISOString(),
     };
     if (freshIndex >= 0) fresh.partners[freshIndex] = updated;
@@ -311,7 +323,13 @@ export async function createOrReapplyFilePartner(input: {
   }
 
   const now = new Date().toISOString();
-  const seq = await allocateFilePartnerSequentialNumber();
+  const { parseCompanySettings } = await import("@/lib/partners/company-settings");
+  const { partnerHasSector } = await import("@/lib/partners/business-sectors");
+  const settings = parseCompanySettings(input.settings);
+  const wantsFleet = partnerHasSector(settings.businessSectors, "fleet");
+  const seq = wantsFleet
+    ? await allocateFilePartnerSequentialNumber()
+    : null;
   const initial = buildPartnerApplicationMessage("INITIAL", snapshot, true);
   const partner: FilePartnerApplication = {
     id: randomUUID(),
@@ -336,12 +354,15 @@ export async function createOrReapplyFilePartner(input: {
     unreadReapplyCount: 0,
     unreadForAdmin: 1,
     sequentialNumber: seq,
+    companySettings: settings,
     createdAt: now,
     updatedAt: now,
   };
   const fresh = await readStore();
   fresh.partners.unshift(partner);
-  fresh.nextSequentialNumber = Math.max(fresh.nextSequentialNumber, seq + 1);
+  if (seq != null) {
+    fresh.nextSequentialNumber = Math.max(fresh.nextSequentialNumber, seq + 1);
+  }
   await writeStore(fresh);
   return { partner, reapplied: false };
 }

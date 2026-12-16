@@ -1,5 +1,6 @@
 import { prisma, reopenDbCircuit } from "@/lib/prisma";
 import { partnerDisplayName, partnerStatusLabel, formatPartnerCode, parseIso2List } from "@/lib/partner";
+import { formatHotelCode, formatTourCode } from "@/lib/ids";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 import { dbOfflineMessage, isDbOfflineError, shortPrismaError } from "@/lib/server/db-errors";
 import { listFilePartnerApplications } from "@/lib/server/partner-applications-store";
@@ -7,6 +8,10 @@ import { listFileCarsForPartner } from "@/lib/server/partner-cars-store";
 import { TEST_PARTNER_EMAIL, LOCAL_PARTNER_ID } from "@/lib/auth/local-partner-store";
 import { listedPartnerPhones } from "@/lib/partners/partner-phones";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
+import {
+  effectiveBusinessSectors,
+  type PartnerBusinessSector,
+} from "@/lib/partners/business-sectors";
 
 function isSeedTestPartner(row: { id: string; email: string; displayName: string }) {
   const email = row.email.trim().toLowerCase();
@@ -23,6 +28,9 @@ export type AdminPartnerRow = {
   statusLabel: string;
   sequentialNumber: number | null;
   partnerCode: string | null;
+  tourCode: string | null;
+  hotelCode: string | null;
+  businessSectors: PartnerBusinessSector[];
   personalId: string;
   fleetSize: number;
   carCount: number;
@@ -131,6 +139,9 @@ export async function loadAdminPartnerRows(): Promise<{
         ? (parentSeqById.get(p.parentPartnerId) ?? null)
         : p.sequentialNumber;
       const partnerCode = formatPartnerCode(displaySeq);
+      const tourCode = formatTourCode(settings.tourSequentialNumber);
+      const hotelCode = formatHotelCode(settings.hotelSequentialNumber);
+      const businessSectors = effectiveBusinessSectors(settings.businessSectors);
       return {
         id: p.id,
         searchText: partnerSearchText([
@@ -148,6 +159,9 @@ export async function loadAdminPartnerRows(): Promise<{
           phones.secondaryPhone,
           p.personalId,
           partnerCode,
+          tourCode,
+          hotelCode,
+          ...businessSectors,
         ]),
         displayName: partnerDisplayName(p),
         kind: p.kind as "COMPANY" | "PRIVATE",
@@ -155,6 +169,9 @@ export async function loadAdminPartnerRows(): Promise<{
         statusLabel: partnerStatusLabel(p.status),
         sequentialNumber: displaySeq,
         partnerCode,
+        tourCode,
+        hotelCode,
+        businessSectors,
         personalId: p.personalId || "",
         fleetSize: p.fleetSize,
         carCount: p._count.cars,
@@ -185,6 +202,13 @@ export async function loadAdminPartnerRows(): Promise<{
       const unreadForAdmin = needsAdminAction(p.status)
         ? Math.max(1, p.unreadForAdmin || unreadReapply)
         : p.unreadForAdmin || unreadReapply;
+      const settings = parseCompanySettings(
+        (p as { companySettings?: unknown }).companySettings,
+      );
+      const partnerCode = p.sequentialNumber ? formatPartnerCode(p.sequentialNumber) : null;
+      const tourCode = formatTourCode(settings.tourSequentialNumber);
+      const hotelCode = formatHotelCode(settings.hotelSequentialNumber);
+      const businessSectors = effectiveBusinessSectors(settings.businessSectors);
       return {
         id: p.id,
         searchText: partnerSearchText([
@@ -194,14 +218,20 @@ export async function loadAdminPartnerRows(): Promise<{
           p.phone,
           p.secondaryPhone,
           p.personalId,
-          p.sequentialNumber ? formatPartnerCode(p.sequentialNumber) : "",
+          partnerCode,
+          tourCode,
+          hotelCode,
+          ...businessSectors,
         ]),
         displayName: p.companyName || p.contactName,
         kind: p.kind,
         status: p.status,
         statusLabel: partnerStatusLabel(p.status),
         sequentialNumber: p.sequentialNumber,
-        partnerCode: p.sequentialNumber ? formatPartnerCode(p.sequentialNumber) : null,
+        partnerCode,
+        tourCode,
+        hotelCode,
+        businessSectors,
         personalId: p.personalId || "",
         fleetSize: p.fleetSize,
         carCount: 0,
@@ -267,6 +297,11 @@ export async function loadAdminPartnerRows(): Promise<{
         partnerId: row.partnerId,
         email,
       });
+      const parsedSettings = parseCompanySettings(settings);
+      const partnerCode = formatPartnerCode(sequentialNumber);
+      const tourCode = formatTourCode(parsedSettings.tourSequentialNumber);
+      const hotelCode = formatHotelCode(parsedSettings.hotelSequentialNumber);
+      const businessSectors = effectiveBusinessSectors(parsedSettings.businessSectors);
       initialPartners.push({
         id: row.partnerId,
         searchText: partnerSearchText([
@@ -277,7 +312,10 @@ export async function loadAdminPartnerRows(): Promise<{
           email,
           settings?.primaryPhone,
           settings?.secondaryPhone,
-          formatPartnerCode(sequentialNumber),
+          partnerCode,
+          tourCode,
+          hotelCode,
+          ...businessSectors,
         ]),
         displayName:
           settings?.title ||
@@ -287,7 +325,10 @@ export async function loadAdminPartnerRows(): Promise<{
         status: "PENDING_REMODERATION",
         statusLabel: partnerStatusLabel("PENDING_REMODERATION"),
         sequentialNumber,
-        partnerCode: formatPartnerCode(sequentialNumber),
+        partnerCode,
+        tourCode,
+        hotelCode,
+        businessSectors,
         personalId: "",
         fleetSize: 0,
         carCount: 0,
