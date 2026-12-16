@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, EyeOff, Trash2 } from "lucide-react";
+import { Check, EyeOff, Trash2, UploadCloud } from "lucide-react";
 import { CREATE_AUTO_BACKDROP_URL, MAX_PUBLIC_PHOTOS, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
 import { isStudioCoverUrl } from "@/lib/cars/studio-cover-url";
 import { PARTNER_BASE } from "@/lib/routes";
@@ -86,6 +86,9 @@ import {
   filledPhotoCount,
   photosForSave,
 } from "@/components/partner/partner-car-photo-gallery";
+import { PartnerImageLightbox } from "@/components/partner/partner-image-lightbox";
+import { CarIcalImport } from "@/components/partner/integration/car-ical-import";
+import { integrationCopy } from "@/components/partner/integration/integration-copy";
 
 function partnerMoney(
   amount: string | number | null | undefined,
@@ -148,15 +151,42 @@ function tiersFromSaved(
   return { prices: pins.map((pin) => displayStickyMoney(pin, currency, fx)), pins };
 }
 
-const SECTION_IDS = ["photo", "main-info", "pricing"] as const;
+const SECTION_IDS = [
+  "photo",
+  "main-info",
+  "pricing",
+  "mileage",
+  "deposit",
+  "extras",
+  "specs",
+  "music",
+  "certificate",
+] as const;
 
 type CreateCarSectionId = (typeof SECTION_IDS)[number];
 
 const SECTION_COPY_KEY: Record<CreateCarSectionId, keyof PartnerCreateCarCopy["sections"]> = {
   "main-info": "mainInfo",
   pricing: "pricing",
+  mileage: "mileage",
+  deposit: "deposit",
+  extras: "extras",
+  specs: "specs",
+  music: "music",
   photo: "photo",
+  certificate: "certificate",
 };
+
+const MUSIC_OPTIONS = [
+  "Audio-CD",
+  "AUX",
+  "Bluetooth",
+  "Carplay / Android Auto",
+  "MP3",
+  "Radio",
+  "USB",
+  "Video-DVD",
+] as const;
 
 const YEARS = Array.from({ length: 30 }, (_, i) => new Date().getFullYear() + 1 - i);
 
@@ -312,6 +342,32 @@ function MoneyInput({
   );
 }
 
+const PASSPORT_ACCEPT =
+  "image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.avif,.jfif,application/pdf,.pdf";
+
+function isPdfUrl(url: string) {
+  return /\.pdf($|\?)/i.test(url);
+}
+
+function DocThumb({ url, onOpen }: { url: string; onOpen: () => void }) {
+  if (isPdfUrl(url)) {
+    return (
+      <a
+        href={url}
+        target="_blank"
+        rel="noreferrer"
+        className="mx-auto flex h-28 w-full items-center justify-center rounded bg-white text-sm font-extrabold text-slate-700"
+      >
+        PDF
+      </a>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt="" className="mx-auto h-28 cursor-zoom-in rounded object-contain" onClick={onOpen} />
+  );
+}
+
 function formatUploadError(err: unknown, locale: string, fallback: string): string {
   const raw = err instanceof Error ? err.message : "";
   if (
@@ -433,7 +489,7 @@ export function PartnerCreateCarForm({
   cloneFromId?: string;
   /** Admin remodeation: read-only partner form with red change highlights. */
   adminReview?: AdminListingReviewConfig | null;
-  /** Kept so tour and fleet pages can pass the cabinet sector. */
+  /** Cabinet sector; "tour" switches to the simplified tour form. */
   listingSector?: "fleet" | "tour" | "hotel" | null;
 }) {
   const router = useRouter();
@@ -456,8 +512,8 @@ export function PartnerCreateCarForm({
     const max = Math.max(1, Math.min(30, Number(tourDays) || 1));
     setItinerary((prev) => (prev.length > max ? prev.slice(0, max) : prev));
   }, [isTour, tourDays]);
-  const visibleSections = isTour
-    ? (["photo", "main-info", "itinerary", "pricing"] as const)
+  const visibleSections: readonly string[] = isTour
+    ? ["photo", "main-info", "itinerary", "pricing"]
     : SECTION_IDS;
   const sourcePlateRef = useRef("");
   const sectionLabel = (id: string) => {
@@ -542,6 +598,7 @@ export function PartnerCreateCarForm({
   const [passportFront, setPassportFront] = useState("");
   const [passportBack, setPassportBack] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [docPreview, setDocPreview] = useState<{ url: string; side: "front" | "back" } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const serverExtraPrefs = Boolean(initialExtraPrefs?.length) && !isAdminReview;
@@ -652,6 +709,8 @@ export function PartnerCreateCarForm({
   initialDeliveryRef.current = initialDeliveryCatalog;
   const errUpdateFailedRef = useRef(cc.errUpdateFailed);
   errUpdateFailedRef.current = cc.errUpdateFailed;
+  const passportFrontRef = useRef<HTMLInputElement>(null);
+  const passportBackRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -1221,7 +1280,7 @@ export function PartnerCreateCarForm({
   }, [sourceId, isAdminReview, isClone]);
 
   useEffect(() => {
-    const ids = isTour ? ["photo", "main-info", "itinerary", "pricing"] : SECTION_IDS;
+    const ids: readonly string[] = isTour ? ["photo", "main-info", "itinerary", "pricing"] : SECTION_IDS;
     const nodes = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     if (!nodes.length) return;
     const observer = new IntersectionObserver(
@@ -1279,6 +1338,10 @@ export function PartnerCreateCarForm({
 
   const fieldInvalid = (key: string) => invalidFields.has(key);
 
+  const toggleMusic = (item: string) => {
+    setMusic((prev) => (prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]));
+  };
+
   const onGalleryFiles = async (
     files: File[],
     _startIndex: number,
@@ -1297,6 +1360,24 @@ export function PartnerCreateCarForm({
       return { urls: [] };
     } finally {
       setUploading(false);
+    }
+  };
+
+  const onPassportSide = async (side: "front" | "back", files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      const url = (await uploadFile(file, { document: true })).url;
+      if (side === "front") setPassportFront(url);
+      else setPassportBack(url);
+    } catch (err) {
+      showError(formatUploadError(err, locale, common.uploadFailed), "certificate");
+    } finally {
+      setUploading(false);
+      if (side === "front" && passportFrontRef.current) passportFrontRef.current.value = "";
+      if (side === "back" && passportBackRef.current) passportBackRef.current.value = "";
     }
   };
 
@@ -1340,7 +1421,17 @@ export function PartnerCreateCarForm({
       mark("pricing", tariffKeys);
     }
 
+    if (!isTour) {
+      if (forSale && !engineVolume.trim()) mark("specs", ["engineVolume"]);
+      if (forSale && !consumption.trim()) mark("specs", ["consumption"]);
+      if (forSale && !drive.trim()) mark("specs", ["drive"]);
+    }
+
     if (forSale && filledPhotoCount(photos) < MIN_PUBLIC_PHOTOS) mark("photo", ["photos"]);
+    if (!isTour) {
+      if (forSale && !passportFront) mark("certificate", ["passport-front", "passport"]);
+      if (forSale && !passportBack) mark("certificate", ["passport-back", "passport"]);
+    }
 
     if (fields.length) {
       const uniqueGroups = new Set(
@@ -1349,6 +1440,7 @@ export function PartnerCreateCarForm({
           if (key === "make" || key === "model") return "brand";
           if (key === "color" || key === "bodyType") return "body";
           if (key.startsWith("tariff-")) return "price";
+          if (key.startsWith("passport")) return "passport";
           return key;
         }),
       );
@@ -1369,6 +1461,9 @@ export function PartnerCreateCarForm({
         else if (uniqueGroups.has("photos")) {
           message = cc.errPhotos.replace("{n}", String(MIN_PUBLIC_PHOTOS));
         }
+        else if (uniqueGroups.has("passport")) message = cc.errCertificate;
+      } else if (uniqueGroups.has("passport")) {
+        message = cc.errCertificate;
       }
       showError(message, firstSection, fields);
       return false;
@@ -1521,7 +1616,7 @@ export function PartnerCreateCarForm({
         body: JSON.stringify({
           make: isTour ? tourTitleClean || make.trim() || "Tour" : make.trim(),
           model: isTour ? model.trim() || String(tourDayCount) : model.trim(),
-          year: Number(year) || new Date().getFullYear(),
+          year: isTour ? Number(year) || new Date().getFullYear() : Number(year),
           title: isTour ? tourTitleClean : `${make.trim()} ${model.trim()} ${year}`.trim(),
           ...(isTour ? { listingKind: "tour" } : {}),
           description,
@@ -2229,6 +2324,627 @@ export function PartnerCreateCarForm({
           <div id="price" className="scroll-mt-40" aria-hidden />
         </SectionCard>
 
+        {!isTour ? (
+        <>
+        {!isAdminReview ? (
+          <SectionCard id="ical-import" title={integrationCopy(locale).icalLabel}>
+            {carId ? (
+              <CarIcalImport carId={carId} showLabel={false} />
+            ) : (
+              <p className="text-xs text-slate-500">{integrationCopy(locale).saveCarFirst}</p>
+            )}
+          </SectionCard>
+        ) : null}
+
+        <SectionCard id="mileage" title={cc.sections.mileage}>
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800">
+            <input type="checkbox" checked={mileageLimit} onChange={(e) => setMileageLimit(e.target.checked)} />
+            {cc.mileageLimit}
+          </label>
+          {mileageLimit ? (
+            <div className="mt-3 max-w-xs">
+              <Field label={cc.kmPerDay}>
+                <input className={inputClass} value={mileageKm} onChange={(e) => setMileageKm(e.target.value)} />
+              </Field>
+            </div>
+          ) : null}
+        </SectionCard>
+
+        <SectionCard id="deposit" title={cc.sections.deposit}>
+          <div className="mb-1 grid gap-2 sm:grid-cols-2">
+            <Field label={`${cc.deposit}`} invalid={fieldInvalid("deposit")}>
+              <MoneyInput
+                symbol={moneySymbol}
+                value={deposit}
+                onChange={(v) => {
+                  markDepositEdited();
+                  setDeposit(v);
+                }}
+                invalid={fieldInvalid("deposit")}
+              />
+            </Field>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-800">
+            <input type="checkbox" checked={cardRequired} onChange={(e) => setCardRequired(e.target.checked)} />
+            {cc.cardRequired}
+          </label>
+        </SectionCard>
+
+        <SectionCard
+          id="extras"
+          title={knownText(locale, cc.sections.extras)}
+          changed={isChanged("extras")}
+        >
+          {!extrasReady ? (
+            <div className="grid grid-cols-1 gap-2 lg:grid-cols-2" aria-busy="true">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-12 animate-pulse rounded-md border border-slate-200 bg-slate-100" />
+              ))}
+            </div>
+          ) : extrasCatalog.length === 0 ? (
+            <p className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-500">
+              {cc.extrasEmpty}
+            </p>
+          ) : (
+            <>
+            {(() => {
+              const sorted = [...extrasCatalog]
+                .filter((service) => {
+                  if (service.isActive === false) return false;
+                  if (partnerStatusLocked(service)) return true;
+                  const row = extraSelections.find((s) => s.extraServiceId === service.id);
+                  // Partner listing form hides Off; admin remodeation keeps it visible as გამორთული.
+                  if (!isAdminReview && row && !row.forbidden && !row.enabled) return false;
+                  return true;
+                })
+                .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+              const insuranceServices = sorted.filter((service) => isListingInsuranceService(service));
+              const otherServices = sorted.filter((service) => !isListingInsuranceService(service));
+              const offerCard = (service: ExtraServicePricing, variant: "insurance" | "light" | "desktop") => {
+                const row = extraSelections.find((s) => s.extraServiceId === service.id);
+                const mandatory = partnerStatusLocked(service);
+                const forbidden = !mandatory && Boolean(row?.forbidden);
+                const enabled = mandatory || (!forbidden && Boolean(row?.enabled));
+                const off = !mandatory && !forbidden && !Boolean(row?.enabled);
+                const priceNum = Number(row?.priceEur);
+                const isFree =
+                  isMandatoryFreeExtra(service) ||
+                  forbidden ||
+                  !Number.isFinite(priceNum) ||
+                  priceNum <= 0;
+                const setOffer = (next: "on" | "forbidden" | "off") => {
+                  setExtraSelections((prev) =>
+                    prev.map((p) =>
+                      p.extraServiceId === service.id
+                        ? {
+                            ...p,
+                            enabled: next === "on" || next === "forbidden",
+                            forbidden: next === "forbidden",
+                            priceEur: next === "forbidden" ? "0" : p.priceEur,
+                          }
+                        : p,
+                    ),
+                  );
+                };
+                const price = (
+                  <span className={variant === "desktop" ? "md:whitespace-nowrap md:text-[10px]" : "shrink-0 text-xs"}>
+                    {variant !== "light" ? `${knownText(locale, cc.extrasPricePerDay)}: ` : null}
+                    {forbidden || off ? (
+                      <span className="font-bold text-slate-400">—</span>
+                    ) : isFree ? (
+                      <span className="font-bold text-emerald-800">{knownText(locale, cc.free)}</span>
+                    ) : (
+                      <span className="font-bold text-[#0b1f4b]">
+                        {Number(row?.priceEur || 0).toFixed(2)}
+                        {moneySymbol}
+                      </span>
+                    )}
+                  </span>
+                );
+                const fullCoverActive = resolveCheckoutSlot(service) === "full" && enabled && !forbidden;
+                const priceEditor = fullCoverPriceEdit?.id === service.id ? fullCoverPriceEdit : null;
+                const editingPrice = priceEditor ? priceEditor.editing : fullCoverActive && isFree;
+                const lockedAmount = Number.isFinite(priceNum) && priceNum > 0 ? priceNum.toFixed(2) : "";
+                const priceDraft = editingPrice ? (priceEditor?.draft ?? "") : lockedAmount;
+                const saveFullCoverPrice = () => {
+                  const raw = priceDraft.trim().replace(",", ".");
+                  const n = Number(raw);
+                  if (!raw || !Number.isFinite(n) || n < 0) {
+                    setFullCoverPriceEdit({
+                      id: service.id,
+                      draft: priceDraft,
+                      editing: true,
+                      saved: false,
+                      invalid: true,
+                    });
+                    return;
+                  }
+                  const amount = n.toFixed(2);
+                  setExtraSelections((prev) =>
+                    prev.map((p) => (p.extraServiceId === service.id ? { ...p, priceEur: amount } : p)),
+                  );
+                  setFullCoverPriceEdit({
+                    id: service.id,
+                    draft: amount,
+                    editing: false,
+                    saved: true,
+                    invalid: false,
+                  });
+                };
+                const fullCoverPrice = fullCoverActive ? (
+                  <div className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className="text-xs font-semibold text-slate-600">
+                      {knownText(locale, cc.extrasPricePerDay)}
+                    </span>
+                    <input
+                      value={priceDraft}
+                      disabled={!editingPrice}
+                      inputMode="decimal"
+                      aria-label={knownText(locale, cc.extrasPricePerDay)}
+                      onChange={(e) =>
+                        setFullCoverPriceEdit({
+                          id: service.id,
+                          draft: sanitizeMoneyDraft(e.target.value),
+                          editing: true,
+                          saved: false,
+                          invalid: false,
+                        })
+                      }
+                      className={cn(
+                        "h-10 w-24 rounded-md border bg-white px-2 text-base font-semibold text-[#0b1f4b] outline-none focus:border-[#5b4a8a] disabled:bg-white/80 md:h-9 md:text-sm",
+                        priceEditor?.invalid ? "border-red-500" : "border-[#c5ced8]",
+                      )}
+                    />
+                    <span className="text-sm font-bold text-[#0b1f4b]">{moneySymbol}</span>
+                    <button
+                      type="button"
+                      disabled={!editingPrice}
+                      onClick={saveFullCoverPrice}
+                      className="inline-flex min-h-10 items-center justify-center rounded bg-[#28a745] px-3 text-sm font-bold text-white disabled:opacity-40 md:min-h-9"
+                    >
+                      {common.save}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFullCoverPriceEdit({
+                          id: service.id,
+                          draft: lockedAmount,
+                          editing: true,
+                          saved: false,
+                          invalid: false,
+                        })
+                      }
+                      className="inline-flex min-h-10 items-center justify-center rounded border border-[#0b1f4b] bg-white px-3 text-sm font-bold text-[#0b1f4b] md:min-h-9"
+                    >
+                      {knownText(locale, cc.fullCoverPriceEdit)}
+                    </button>
+                    {priceEditor?.saved && !editingPrice ? (
+                      <span className="text-xs font-semibold text-emerald-800">
+                        {knownText(locale, cc.fullCoverPriceSaved)}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null;
+                const buttons = (
+                  <div className={cn(variant === "desktop" ? "flex flex-wrap items-center gap-2 md:justify-end md:gap-1" : "grid grid-cols-3 gap-1")}>
+                    {(
+                      [
+                        ["on", knownText(locale, cc.enabled), enabled && !forbidden],
+                        ["forbidden", knownText(locale, cc.forbidden), forbidden],
+                        ["off", knownText(locale, cc.disabled), off],
+                      ] as const
+                    ).map(([mode, label, active]) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        disabled={mandatory}
+                        title={mandatory ? knownText(locale, cc.mandatory) : undefined}
+                        onClick={() => setOffer(mode === "on" ? "on" : mode === "forbidden" ? "forbidden" : "off")}
+                        className={cn(
+                          "inline-flex items-center justify-center rounded border font-bold leading-tight disabled:cursor-not-allowed",
+                          mandatory && !active && "opacity-40",
+                          variant === "desktop"
+                            ? "min-h-11 px-3 text-xs uppercase tracking-wide md:min-h-0 md:px-1 md:py-0.5 md:text-[8px]"
+                            : "min-h-10 px-1 text-[11px]",
+                          variant === "light"
+                            ? active
+                              ? mode === "on"
+                                ? "border-emerald-200 bg-emerald-100 text-emerald-800"
+                                : mode === "forbidden"
+                                  ? "border-red-200 bg-red-50 text-red-700"
+                                  : "border-slate-300 bg-slate-100 text-slate-700"
+                              : "border-slate-200 bg-white text-slate-500"
+                            : active
+                              ? mode === "on"
+                                ? "border-[#28a745] bg-[#28a745] text-white"
+                                : mode === "forbidden"
+                                  ? "border-red-500 bg-red-600 text-white"
+                                  : "border-slate-600 bg-slate-600 text-white"
+                              : mode === "on"
+                                ? "border-emerald-200 text-emerald-700"
+                                : mode === "forbidden"
+                                  ? "border-red-200 text-red-600"
+                                  : "border-slate-200 text-slate-600",
+                        )}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                );
+                if (variant === "light") {
+                  return (
+                    <div
+                      key={service.id}
+                      className={cn(
+                        "rounded-md border px-2 py-1",
+                        forbidden
+                          ? "border-red-300 bg-red-50"
+                          : off
+                            ? "border-slate-300 bg-slate-100"
+                            : "border-slate-200 bg-[#f8fafc]",
+                      )}
+                    >
+                      <div className="flex items-center gap-2 py-0.5">
+                        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-700">
+                          {extraLabel(service)}
+                        </p>
+                        {mandatory ? (
+                          <span className="shrink-0 text-[10px] font-bold text-emerald-700">
+                            {knownText(locale, cc.mandatory)}
+                          </span>
+                        ) : null}
+                        {fullCoverPrice ? null : price}
+                      </div>
+                      {fullCoverPrice}
+                      {buttons}
+                    </div>
+                  );
+                }
+                return (
+                  <div
+                    key={service.id}
+                    className={cn(
+                      "flex flex-col gap-2 rounded-lg border px-3 py-2.5 shadow-sm md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-x-2 md:rounded md:px-2 md:py-1 md:text-xs md:shadow-none",
+                      forbidden
+                        ? "border-red-400 bg-red-50/70 ring-1 ring-red-200"
+                        : enabled
+                          ? "border-[#60d1a6] bg-[#bbf2d5]/70 ring-1 ring-[#60d1a6]/40"
+                          : "border-slate-300 bg-slate-50",
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-bold leading-snug text-slate-900 md:truncate md:text-[11px] md:leading-tight">
+                        {extraLabel(service)}
+                      </p>
+                      {mandatory ? (
+                        <p className="text-xs font-bold leading-tight text-emerald-800 md:truncate md:text-[9px]">
+                          {knownText(locale, cc.mandatory)}
+                        </p>
+                      ) : null}
+                      {fullCoverPrice ?? (
+                        <p className="mt-0.5 text-xs font-semibold text-slate-600">{price}</p>
+                      )}
+                    </div>
+                    {buttons}
+                  </div>
+                );
+              };
+              return (
+                <>
+                  <div className="flex flex-col gap-1 md:hidden">
+                    {insuranceServices.length > 0 ? (
+                      <p className="px-0.5 text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                        {knownText(locale, cc.sections.insurance)}
+                      </p>
+                    ) : null}
+                    {insuranceServices.map((service) => offerCard(service, "insurance"))}
+                    {insuranceServices.length > 0 && otherServices.length > 0 ? (
+                      <p className="px-0.5 pt-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                        {knownText(locale, cc.sections.extras)}
+                      </p>
+                    ) : null}
+                    {otherServices.map((service) => offerCard(service, "light"))}
+                  </div>
+                  <div className="hidden md:block">
+                    {insuranceServices.length > 0 ? (
+                      <p id="listing-insurance-services" className="mb-1 text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                        {knownText(locale, cc.sections.insurance)}
+                      </p>
+                    ) : null}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {insuranceServices.map((service) => offerCard(service, "desktop"))}
+                    </div>
+                    {otherServices.length > 0 ? (
+                      <p className="mb-1 mt-2 text-xs font-extrabold uppercase tracking-wide text-slate-500">
+                        {knownText(locale, cc.sections.extras)}
+                      </p>
+                    ) : null}
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {otherServices.map((service) => offerCard(service, "desktop"))}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+            </>
+          )}
+        </SectionCard>
+
+        <SectionCard
+          id="specs"
+          title={cc.sections.specs}
+          invalid={
+            fieldInvalid("engineVolume") ||
+            fieldInvalid("consumption") ||
+            fieldInvalid("drive")
+          }
+        >
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="space-y-1.5">
+              <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{cc.general}</p>
+              <Field label={cc.seats}>
+                <select className={inputClass} value={seats} onChange={(e) => setSeats(e.target.value)}>
+                  {[2, 4, 5, 6, 7, 8, 9].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={cc.doors}>
+                <select className={inputClass} value={doors} onChange={(e) => setDoors(e.target.value)}>
+                  {[2, 3, 4, 5].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={cc.airConditioning}>
+                <select className={inputClass} value={ac} onChange={(e) => setAc(e.target.value)}>
+                  {["Air Conditioning", "Climate Control", "None"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={cc.interior}>
+                <select className={inputClass} value={interior} onChange={(e) => setInterior(e.target.value)}>
+                  {["Fabric", "Leather", "Combined"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={cc.poweredWindows}>
+                <select className={inputClass} value={windows} onChange={(e) => setWindows(e.target.value)}>
+                  {["none", "front", "all"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={cc.airbags}>
+                <select className={inputClass} value={airbags} onChange={(e) => setAirbags(e.target.value)}>
+                  {["0", "2", "4", "6", "8+"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={cc.steeringSide}>
+                <select className={inputClass} value={steering} onChange={(e) => setSteering(e.target.value)}>
+                  {["left", "right"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </Field>
+              <div className="space-y-0.5 pt-0.5">
+                {[
+                  [cc.cruiseControl, cruise, setCruise],
+                  [cc.rearViewCamera, rearCam, setRearCam],
+                  [cc.parkingAssist, parkingAssist, setParkingAssist],
+                ].map(([label, val, setVal]) => (
+                  <label key={label as string} className="flex items-center gap-2 text-xs font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={val as boolean}
+                      onChange={(e) => (setVal as (v: boolean) => void)(e.target.checked)}
+                    />
+                    {label as string}
+                  </label>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <p className="text-xs font-extrabold uppercase tracking-wide text-slate-500">{cc.engine}</p>
+              <Field label={cc.fuel} required>
+                <select className={inputClass} value={fuel} onChange={(e) => setFuel(e.target.value)}>
+                  {["PETROL", "DIESEL", "HYBRID", "ELECTRIC", "LPG"].map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field label={cc.engineVolume} required invalid={fieldInvalid("engineVolume")}>
+                <input className={inputClass} value={engineVolume} onChange={(e) => setEngineVolume(e.target.value)} />
+              </Field>
+              <Field label={cc.fuelConsumption} required invalid={fieldInvalid("consumption")}>
+                <input className={inputClass} value={consumption} onChange={(e) => setConsumption(e.target.value)} />
+              </Field>
+              <p className="pt-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-500">{cc.chassis}</p>
+              <Field label={cc.transmission} required>
+                <select className={inputClass} value={transmission} onChange={(e) => setTransmission(e.target.value)}>
+                  <option value="AUTOMATIC">{cc.automatic}</option>
+                  <option value="MANUAL">{cc.manual}</option>
+                </select>
+              </Field>
+              <Field label={cc.drive} required invalid={fieldInvalid("drive")}>
+                <select className={inputClass} value={drive} onChange={(e) => setDrive(e.target.value)}>
+                  <option value="">{common.select}</option>
+                  <option value="4x4">4x4</option>
+                  <option value="2WD">2WD</option>
+                </select>
+              </Field>
+              <div className="space-y-0.5 pt-0.5">
+                {[
+                  ["ABS", abs, setAbs],
+                  ["EBD", ebd, setEbd],
+                  ["ESP", esp, setEsp],
+                ].map(([label, val, setVal]) => (
+                  <label key={label as string} className="flex items-center gap-2 text-xs font-semibold">
+                    <input
+                      type="checkbox"
+                      checked={val as boolean}
+                      onChange={(e) => (setVal as (v: boolean) => void)(e.target.checked)}
+                    />
+                    {label as string}
+                  </label>
+                ))}
+              </div>
+            </div>
+          </div>
+        </SectionCard>
+
+        <SectionCard id="music" title={cc.sections.music}>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {MUSIC_OPTIONS.map((item) => (
+              <label key={item} className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                <input type="checkbox" checked={music.includes(item)} onChange={() => toggleMusic(item)} />
+                {item}
+              </label>
+            ))}
+          </div>
+        </SectionCard>
+
+        <SectionCard
+          id="certificate"
+          title={cc.sections.certificate}
+          invalid={
+            fieldInvalid("passport") ||
+            fieldInvalid("passport-front") ||
+            fieldInvalid("passport-back")
+          }
+          changed={isChanged("passport")}
+        >
+          <p className="mb-1.5 text-xs text-slate-500">{cc.certPrivate}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div
+              className={cn(
+                "rounded-lg border bg-slate-50 p-3 text-center text-xs",
+                fieldInvalid("passport-front") && "border-red-500 bg-red-50 ring-2 ring-red-200",
+              )}
+            >
+              <p className="mb-0.5 text-[11px] font-semibold">{cc.front}</p>
+              {passportFront ? (
+                <>
+                  <DocThumb
+                    url={passportFront}
+                    onOpen={() => setDocPreview({ url: passportFront, side: "front" })}
+                  />
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => passportFrontRef.current?.click()}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white disabled:opacity-60"
+                      style={{ backgroundColor: ACCENT_GREEN }}
+                      title={cc.selectFront}
+                    >
+                      <UploadCloud className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPassportFront("")}
+                      className="rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-red-700"
+                    >
+                      {cc.removeFile}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-slate-400">{cc.notUploaded}</p>
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => passportFrontRef.current?.click()}
+                    className="mt-3 inline-flex h-10 w-10 items-center justify-center rounded-full text-white disabled:opacity-60"
+                    style={{ backgroundColor: ACCENT_GREEN }}
+                    title={cc.selectFront}
+                  >
+                    <UploadCloud className="h-4 w-4" />
+                  </button>
+                </>
+              )}
+              <input
+                ref={passportFrontRef}
+                type="file"
+                accept={PASSPORT_ACCEPT}
+                className="hidden"
+                onChange={(e) => void onPassportSide("front", e.target.files)}
+              />
+            </div>
+            <div
+              className={cn(
+                "rounded-lg border bg-slate-50 p-3 text-center text-xs",
+                fieldInvalid("passport-back") && "border-red-500 bg-red-50 ring-2 ring-red-200",
+              )}
+            >
+              <p className="mb-0.5 text-[11px] font-semibold">{cc.back}</p>
+              {passportBack ? (
+                <>
+                  <DocThumb
+                    url={passportBack}
+                    onOpen={() => setDocPreview({ url: passportBack, side: "back" })}
+                  />
+                  <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      disabled={uploading}
+                      onClick={() => passportBackRef.current?.click()}
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white disabled:opacity-60"
+                      style={{ backgroundColor: ACCENT_GREEN }}
+                      title={cc.selectBack}
+                    >
+                      <UploadCloud className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPassportBack("")}
+                      className="rounded border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-bold text-red-700"
+                    >
+                      {cc.removeFile}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-slate-400">{cc.notUploaded}</p>
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => passportBackRef.current?.click()}
+                    className="mt-3 inline-flex h-10 w-10 items-center justify-center rounded-full text-white disabled:opacity-60"
+                    style={{ backgroundColor: ACCENT_GREEN }}
+                    title={cc.selectBack}
+                  >
+                    <UploadCloud className="h-4 w-4" />
+                  </button>
+                </>
+              )}
+              <input
+                ref={passportBackRef}
+                type="file"
+                accept={PASSPORT_ACCEPT}
+                className="hidden"
+                onChange={(e) => void onPassportSide("back", e.target.files)}
+              />
+            </div>
+          </div>
+        </SectionCard>
+        </>
+        ) : null}
         </div>
       </div>
 
@@ -2420,6 +3136,19 @@ export function PartnerCreateCarForm({
           </div>
         </div>
       ) : null}
+
+      <PartnerImageLightbox
+        src={docPreview?.url ?? null}
+        onClose={() => setDocPreview(null)}
+        locale={locale}
+        asDocument
+        onEdited={(url) => {
+          if (!docPreview) return;
+          if (docPreview.side === "front") setPassportFront(url);
+          else setPassportBack(url);
+          setDocPreview({ url, side: docPreview.side });
+        }}
+      />
     </div>
   );
 }
