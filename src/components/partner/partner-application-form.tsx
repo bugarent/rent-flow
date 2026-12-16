@@ -181,16 +181,20 @@ export function PartnerApplicationForm({
   onClose,
   initialEmail = "",
   initialCountry = "",
+  initialSector,
 }: {
   open: boolean;
   onClose: () => void;
   initialEmail?: string;
   initialCompany?: string;
   initialCountry?: string;
+  /** When set (e.g. from direction picker), sector is locked and the in-form toggles are hidden. */
+  initialSector?: PartnerBusinessSector;
 }) {
   const { locale } = useSurfaceDictionary();
   const t = copyFor(locale);
   const formRef = useRef<HTMLFormElement>(null);
+  const sectorLocked = Boolean(initialSector);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [officeCountry, setOfficeCountry] = useState("");
@@ -213,8 +217,10 @@ export function PartnerApplicationForm({
   const [loginEmail, setLoginEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [businessSectors, setBusinessSectors] = useState<PartnerBusinessSector[]>([]);
-  const [sectorsOpen, setSectorsOpen] = useState(true);
+  const [businessSectors, setBusinessSectors] = useState<PartnerBusinessSector[]>(() =>
+    initialSector ? [initialSector] : [],
+  );
+  const [sectorsOpen, setSectorsOpen] = useState(!sectorLocked);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [ok, setOk] = useState(false);
@@ -228,6 +234,12 @@ export function PartnerApplicationForm({
     setLoading(false);
     setShowErrors(false);
   }, [open]);
+
+  useEffect(() => {
+    if (!open || !initialSector) return;
+    setBusinessSectors([initialSector]);
+    setSectorsOpen(false);
+  }, [open, initialSector]);
 
   if (!open) return null;
 
@@ -366,86 +378,97 @@ export function PartnerApplicationForm({
           >
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
             {error ? <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
-            <div
-              data-invalid={mark("sectors") ? "true" : undefined}
-              className={cn(
-                "mb-3 overflow-hidden rounded-xl border bg-white shadow-sm",
-                mark("sectors") ? "border-red-500" : "border-slate-200",
-              )}
-            >
-              <button
-                type="button"
-                className="flex w-full items-start justify-between gap-3 px-3 py-3 text-left sm:px-4"
-                aria-expanded={sectorsOpen}
-                onClick={() => setSectorsOpen((open) => !open)}
-              >
-                <span className="min-w-0">
-                  <span className="block text-sm font-extrabold text-[#0b1f4b] sm:text-base">
-                    {t.sectorsTitle} <span className="text-[#e11d48]">*</span>
-                  </span>
-                  <span className="mt-0.5 block text-xs leading-snug text-slate-600 sm:text-sm">
-                    {t.sectorsHelp}
-                  </span>
-                  {!sectorsOpen && businessSectors.length ? (
-                    <span className="mt-1 block text-xs font-semibold text-emerald-800">
-                      {businessSectors.map(sectorLabel).join(" · ")}
-                    </span>
-                  ) : null}
-                </span>
-                <span
-                  className={cn(
-                    "mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition",
-                    sectorsOpen && "rotate-180 bg-slate-50",
-                  )}
-                  aria-hidden
-                >
-                  ▾
-                </span>
-              </button>
-              {sectorsOpen ? (
-                <div className="space-y-2 border-t border-slate-100 px-3 py-3 sm:px-4">
-                  {PARTNER_BUSINESS_SECTORS.map((sector) => {
-                    const on = businessSectors.includes(sector);
-                    return (
-                      <div
-                        key={sector}
-                        className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-[#f8fafc] px-3 py-2"
-                      >
-                        <span className="min-w-0 text-sm font-semibold text-slate-800">
-                          {sectorLabel(sector)}
-                        </span>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={on}
-                          aria-label={sectorLabel(sector)}
-                          onClick={() => toggleSector(sector)}
-                          className={cn(
-                            "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition",
-                            on ? "bg-emerald-500" : "bg-slate-300",
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "absolute top-1 h-6 w-6 rounded-full bg-white shadow transition",
-                              on ? "left-7" : "left-1",
-                            )}
-                          />
-                          <span className="sr-only">{on ? t.sectorOn : t.sectorOff}</span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                  {mark("sectors") ? (
-                    <p className="text-xs font-semibold text-red-700">{t.sectorsRequired}</p>
-                  ) : null}
-                </div>
-              ) : mark("sectors") ? (
-                <p className="border-t border-red-100 px-3 py-2 text-xs font-semibold text-red-700 sm:px-4">
-                  {t.sectorsRequired}
+            {sectorLocked ? (
+              <div className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2.5 sm:px-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-900/70">
+                  {t.sectorsTitle}
                 </p>
-              ) : null}
-            </div>
+                <p className="mt-0.5 text-sm font-bold text-emerald-900">
+                  {businessSectors.map(sectorLabel).join(" · ")}
+                </p>
+              </div>
+            ) : (
+              <div
+                data-invalid={mark("sectors") ? "true" : undefined}
+                className={cn(
+                  "mb-3 overflow-hidden rounded-xl border bg-white shadow-sm",
+                  mark("sectors") ? "border-red-500" : "border-slate-200",
+                )}
+              >
+                <button
+                  type="button"
+                  className="flex w-full items-start justify-between gap-3 px-3 py-3 text-left sm:px-4"
+                  aria-expanded={sectorsOpen}
+                  onClick={() => setSectorsOpen((open) => !open)}
+                >
+                  <span className="min-w-0">
+                    <span className="block text-sm font-extrabold text-[#0b1f4b] sm:text-base">
+                      {t.sectorsTitle} <span className="text-[#e11d48]">*</span>
+                    </span>
+                    <span className="mt-0.5 block text-xs leading-snug text-slate-600 sm:text-sm">
+                      {t.sectorsHelp}
+                    </span>
+                    {!sectorsOpen && businessSectors.length ? (
+                      <span className="mt-1 block text-xs font-semibold text-emerald-800">
+                        {businessSectors.map(sectorLabel).join(" · ")}
+                      </span>
+                    ) : null}
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition",
+                      sectorsOpen && "rotate-180 bg-slate-50",
+                    )}
+                    aria-hidden
+                  >
+                    ▾
+                  </span>
+                </button>
+                {sectorsOpen ? (
+                  <div className="space-y-2 border-t border-slate-100 px-3 py-3 sm:px-4">
+                    {PARTNER_BUSINESS_SECTORS.map((sector) => {
+                      const on = businessSectors.includes(sector);
+                      return (
+                        <div
+                          key={sector}
+                          className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-[#f8fafc] px-3 py-2"
+                        >
+                          <span className="min-w-0 text-sm font-semibold text-slate-800">
+                            {sectorLabel(sector)}
+                          </span>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={on}
+                            aria-label={sectorLabel(sector)}
+                            onClick={() => toggleSector(sector)}
+                            className={cn(
+                              "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition",
+                              on ? "bg-emerald-500" : "bg-slate-300",
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "absolute top-1 h-6 w-6 rounded-full bg-white shadow transition",
+                                on ? "left-7" : "left-1",
+                              )}
+                            />
+                            <span className="sr-only">{on ? t.sectorOn : t.sectorOff}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {mark("sectors") ? (
+                      <p className="text-xs font-semibold text-red-700">{t.sectorsRequired}</p>
+                    ) : null}
+                  </div>
+                ) : mark("sectors") ? (
+                  <p className="border-t border-red-100 px-3 py-2 text-xs font-semibold text-red-700 sm:px-4">
+                    {t.sectorsRequired}
+                  </p>
+                ) : null}
+              </div>
+            )}
             <div className="rounded-xl border border-slate-200 bg-[#eef3f8] p-3">
               <div className="grid gap-4 lg:grid-cols-2 lg:gap-5 xl:grid-cols-[1.35fr_1fr_0.8fr]">
                 <div className="space-y-3">

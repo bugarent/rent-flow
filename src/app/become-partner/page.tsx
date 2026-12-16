@@ -1,21 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Suspense } from "react";
 import { PartnerApplicationForm } from "@/components/partner/partner-application-form";
+import { PartnerDirectionModal } from "@/components/partner/partner-direction-modal";
 import { PARTNER_LOGIN } from "@/lib/routes";
 import { usePreferences } from "@/components/providers/preferences-context";
+import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
 
 function BecomePartnerInner() {
   const { dictionary } = usePreferences();
   const t = dictionary.partner;
   const searchParams = useSearchParams();
-  const [open, setOpen] = useState(true);
+  const [directionOpen, setDirectionOpen] = useState(true);
+  const [formOpen, setFormOpen] = useState(false);
+  const [sector, setSector] = useState<PartnerBusinessSector | null>(null);
   const email = searchParams.get("email")?.trim() || "";
   const company = searchParams.get("company")?.trim() || "";
   const country = searchParams.get("country")?.trim().toUpperCase() || "";
+
+  const closeAll = () => {
+    setDirectionOpen(false);
+    setFormOpen(false);
+    setSector(null);
+  };
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-16">
@@ -25,7 +34,11 @@ function BecomePartnerInner() {
         <button
           type="button"
           className="rounded-xl bg-[#22c55e] px-6 py-3 text-base font-bold text-white hover:bg-[#16a34a]"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setFormOpen(false);
+            setSector(null);
+            setDirectionOpen(true);
+          }}
         >
           {t.applyCta}
         </button>
@@ -33,13 +46,25 @@ function BecomePartnerInner() {
           {t.partnerLogin}
         </Link>
       </div>
-      <PartnerApplicationForm
-        open={open}
-        onClose={() => setOpen(false)}
-        initialEmail={email}
-        initialCompany={company}
-        initialCountry={country}
+      <PartnerDirectionModal
+        open={directionOpen}
+        onClose={closeAll}
+        onSelect={(chosen) => {
+          setSector(chosen);
+          setDirectionOpen(false);
+          setFormOpen(true);
+        }}
       />
+      {sector ? (
+        <PartnerApplicationForm
+          open={formOpen}
+          onClose={closeAll}
+          initialEmail={email}
+          initialCompany={company}
+          initialCountry={country}
+          initialSector={sector}
+        />
+      ) : null}
     </div>
   );
 }
