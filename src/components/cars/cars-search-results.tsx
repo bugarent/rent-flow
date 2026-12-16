@@ -2070,7 +2070,8 @@ function CarResultCard({
       <div className="flex flex-1 flex-col gap-2.5 p-2.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <h2 className="text-[15px] font-extrabold leading-tight text-slate-900">
-            {car.make} {car.model}
+            {String(details && typeof details.tourTitle === "string" ? details.tourTitle : "").trim() ||
+              `${car.make} ${car.model}`}
           </h2>
           {category ? (
             <span className="rounded-full bg-[#4d8ef7] px-2 py-0.5 text-[10px] font-bold text-white">

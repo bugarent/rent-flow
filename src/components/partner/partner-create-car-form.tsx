@@ -74,6 +74,13 @@ import {
 } from "@/lib/partners/pricing-currency";
 import { DEFAULT_FX_RATES, type FxRates } from "@/lib/fx";
 import type { PartnerCreateCarCopy } from "@/lib/i18n/partner-ui";
+import { TOUR_SUMMARY_MAX, clampTourText, readTourStory } from "@/lib/tours/tour-story";
+import { TourItinerarySection } from "@/components/partner/tour-itinerary-section";
+import {
+  TOUR_TITLE_MAX,
+  TourMainInfoSection,
+  clampTourTitle,
+} from "@/components/partner/tour-main-info-section";
 import {
   PartnerCarPhotoGallery,
   filledPhotoCount,
@@ -408,6 +415,7 @@ export function PartnerCreateCarForm({
   carId,
   cloneFromId,
   adminReview = null,
+  listingSector = null,
 }: {
   initialDeliveryCatalog?: DeliveryLocationView[];
   initialExtrasCatalog?: ExtraServicePricing[];
@@ -437,8 +445,26 @@ export function PartnerCreateCarForm({
   const isEdit = Boolean(carId);
   const isClone = Boolean(cloneFromId) && !isEdit;
   const sourceId = carId || (isClone ? cloneFromId : undefined);
+  const [tourTitle, setTourTitle] = useState("");
+  const [tourDays, setTourDays] = useState("1");
+  const [itinerary, setItinerary] = useState<string[]>([""]);
+  const [tourSummary, setTourSummary] = useState("");
+  const [loadedTourRecord, setLoadedTourRecord] = useState(false);
+  const isTour = listingSector === "tour" || loadedTourRecord;
+  useEffect(() => {
+    if (!isTour) return;
+    const max = Math.max(1, Math.min(30, Number(tourDays) || 1));
+    setItinerary((prev) => (prev.length > max ? prev.slice(0, max) : prev));
+  }, [isTour, tourDays]);
+  const visibleSections = isTour
+    ? (["photo", "main-info", "itinerary", "pricing"] as const)
+    : SECTION_IDS;
   const sourcePlateRef = useRef("");
-  const sectionLabel = (id: CreateCarSectionId) => cc.sections[SECTION_COPY_KEY[id]];
+  const sectionLabel = (id: string) => {
+    if (id === "itinerary") return uiText(locale, "Plan", "განრიგი", "Программа");
+    if (isTour && id === "main-info") return uiText(locale, "Tour", "ტური", "Тур");
+    return cc.sections[SECTION_COPY_KEY[id as CreateCarSectionId]];
+  };
   const [activeSection, setActiveSection] = useState<string>("photo");
   const [error, setError] = useState("");
   const [saveNotice, setSaveNotice] = useState("");
@@ -723,6 +749,16 @@ export function PartnerCreateCarForm({
           setMake(String(car.make || ""));
           setModel(String(car.model || ""));
           setYear(String(car.year || new Date().getFullYear()));
+          {
+            const story = readTourStory(details, String(car.title || ""));
+            if (story) {
+              setLoadedTourRecord(true);
+              setTourTitle(story.title);
+              setTourDays(String(Math.max(story.dayCount, story.days.length)));
+              setItinerary(story.days);
+              setTourSummary(story.summary);
+            }
+          }
           setPlate(
             sanitizeRegistrationInput(String(details?.plate || car.registrationNumber || "")),
           );
@@ -999,6 +1035,16 @@ export function PartnerCreateCarForm({
           setMake(String(car.make || ""));
           setModel(String(car.model || ""));
           setYear(String(car.year || new Date().getFullYear()));
+          {
+            const story = readTourStory(details, String(car.title || ""));
+            if (story) {
+              setLoadedTourRecord(true);
+              setTourTitle(story.title);
+              setTourDays(String(Math.max(story.dayCount, story.days.length)));
+              setItinerary(story.days);
+              setTourSummary(story.summary);
+            }
+          }
           const loadedPlate = sanitizeRegistrationInput(
             String(details?.plate || car.registrationNumber || ""),
           );
@@ -1175,7 +1221,8 @@ export function PartnerCreateCarForm({
   }, [sourceId, isAdminReview, isClone]);
 
   useEffect(() => {
-    const nodes = SECTION_IDS.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    const ids = isTour ? ["photo", "main-info", "itinerary", "pricing"] : SECTION_IDS;
+    const nodes = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     if (!nodes.length) return;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -1188,7 +1235,7 @@ export function PartnerCreateCarForm({
     );
     nodes.forEach((n) => observer.observe(n));
     return () => observer.disconnect();
-  }, []);
+  }, [isTour]);
 
   const dailyRate = useMemo(() => {
     const fromTariffs = tariffPrices
@@ -1271,13 +1318,17 @@ export function PartnerCreateCarForm({
       }
     };
 
-    if (!make.trim()) mark("main-info", ["make"]);
-    if (!model.trim()) mark("main-info", ["model"]);
-    if (forSale && !color.trim()) mark("main-info", ["color"]);
-    if (forSale && !categorySlug.trim()) mark("main-info", ["bodyType"]);
     const plateNormalized = normalizeRegistrationNumber(plate);
-    if (forSale && !plateNormalized) mark("main-info", ["plate"]);
-    else if (plateNormalized && !isValidRegistrationNumber(plateNormalized)) mark("main-info", ["plate"]);
+    if (isTour) {
+      if (!clampTourTitle(tourTitle).trim()) mark("main-info", ["tourTitle"]);
+    } else {
+      if (!make.trim()) mark("main-info", ["make"]);
+      if (!model.trim()) mark("main-info", ["model"]);
+      if (forSale && !color.trim()) mark("main-info", ["color"]);
+      if (forSale && !categorySlug.trim()) mark("main-info", ["bodyType"]);
+      if (forSale && !plateNormalized) mark("main-info", ["plate"]);
+      else if (plateNormalized && !isValidRegistrationNumber(plateNormalized)) mark("main-info", ["plate"]);
+    }
 
     const pickupPayload = pickupPlacesToDeliveryPayload(pickupPlaces);
 
@@ -1294,6 +1345,7 @@ export function PartnerCreateCarForm({
     if (fields.length) {
       const uniqueGroups = new Set(
         fields.map((key) => {
+          if (key === "tourTitle") return "tourTitle";
           if (key === "make" || key === "model") return "brand";
           if (key === "color" || key === "bodyType") return "body";
           if (key.startsWith("tariff-")) return "price";
@@ -1302,7 +1354,14 @@ export function PartnerCreateCarForm({
       );
       let message = common.requiredFields;
       if (uniqueGroups.size === 1) {
-        if (uniqueGroups.has("brand")) message = cc.errBrandModel;
+        if (uniqueGroups.has("tourTitle")) {
+          message = uiText(
+            locale,
+            `Enter a tour title (max ${TOUR_TITLE_MAX} characters).`,
+            `ჩაწერეთ ტურის სათაური (მაქსიმუმ ${TOUR_TITLE_MAX} ასო).`,
+            `Введите название тура (максимум ${TOUR_TITLE_MAX} символов).`,
+          );
+        } else if (uniqueGroups.has("brand")) message = cc.errBrandModel;
         else if (uniqueGroups.has("body")) message = cc.errColorBody;
         else if (uniqueGroups.has("plate") && plateNormalized) message = cc.errPlateFormat;
         else if (uniqueGroups.has("plate")) message = cc.errPlateRequired;
@@ -1316,6 +1375,7 @@ export function PartnerCreateCarForm({
     }
 
     if (
+      !isTour &&
       isClone &&
       plateNormalized &&
       sourcePlateRef.current &&
@@ -1348,7 +1408,18 @@ export function PartnerCreateCarForm({
       const selectedCategory =
         categoryOptions.find((c) => c.slug === categorySlug) ||
         categoryOptions.find((c) => c.name === categorySlug);
+      const tourTitleClean = clampTourTitle(tourTitle).trim();
+      const tourDayCount = Math.max(1, Math.min(30, Number(tourDays) || 1));
       const details = {
+        ...(isTour
+          ? {
+              listingKind: "tour" as const,
+              tourTitle: tourTitleClean,
+              tourDays: tourDayCount,
+              tourItinerary: itinerary.slice(0, tourDayCount).map((line) => clampTourText(line, 800)),
+              tourSummary: clampTourText(tourSummary, TOUR_SUMMARY_MAX),
+            }
+          : {}),
         plate: plateNormalized || plate,
         color,
         bodyType: selectedCategory?.name || categorySlug,
@@ -1448,10 +1519,11 @@ export function PartnerCreateCarForm({
         method: isEdit ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          make: make.trim(),
-          model: model.trim(),
-          year: Number(year),
-          title: `${make.trim()} ${model.trim()} ${year}`.trim(),
+          make: isTour ? tourTitleClean || make.trim() || "Tour" : make.trim(),
+          model: isTour ? model.trim() || String(tourDayCount) : model.trim(),
+          year: Number(year) || new Date().getFullYear(),
+          title: isTour ? tourTitleClean : `${make.trim()} ${model.trim()} ${year}`.trim(),
+          ...(isTour ? { listingKind: "tour" } : {}),
           description,
           dailyRateEur: (() => {
             for (let i = 0; i < savedTierPins.length; i++) {
@@ -1470,7 +1542,11 @@ export function PartnerCreateCarForm({
           passportFrontUrl: passportFront || undefined,
           passportBackUrl: passportBack || undefined,
           ...(isAdminReview && extrasCatalog.length === 0 ? {} : { extras }),
-          registrationNumber: plateNormalized || undefined,
+          ...(isTour
+            ? plateNormalized
+              ? { registrationNumber: plateNormalized }
+              : {}
+            : { registrationNumber: plateNormalized || undefined }),
           categorySlug: categorySlug.trim() || null,
           ...(isAdminReview ? { adminEdit: true, ...(opts?.publish ? { publish: true } : {}) } : {}),
           ...(isEdit
@@ -1744,7 +1820,7 @@ export function PartnerCreateCarForm({
           )}
           aria-label={dictionary.calendar.addCar}
         >
-          {SECTION_IDS.map((id) => (
+          {visibleSections.map((id) => (
             <button
               key={id}
               type="button"
@@ -1858,16 +1934,28 @@ export function PartnerCreateCarForm({
 
         <SectionCard
           id="main-info"
-          title={cc.sections.mainInfo}
+          title={sectionLabel("main-info")}
           changed={mainInfoChanged}
           invalid={
-            fieldInvalid("make") ||
-            fieldInvalid("model") ||
-            fieldInvalid("color") ||
-            fieldInvalid("bodyType") ||
-            fieldInvalid("plate")
+            isTour
+              ? fieldInvalid("tourTitle")
+              : fieldInvalid("make") ||
+                fieldInvalid("model") ||
+                fieldInvalid("color") ||
+                fieldInvalid("bodyType") ||
+                fieldInvalid("plate")
           }
         >
+          {isTour ? (
+            <TourMainInfoSection
+              locale={locale}
+              title={tourTitle}
+              days={tourDays}
+              onTitleChange={setTourTitle}
+              onDaysChange={setTourDays}
+              titleInvalid={fieldInvalid("tourTitle")}
+            />
+          ) : (
           <div className="grid gap-2 sm:grid-cols-2">
             <Field
               label={cc.brand}
@@ -2061,7 +2149,21 @@ export function PartnerCreateCarForm({
               </Field>
             </div>
           </div>
+          )}
         </SectionCard>
+
+        {isTour ? (
+          <SectionCard id="itinerary" title={sectionLabel("itinerary")}>
+            <TourItinerarySection
+              locale={locale}
+              days={itinerary}
+              summary={tourSummary}
+              maxDays={Math.max(1, Math.min(30, Number(tourDays) || 1))}
+              onDaysChange={setItinerary}
+              onSummaryChange={setTourSummary}
+            />
+          </SectionCard>
+        ) : null}
 
         <SectionCard
           id="pricing"

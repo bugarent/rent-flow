@@ -51,6 +51,8 @@ import {
   parseCarDetails,
   type CarDetailsBlob,
 } from "@/lib/cars/car-details";
+import { TourListingStory } from "@/components/cars/tour-listing-story";
+import { readTourStory } from "@/lib/tours/tour-story";
 import {
   CARD_PICKUP_SURCHARGE_PERCENT,
   computeReserveTotals,
@@ -670,7 +672,9 @@ export function ReserveCheckout({
 
   const photoUrl = car?.photos?.[0]?.url || "";
   const photoUrls = (car?.photos ?? []).map((p) => p.url).filter(Boolean);
+  const tourStory = readTourStory(details, String(car?.title || ""));
   const carTitle =
+    tourStory?.title ||
     [car?.make, car?.model].filter(Boolean).join(" ").trim() ||
     String(car?.title || "")
       .replace(/\b(19|20)\d{2}\b/g, "")
@@ -1742,6 +1746,9 @@ export function ReserveCheckout({
                       {carTitle}
                       <Info className="ms-1 inline h-4 w-4 text-slate-400" aria-hidden />
                     </h1>
+                    {tourStory ? <TourListingStory locale={locale} details={details} /> : null}
+                    {!tourStory ? (
+                    <>
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
                       <Spec icon={<Users className="h-3.5 w-3.5" />} label={t.seats(car?.seats ?? 5)} />
                       <Spec icon={<CarIcon className="h-3.5 w-3.5" />} label={t.doors(car?.doors ?? 4)} />
@@ -1806,6 +1813,8 @@ export function ReserveCheckout({
                         </li>
                       ))}
                     </ul>
+                    </>
+                    ) : null}
 
                     <p className="mt-auto w-full rounded border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-center text-[10px] font-semibold leading-tight text-emerald-800 sm:text-xs">
                       {t.freeCancellation}
