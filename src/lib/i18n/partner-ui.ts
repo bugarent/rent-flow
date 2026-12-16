@@ -22,6 +22,7 @@ export type PartnerPersonalInfoCopy = {
     main: string;
     workDays: string;
     payment: string;
+    paymentMethod: string;
     tariff: string;
     contract: string;
     password: string;
@@ -335,6 +336,7 @@ export const partnerUiEn: PartnerUiPack = {
       main: "Main information",
       workDays: "Work and not work days",
       payment: "Payment and deposit",
+      paymentMethod: "Payment method",
       tariff: "Tariff",
       contract: "Contract",
       password: "Password and service",
@@ -646,6 +648,7 @@ export const partnerUiKa: PartnerUiPack = {
       main: "ძირითადი ინფორმაცია",
       workDays: "სამუშაო და არასამუშაო დღეები",
       payment: "გადახდა და დეპოზიტი",
+      paymentMethod: "გადახდის მეთოდი",
       tariff: "ტარიფი",
       contract: "ხელშეკრულება",
       password: "პაროლი და სერვისი",
@@ -957,6 +960,7 @@ export const partnerUiRu: PartnerUiPack = {
       main: "Основная информация",
       workDays: "Рабочие и нерабочие дни",
       payment: "Оплата и депозит",
+      paymentMethod: "Способ оплаты",
       tariff: "Тариф",
       contract: "Договор",
       password: "Пароль и сервис",

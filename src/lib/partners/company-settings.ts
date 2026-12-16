@@ -238,6 +238,15 @@ export const RENT_PAYMENT_OPTIONS = [
   "Crypto (any coins)",
 ] as const;
 
+/** Tour cabinets offer only these rent payment methods. */
+export const TOUR_RENT_PAYMENT_OPTIONS = [
+  "Cash",
+  "Visa",
+  "MasterCard",
+  "American Express",
+  "PayPal",
+] as const;
+
 export const DEPOSIT_METHOD_OPTIONS = [
   "Cash",
   "Visa debit",

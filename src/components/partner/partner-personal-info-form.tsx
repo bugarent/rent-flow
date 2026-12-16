@@ -12,6 +12,7 @@ import {
   PARTNER_PRICING_CURRENCY_LABELS,
   PERSONAL_INFO_SECTIONS,
   RENT_PAYMENT_OPTIONS,
+  TOUR_RENT_PAYMENT_OPTIONS,
   WORKING_DAY_LABELS,
   joinPersonName,
   normalizeContractSelection,
@@ -21,6 +22,7 @@ import {
   parseMinRentalDays,
 } from "@/lib/partners/company-settings";
 import { PartnerTariffIntervalsEditor } from "@/components/partner/partner-tariff-intervals-editor";
+import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { rebasePartnerAmount } from "@/lib/partners/pricing-currency";
 import {
   PartnerOffHoursPriceInput,
@@ -266,13 +268,14 @@ export function PartnerPersonalInfoForm({
   const wrapChanged = (field: string) =>
     cn(isChanged(field) && "rounded-md border-2 border-red-500 bg-red-50/90 p-2");
 
-  const navSections = useMemo(
-    () =>
-      isAdminReview
-        ? PERSONAL_INFO_SECTIONS.filter((s) => s.id !== "password-service")
-        : PERSONAL_INFO_SECTIONS,
-    [isAdminReview],
-  );
+  const isTourCabinet = primaryBusinessSector(settings.businessSectors) === "tour";
+  const navSections = useMemo(() => {
+    const hidden = new Set(isTourCabinet ? ["work-days", "tariff", "contract"] : []);
+    return PERSONAL_INFO_SECTIONS.filter((section) => {
+      if (isAdminReview && section.id === "password-service") return false;
+      return !hidden.has(section.id);
+    });
+  }, [isAdminReview, isTourCabinet]);
 
   const sectionHasChanges = (sectionId: string) => {
     if (!isAdminReview) return false;
@@ -1021,7 +1024,9 @@ export function PartnerPersonalInfoForm({
                       : undefined
                 }
               >
-                {sectionNavLabel(s.id)}
+                {s.id === "payment-deposit" && isTourCabinet
+                  ? pi.sections.paymentMethod
+                  : sectionNavLabel(s.id)}
               </button>
             ))}
           </nav>
@@ -1471,6 +1476,7 @@ export function PartnerPersonalInfoForm({
           </div>
         </Section>
 
+        {!isTourCabinet ? (
         <Section id="work-days" title={pi.sections.workDays}>
           <div className="grid gap-8 lg:grid-cols-2">
             <div data-field="workingDays" className={wrapChanged("workingDays")}>
@@ -1624,13 +1630,18 @@ export function PartnerPersonalInfoForm({
             </div>
           </div>
         </Section>
+        ) : null}
 
-        <Section id="payment-deposit" title={pi.sections.payment}>
-          <div className="grid gap-8 lg:grid-cols-2">
+        <Section
+          id="payment-deposit"
+          title={isTourCabinet ? pi.sections.paymentMethod : pi.sections.payment}
+        >
+          <div className={cn("grid gap-8", isTourCabinet ? "grid-cols-1" : "lg:grid-cols-2")}>
             <div
               data-field="rentPaymentMethods"
               className={cn(wrapChanged("rentPaymentMethods"), wrapChanged("requireCreditCard"))}
             >
+              {isTourCabinet ? null : (
               <p
                 className={cn(
                   "mb-3 text-sm font-bold",
@@ -1641,14 +1652,16 @@ export function PartnerPersonalInfoForm({
               >
                 {pi.paymentMethods}
               </p>
+              )}
               <div className="space-y-2">
-                {RENT_PAYMENT_OPTIONS.map((opt) => (
-                  <label key={opt} className="flex items-center gap-2 text-sm font-semibold">
+                {(isTourCabinet ? TOUR_RENT_PAYMENT_OPTIONS : RENT_PAYMENT_OPTIONS).map((opt) => (
+                  <label key={opt} className="flex min-h-10 items-center gap-2 text-sm font-semibold">
                     <input type="checkbox" checked={settings.rentPaymentMethods.includes(opt)} onChange={() => toggleList("rentPaymentMethods", opt)} />
                     {opt}
                   </label>
                 ))}
               </div>
+              {isTourCabinet ? null : (
               <label className="mt-4 flex items-start gap-2 text-sm font-semibold">
                 <input
                   type="checkbox"
@@ -1663,7 +1676,9 @@ export function PartnerPersonalInfoForm({
                   </span>
                 </span>
               </label>
+              )}
             </div>
+            {isTourCabinet ? null : (
             <div
               data-field="depositMethods"
               className={cn(wrapChanged("depositMethods"), wrapChanged("cashDepositRefundDays"))}
@@ -1698,9 +1713,11 @@ export function PartnerPersonalInfoForm({
                 </div>
               ) : null}
             </div>
+            )}
           </div>
         </Section>
 
+        {!isTourCabinet ? (
         <Section id="tariff" title={pi.sections.tariff}>
           <div
             data-field="tariffs"
@@ -1771,7 +1788,9 @@ export function PartnerPersonalInfoForm({
           />
           </div>
         </Section>
+        ) : null}
 
+        {!isTourCabinet ? (
         <Section id="contract" title={pi.sections.contract}>
           <div className="rounded-lg border border-[#d5dde6] bg-white p-4">
             <p className="mb-3 text-sm font-semibold text-[#2a3340]">{pi.contractFile}</p>
@@ -1837,6 +1856,7 @@ export function PartnerPersonalInfoForm({
             ) : null}
           </div>
         </Section>
+        ) : null}
 
         {!isAdminReview ? (
           <Section id="password-service" title={pi.sections.password}>
