@@ -30,7 +30,21 @@ export function whatsappUrl(message: string) {
 }
 
 export const BOOKING_BUFFER_HOURS = 12;
-export const MIN_PUBLIC_PHOTOS = 5;
+/** A listing needs at least one public photo. More are optional, up to the cap. */
+export const MIN_PUBLIC_PHOTOS = 1;
+export const MAX_PUBLIC_PHOTOS = 10;
+
+export function clampPublicPhotoUrls(urls: unknown): string[] {
+  if (!Array.isArray(urls)) return [];
+  const out: string[] = [];
+  for (const raw of urls) {
+    const url = String(raw ?? "").trim();
+    if (!url || url === "undefined" || url === "null") continue;
+    out.push(url);
+    if (out.length >= MAX_PUBLIC_PHOTOS) break;
+  }
+  return out;
+}
 export const OTP_LENGTH = 6;
 export const OTP_TTL_MINUTES = 10;
 export const DEPOSIT_MIN_PERCENT = 0;

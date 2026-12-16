@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, EyeOff, Trash2, UploadCloud } from "lucide-react";
-import { CREATE_AUTO_BACKDROP_URL, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
+import { CREATE_AUTO_BACKDROP_URL, MAX_PUBLIC_PHOTOS, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
 import { isStudioCoverUrl } from "@/lib/cars/studio-cover-url";
 import { PARTNER_BASE } from "@/lib/routes";
 import { finishAndGo, navigateBack } from "@/lib/navigation/history-back";
@@ -145,6 +145,7 @@ function tiersFromSaved(
 }
 
 const SECTION_IDS = [
+  "photo",
   "main-info",
   "pricing",
   "mileage",
@@ -152,7 +153,6 @@ const SECTION_IDS = [
   "extras",
   "specs",
   "music",
-  "photo",
   "certificate",
 ] as const;
 
@@ -428,7 +428,7 @@ async function uploadFile(file: File, options?: { original?: boolean; document?:
 /** Form slots for saved photos; old auto-generated studio covers are dropped so the first real photo is the cover. */
 function photoSlotsFromSaved(urls: string[]) {
   const own = urls.map((url) => String(url || "").trim()).filter((url) => url && !isStudioCoverUrl(url));
-  return Array.from({ length: MIN_PUBLIC_PHOTOS }, (_, index) => own[index] || "");
+  return Array.from({ length: MAX_PUBLIC_PHOTOS }, (_, index) => own[index] || "");
 }
 
 function displayExtraPrices(
@@ -493,7 +493,7 @@ export function PartnerCreateCarForm({
   const sourceId = carId || (isClone ? cloneFromId : undefined);
   const sourcePlateRef = useRef("");
   const sectionLabel = (id: CreateCarSectionId) => cc.sections[SECTION_COPY_KEY[id]];
-  const [activeSection, setActiveSection] = useState<string>("main-info");
+  const [activeSection, setActiveSection] = useState<string>("photo");
   const [error, setError] = useState("");
   const [saveNotice, setSaveNotice] = useState("");
   const [invalidFields, setInvalidFields] = useState<Set<string>>(new Set());
@@ -565,7 +565,7 @@ export function PartnerCreateCarForm({
   const [esp, setEsp] = useState(false);
   const [music, setMusic] = useState<string[]>([]);
   const [photos, setPhotos] = useState<string[]>(() =>
-    Array.from({ length: MIN_PUBLIC_PHOTOS }, () => ""),
+    Array.from({ length: MAX_PUBLIC_PHOTOS }, () => ""),
   );
   const [passportFront, setPassportFront] = useState("");
   const [passportBack, setPassportBack] = useState("");
@@ -1393,7 +1393,9 @@ export function PartnerCreateCarForm({
         else if (uniqueGroups.has("plate") && plateNormalized) message = cc.errPlateFormat;
         else if (uniqueGroups.has("plate")) message = cc.errPlateRequired;
         else if (uniqueGroups.has("price")) message = cc.errDailyPrice;
-        else if (uniqueGroups.has("photos")) message = cc.errPhotos.replace("{n}", String(MIN_PUBLIC_PHOTOS));
+        else if (uniqueGroups.has("photos")) {
+          message = cc.errPhotos.replace("{n}", String(MIN_PUBLIC_PHOTOS));
+        }
         else if (uniqueGroups.has("passport")) message = cc.errCertificate;
       } else if (uniqueGroups.has("passport")) {
         message = cc.errCertificate;
@@ -1917,6 +1919,30 @@ export function PartnerCreateCarForm({
             </p>
           </div>
         ) : null}
+
+        <SectionCard
+          id="photo"
+          title={cc.sections.photo}
+          invalid={fieldInvalid("photos")}
+          changed={isChanged("photos")}
+        >
+          <PartnerCarPhotoGallery
+            photos={photos}
+            onChange={setPhotos}
+            uploading={uploading}
+            onUploadFiles={onGalleryFiles}
+            invalid={fieldInvalid("photos")}
+            accentColor={ACCENT_GREEN}
+            labels={{
+              upload: cc.selectFiles,
+              uploading: cc.uploading,
+              remove: cc.removeFile,
+              formats: cc.photoFormats
+                .replace("{n}", String(MIN_PUBLIC_PHOTOS))
+                .replace("{max}", String(MAX_PUBLIC_PHOTOS)),
+            }}
+          />
+        </SectionCard>
 
         <SectionCard
           id="main-info"
@@ -2678,28 +2704,6 @@ export function PartnerCreateCarForm({
               </label>
             ))}
           </div>
-        </SectionCard>
-
-        <SectionCard
-          id="photo"
-          title={cc.sections.photo}
-          invalid={fieldInvalid("photos")}
-          changed={isChanged("photos")}
-        >
-          <PartnerCarPhotoGallery
-            photos={photos}
-            onChange={setPhotos}
-            uploading={uploading}
-            onUploadFiles={onGalleryFiles}
-            invalid={fieldInvalid("photos")}
-            accentColor={ACCENT_GREEN}
-            labels={{
-              upload: cc.selectFiles,
-              uploading: cc.uploading,
-              remove: cc.removeFile,
-              formats: cc.photoFormats.replace("{n}", String(MIN_PUBLIC_PHOTOS)),
-            }}
-          />
         </SectionCard>
 
         <SectionCard

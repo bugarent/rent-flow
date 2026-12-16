@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { getAdminSession, getPartnerSession } from "@/lib/auth/sessions";
 import { prisma } from "@/lib/prisma";
-import { MIN_PUBLIC_PHOTOS } from "@/lib/brand";
+import { clampPublicPhotoUrls, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
 import {
   isMandatoryExtra,
   normalizePartnerExtraPrice,
@@ -304,7 +304,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const fileAdmin = adminSession?.user.role === "ADMIN";
     if (!fileOwner && !fileAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     const fileBody = await req.json();
-    const photos: string[] | undefined = fileBody.photos ?? fileBody.images;
+    const filePhotosRaw = fileBody.photos ?? fileBody.images;
+    const photos: string[] | undefined = Array.isArray(filePhotosRaw)
+      ? clampPublicPhotoUrls(filePhotosRaw)
+      : undefined;
     if (fileOwner && photos && photos.length < MIN_PUBLIC_PHOTOS) {
       return NextResponse.json(
         { error: `At least ${MIN_PUBLIC_PHOTOS} public photos are required` },
@@ -541,7 +544,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const adminCorrection = Boolean(isAdmin && body.adminEdit === true);
   const adminPublish = Boolean(adminCorrection && body.publish === true);
   if (isOwner || adminCorrection) {
-    const photos: string[] | undefined = body.photos ?? body.images;
+    const photosRaw = body.photos ?? body.images;
+    const photos: string[] | undefined = Array.isArray(photosRaw)
+      ? clampPublicPhotoUrls(photosRaw)
+      : undefined;
     if (photos && photos.length < MIN_PUBLIC_PHOTOS) {
       return NextResponse.json(
         { error: `At least ${MIN_PUBLIC_PHOTOS} public photos are required` },

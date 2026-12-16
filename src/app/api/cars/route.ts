@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requirePartnerApi } from "@/lib/auth/sessions";
 import { prisma } from "@/lib/prisma";
-import { MIN_PUBLIC_PHOTOS } from "@/lib/brand";
+import { clampPublicPhotoUrls, MIN_PUBLIC_PHOTOS } from "@/lib/brand";
 import {
   normalizePartnerCategorySlug,
   resolveCategorySlugForCar,
@@ -264,7 +264,7 @@ export async function POST(req: Request) {
     } = body;
 
     let description: string | null | undefined = descriptionRaw;
-    const publicPhotos: string[] = photos ?? images ?? [];
+    const publicPhotos = clampPublicPhotoUrls(photos ?? images ?? []);
     const listingStatus =
       String(statusRaw || "").toUpperCase() === "DRAFT" || String(statusRaw || "").toUpperCase() === "HIDDEN"
         ? "DRAFT"

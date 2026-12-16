@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MAX_PUBLIC_PHOTOS } from "@/lib/brand";
 import { prisma } from "@/lib/prisma";
 import { readPreferences } from "@/lib/server/preferences";
 import { toNumber } from "@/lib/utils";
@@ -333,7 +334,7 @@ export default async function CarsPage({
         return (await prisma.car.findMany({
           where: { ...publicListingStatusWhere, partner: publicPartnerWhere },
           include: {
-            photos: { orderBy: { sortOrder: "asc" }, take: 5 },
+            photos: { orderBy: { sortOrder: "asc" }, take: MAX_PUBLIC_PHOTOS },
             extras: { select: { extraServiceId: true, priceEur: true } },
             deliveryPrices: {
               include: {

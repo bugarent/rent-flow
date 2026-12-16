@@ -3,12 +3,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Trash2, Upload } from "lucide-react";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
-import { MIN_PUBLIC_PHOTOS } from "@/lib/brand";
+import { MAX_PUBLIC_PHOTOS } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { SiteImage } from "@/components/ui/site-image";
 import { PartnerImageLightbox } from "@/components/partner/partner-image-lightbox";
 
-const SLOT_COUNT = MIN_PUBLIC_PHOTOS;
+const SLOT_COUNT = MAX_PUBLIC_PHOTOS;
 const LONG_PRESS_MS = 420;
 
 function padSlots(photos: string[]): string[] {
@@ -223,7 +223,7 @@ export function PartnerCarPhotoGallery({
               data-photo-slot={index}
               className={cn(
                 "relative flex min-h-[160px] flex-col overflow-hidden rounded-xl border-2 bg-white shadow-sm transition",
-                invalid && !filled ? "border-red-400" : "border-slate-200",
+                invalid && !filled && index === 0 ? "border-red-400" : "border-slate-200",
                 isDragging && "opacity-60 ring-2 ring-sky-400",
                 isOver && "border-sky-500 bg-sky-50",
                 dragFrom != null && "select-none",

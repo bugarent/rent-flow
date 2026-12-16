@@ -2051,7 +2051,7 @@ function CarResultCard({
 
         {photos.length > 1 ? (
           <div className="absolute bottom-2 left-1/2 z-[6] flex -translate-x-1/2 gap-1">
-            {photos.slice(0, 5).map((_, i) => (
+            {photos.map((_, i) => (
               <button
                 key={i}
                 type="button"

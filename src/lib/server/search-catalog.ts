@@ -1,5 +1,6 @@
 import "server-only";
 
+import { MAX_PUBLIC_PHOTOS } from "@/lib/brand";
 import { publicListingStatusWhere, publicPartnerWhere } from "@/lib/cars/listing-visibility";
 import type { DeliveryPlace, DeliveryPriceRowLike } from "@/lib/delivery/trip-fees";
 import { prisma } from "@/lib/prisma";
@@ -149,7 +150,7 @@ function partnerAliases(partnerId: string) {
   return [...new Set([partnerId.trim(), bare, bare ? `file-partner-${bare}` : ""].filter(Boolean))];
 }
 
-const MAX_PHOTOS = 5;
+const MAX_PHOTOS = MAX_PUBLIC_PHOTOS;
 
 async function loadDbCars(): Promise<{ cars: CatalogCar[]; ok: boolean }> {
   const { isDbCircuitOpen } = await import("@/lib/prisma");
