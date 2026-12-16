@@ -1,6 +1,7 @@
 import { PartnerCreateCarForm } from "@/components/partner/partner-create-car-form";
 import { requirePartner } from "@/lib/auth/guards";
 import { loadPartnerCarFormInitial } from "@/lib/server/partner-car-form-initial";
+import { readPartnerPrimarySector } from "@/lib/server/partner-preferences";
 
 export default async function EditCarPage({
   params,
@@ -16,11 +17,14 @@ export default async function EditCarPage({
     initialTariffs,
     initialMinRentalDays,
     initialCategories,
+    initialPrimarySector,
   } = await loadPartnerCarFormInitial(session.user);
+  const listingSector = initialPrimarySector ?? (await readPartnerPrimarySector());
 
   return (
     <PartnerCreateCarForm
       carId={id}
+      listingSector={listingSector}
       initialDeliveryCatalog={initialDeliveryCatalog}
       initialExtrasCatalog={initialExtrasCatalog}
       initialExtraPrefs={initialExtraPrefs}

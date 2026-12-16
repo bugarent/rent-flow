@@ -19,6 +19,10 @@ import {
 import { loadPartnerDeliveryCatalog } from "@/lib/server/partner-delivery-catalog";
 import type { TariffInterval } from "@/lib/partners/company-settings";
 import {
+  primaryBusinessSector,
+  type PartnerBusinessSector,
+} from "@/lib/partners/business-sectors";
+import {
   listPartnerCarCategoryOptions,
   type PartnerCarCategoryOption,
 } from "@/lib/server/partner-car-categories";
@@ -64,6 +68,7 @@ export async function loadPartnerCarFormInitial(user: SessionUser): Promise<{
   initialTariffs?: TariffInterval[];
   initialMinRentalDays?: 1 | 2;
   initialCategories: PartnerCarCategoryOption[];
+  initialPrimarySector: PartnerBusinessSector | null;
 }> {
   const categoriesPromise = listPartnerCarCategoryOptions();
   try {
@@ -124,6 +129,7 @@ export async function loadPartnerCarFormInitial(user: SessionUser): Promise<{
       initialTariffs: company?.tariffs?.length ? company.tariffs : undefined,
       initialMinRentalDays: company?.minRentalDays === 2 ? 2 : 1,
       initialCategories,
+      initialPrimarySector: company ? primaryBusinessSector(company.businessSectors) : null,
     };
   } catch {
     const initialCategories = await categoriesPromise;
@@ -133,9 +139,15 @@ export async function loadPartnerCarFormInitial(user: SessionUser): Promise<{
         initialDeliveryCatalog: [],
         initialExtrasCatalog: extras.filter((s) => isMandatoryExtra(s)),
         initialCategories,
+        initialPrimarySector: null,
       };
     } catch {
-      return { initialDeliveryCatalog: [], initialExtrasCatalog: [], initialCategories };
+      return {
+        initialDeliveryCatalog: [],
+        initialExtrasCatalog: [],
+        initialCategories,
+        initialPrimarySector: null,
+      };
     }
   }
 }
