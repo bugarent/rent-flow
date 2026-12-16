@@ -170,6 +170,12 @@ export function PartnerPortalTopBar({
     },
   ];
 
+  // Tour cabinets: personal info leads the bar; calendar takes its former slot.
+  const navItems =
+    primarySector === "tour"
+      ? [items[2], items[1], items[0], ...items.slice(3)]
+      : items;
+
   const activeLabel =
     items.find((item) => isActivePath(pathname, item.href, item.mode))?.label ?? "Partner";
 
@@ -215,7 +221,7 @@ export function PartnerPortalTopBar({
         className="hidden min-w-0 flex-1 flex-nowrap items-center gap-x-0.5 overflow-x-auto overscroll-x-contain md:flex [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label={t.other}
       >
-        {items.map((item) => {
+        {navItems.map((item) => {
           const active = isActivePath(pathname, item.href, item.mode);
           const Icon = "icon" in item ? item.icon : null;
           const blocked = gate && !isExtrasItem(item.href);
@@ -282,7 +288,7 @@ export function PartnerPortalTopBar({
 
       <MobileNavDrawer open={menuOpen} onClose={closeMenu} title="Partner" closeLabel="Close menu">
         <nav className="flex flex-col gap-1" aria-label={t.other}>
-          {items.map((item) => {
+          {navItems.map((item) => {
             const active = isActivePath(pathname, item.href, item.mode);
             const Icon = "icon" in item ? item.icon : null;
             const blocked = gate && !isExtrasItem(item.href);
