@@ -396,24 +396,17 @@ function compareLocationChoices(a: LocationChoice, b: LocationChoice) {
   return compareSearchPlaces({ ...a, isCity: isCityChoice(a) }, { ...b, isCity: isCityChoice(b) });
 }
 
+/** Prefix-only match: empty query matches nothing (type to reveal). */
 function locationMatchesQuery(option: LocationChoice, query: string) {
   const q = query.trim().toLowerCase();
-  if (!q) return true;
+  if (!q) return false;
   const label = option.label.trim().toLowerCase();
   const code = option.value.trim().toLowerCase();
-  const country = (option.country || "").trim().toLowerCase();
   const iso2 = (option.countryIso2 || "").trim().toLowerCase();
-  if (
-    label.startsWith(q) ||
-    code.startsWith(q) ||
-    label.includes(q) ||
-    code.includes(q) ||
-    country.includes(q) ||
-    iso2 === q
-  ) {
+  if (label.startsWith(q) || code.startsWith(q) || (q.length === 2 && iso2 === q)) {
     return true;
   }
-  return label.split(/[\s·,—\-]+/).some((part) => part.startsWith(q));
+  return label.split(/[\s·,—\-()/]+/).some((part) => part.length > 0 && part.startsWith(q));
 }
 
 type CountryLocationGroup = {
@@ -503,6 +496,7 @@ export function LocationPicker({
   const { dictionary } = usePreferences();
   const resolvedEmpty = emptyMessage ?? dictionary.home.noLocationsFound;
   const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [query, setQuery] = useState("");
   const [panelStyle, setPanelStyle] = useState<CSSProperties>({});
   const rootRef = useRef<HTMLDivElement>(null);
@@ -518,6 +512,8 @@ export function LocationPicker({
     onChangeRef.current = onChange;
   });
   const selected = options.find((o) => o.value === value);
+  const typedQuery = query.trim();
+  const showSuggestions = open && typedQuery.length > 0;
 
   const filtered = useMemo(
     () => options.filter((option) => locationMatchesQuery(option, query)),
@@ -558,29 +554,30 @@ export function LocationPicker({
     });
   };
 
-  const closePanel = () => {
+  const endEditing = () => {
     setOpen(false);
+    setFocused(false);
     setQuery("");
     if (!valueRef.current && restoreRef.current) onChangeRef.current(restoreRef.current);
   };
 
+  const closePanel = () => {
+    endEditing();
+  };
+
   useEffect(() => {
-    if (!open) return;
+    if (!showSuggestions) return;
     placePanel();
     const onReposition = () => placePanel();
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as Node;
       if (rootRef.current?.contains(target)) return;
       if (panelRef.current?.contains(target)) return;
-      setOpen(false);
-      setQuery("");
-      if (!valueRef.current && restoreRef.current) onChangeRef.current(restoreRef.current);
+      endEditing();
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpen(false);
-        setQuery("");
-        if (!valueRef.current && restoreRef.current) onChangeRef.current(restoreRef.current);
+        endEditing();
         inputRef.current?.blur();
       }
     };
@@ -594,14 +591,26 @@ export function LocationPicker({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [showSuggestions]);
 
-  const displayValue = open ? query : selected?.label ?? "";
+  useEffect(() => {
+    if (!focused || showSuggestions) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target)) return;
+      endEditing();
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [focused, showSuggestions]);
+
+  const displayValue = focused || open ? query : selected?.label ?? "";
 
   const pick = (next: string) => {
     onChange(next);
     setQuery("");
     setOpen(false);
+    setFocused(false);
     inputRef.current?.blur();
   };
 
@@ -659,14 +668,14 @@ export function LocationPicker({
   );
 
   const list =
-    open
+    showSuggestions
       ? createPortal(
           <div
             ref={panelRef}
             className={cn(
               "flex flex-col overflow-hidden rounded-lg border text-left shadow-2xl",
               light
-                ? "border-slate-200 bg-white"
+                ? "border-white/60 bg-white/95 text-slate-800 backdrop-blur-sm"
                 : "border-white/70 bg-[#0b1f4b]/92 text-white backdrop-blur-md",
             )}
             style={panelStyle}
@@ -685,7 +694,7 @@ export function LocationPicker({
                     <li
                       className={cn(
                         "px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide",
-                        light ? "text-slate-400" : "text-white/55",
+                        light ? "text-slate-500" : "text-white/55",
                       )}
                     >
                       {airportsGroup}
@@ -696,7 +705,7 @@ export function LocationPicker({
                     <li
                       className={cn(
                         "px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide",
-                        light ? "text-slate-400" : "text-white/55",
+                        light ? "text-slate-500" : "text-white/55",
                       )}
                     >
                       {citiesGroup}
@@ -722,8 +731,8 @@ export function LocationPicker({
         type="text"
         role="combobox"
         aria-label={ariaLabel}
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
+        aria-expanded={showSuggestions}
+        aria-controls={showSuggestions ? listId : undefined}
         aria-autocomplete="list"
         aria-haspopup="listbox"
         value={displayValue}
@@ -733,18 +742,25 @@ export function LocationPicker({
         spellCheck={false}
         required={required && !value}
         onFocus={() => {
-          setOpen(true);
+          setFocused(true);
           setQuery("");
-          requestAnimationFrame(() => placePanel());
+          setOpen(false);
         }}
         onChange={(e) => {
-          setQuery(e.target.value);
-          setOpen(true);
+          const next = e.target.value;
+          setQuery(next);
+          setFocused(true);
           if (value) onChange("");
+          if (next.trim()) {
+            setOpen(true);
+            requestAnimationFrame(() => placePanel());
+          } else {
+            setOpen(false);
+          }
         }}
         onClick={() => {
-          setOpen(true);
-          placePanel();
+          setFocused(true);
+          if (!query.trim()) setOpen(false);
         }}
         className={
           inputClassName ||
@@ -756,15 +772,16 @@ export function LocationPicker({
       <ChevronDown
         className={cn(
           "h-4 w-4 shrink-0 cursor-pointer transition-transform",
-          open && "rotate-180",
+          showSuggestions && "rotate-180",
           light ? "text-[#e67e22]" : "text-white/80",
         )}
         strokeWidth={2.75}
         aria-hidden
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => {
-          if (open) {
+          if (showSuggestions || focused) {
             closePanel();
+            inputRef.current?.blur();
             return;
           }
           inputRef.current?.focus();
