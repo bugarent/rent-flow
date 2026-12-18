@@ -29,11 +29,10 @@ const TOUR_BANNERS = [
   },
 ] as const;
 
-/** Compact tours promo between hero search and car categories — 4 thematic SEO banners. */
+/** One continuous tours promo strip between hero search and car categories. */
 export function ToursPromoBanner() {
   const { dictionary } = usePreferences();
   const title = dictionary.home.toursPromoTitle;
-  const body = dictionary.home.toursPromoBody;
   const banners = dictionary.home.toursPromoBanners;
 
   useEffect(() => {
@@ -54,20 +53,19 @@ export function ToursPromoBanner() {
             <Compass className="h-4 w-4 shrink-0" aria-hidden />
             <span className="text-[11px] font-bold uppercase tracking-wide">{dictionary.home.tours}</span>
           </div>
-          <h2 className="max-w-3xl text-lg font-extrabold leading-snug text-[#0b1f4b] sm:text-xl">
+          <h2 className="max-w-4xl text-lg font-extrabold leading-snug text-[#0b1f4b] sm:text-xl">
             {title}
           </h2>
-          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-slate-600">{body}</p>
         </div>
 
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-3.5 lg:grid-cols-4">
+        <ul className="grid grid-cols-1 overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 sm:grid-cols-2 lg:grid-cols-4">
           {TOUR_BANNERS.map((banner) => {
             const copy = banners[banner.key];
             return (
               <li key={banner.key} className="min-w-0">
                 <Link
                   href={banner.href}
-                  className="group relative block aspect-[4/5] w-full overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 transition hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d6fe8]"
+                  className="group relative block aspect-[4/5] w-full overflow-hidden focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1d6fe8] sm:aspect-[3/4]"
                 >
                   <SiteImage
                     src={banner.image}
