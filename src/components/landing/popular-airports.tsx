@@ -10,6 +10,7 @@ import { airportCarsLabel } from "@/lib/i18n/airport-cars-label";
 import { CardImage } from "@/components/ui/site-image";
 import { useIntentPrefetch } from "@/lib/client/prefetch-route";
 import { useHomeCountry } from "@/lib/catalog/home-country-store";
+import { airportLandingHref } from "@/lib/seo/airport-landing-href";
 
 const AUTO_MS = 4000;
 /** Cards visible side by side on desktop (lg grid). */
@@ -26,7 +27,7 @@ function AirportCard({
   /** Duplicate slide used only for the infinite loop — hidden from assistive tech. */
   loopCopy?: boolean;
 }) {
-  const href = `/airport/${encodeURIComponent(airport.iata)}`;
+  const href = airportLandingHref(airport.iata, locale);
   const intentPrefetch = useIntentPrefetch();
   const heading = airport.headings?.[locale] || airport.headings?.en || "";
   const action =

@@ -14,6 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
     path: "/register",
     locale,
     keywords: page.keywords,
+    noIndex: true,
   });
 }
 

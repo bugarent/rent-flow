@@ -1,9 +1,11 @@
 import { HomeHeroWithIndividualBooking } from "@/components/landing/home-hero-with-individual-booking";
+import { ToursPromoBanner } from "@/components/landing/tours-promo-banner";
 import { CategorySlider } from "@/components/landing/category-slider";
 import { PopularAirports } from "@/components/landing/popular-airports";
 import { GoogleReviewsCarousel } from "@/components/landing/google-reviews-carousel";
 import { HowItWorksPanel, WhyChooseUsPanel } from "@/components/landing/why-and-how";
 import { JsonLd } from "@/components/seo/json-ld";
+import { airportLandingHref } from "@/lib/seo/airport-landing-href";
 import {
   cachedCountryCovers,
   cachedCustomBookingChannels,
@@ -23,7 +25,7 @@ import { softTimeout } from "@/lib/server/soft-timeout";
 import type { CachedPublicRead } from "@/lib/server/public-data-cache";
 import { staticHomepageAirports } from "@/lib/server/homepage";
 import { bookingCountsByPickupIata } from "@/lib/server/airport-popularity";
-import { airportCountryIso2, findSearchPlace, normalizeLocationCode } from "@/lib/catalog/search-places";
+import { airportCountryIso2, findSearchPlace } from "@/lib/catalog/search-places";
 import { airportCardLinkLabel, popularCardHeadings } from "@/lib/seo/location-link-label";
 import { carsInPlaceLabels } from "@/lib/i18n/place-phrase";
 import { readPreferences } from "@/lib/server/preferences";
@@ -147,12 +149,13 @@ export async function HomeBelowFold() {
     popularPlacesListName(locale),
     popularAirports.map((a) => ({
       name: airportCardLinkLabel(a.iata, locale),
-      path: `/airport/${encodeURIComponent(normalizeLocationCode(a.iata))}`,
+      path: airportLandingHref(a.iata, locale),
     })),
   );
 
   return (
     <>
+      <ToursPromoBanner />
       {popularAirports.length ? <JsonLd data={placesJsonLd} /> : null}
       <CategorySlider
         categories={categories.map((c) => ({

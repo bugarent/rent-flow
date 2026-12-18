@@ -14,7 +14,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const tour = await getCatalogTour(slug);
-  if (!tour) return {};
+  // notFound() here so crawlers get HTTP 404 instead of a soft-200 shell.
+  if (!tour) notFound();
   const { locale } = await readPreferences();
   return buildPageMetadata({
     title: `${tour.title} · €${tour.priceEur}`,

@@ -14,9 +14,11 @@ const PublicChrome = dynamic(
 export function PublicShell({
   children,
   footerContact,
+  footerExtra,
 }: {
   children: React.ReactNode;
   footerContact?: FooterContactConfig | null;
+  footerExtra?: React.ReactNode;
 }) {
   const pathname = usePathname() || "/";
   const contact = useResolvedFooterContact(footerContact);
@@ -33,7 +35,7 @@ export function PublicShell({
   const isHome = pathname === "/";
 
   return (
-    <PublicChrome contact={contact} isHome={isHome}>
+    <PublicChrome contact={contact} isHome={isHome} footerExtra={footerExtra}>
       {children}
     </PublicChrome>
   );

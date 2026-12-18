@@ -125,6 +125,11 @@ export function clearSeoLocationCache() {
   seoLocationInflight = null;
 }
 
+/** Last successful list (even after TTL) — use as softTimeout fallback so landings never soft-404. */
+export function peekSeoLocations(): SeoLocation[] | null {
+  return seoLocationCache.peek();
+}
+
 export async function listSeoLocations(): Promise<SeoLocation[]> {
   const cached = seoLocationCache.get();
   if (cached) return cached;

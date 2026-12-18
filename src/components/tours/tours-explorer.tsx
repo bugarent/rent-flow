@@ -11,6 +11,7 @@ import { placeLabel, regionName } from "@/lib/i18n/place-label";
 import { uiText } from "@/lib/i18n/ui-text";
 import { toursCatalogHeading, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
 import type { PublicTourOffer, TourPlaceCard } from "@/lib/tours/tours-catalog";
+import { tourPlacePath } from "@/lib/tours/tour-public-paths";
 import { tourPerPersonPriceLabel, tourScheduleDayLabel } from "@/lib/tours/tour-story";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 
@@ -35,12 +36,15 @@ export function ToursExplorer({
   tours,
   unknownPlace,
   date,
+  documentHeading,
 }: {
   places: TourPlaceCard[];
   activePlace: TourPlaceCard | null;
   tours: PublicTourOffer[];
   unknownPlace: boolean;
   date: string;
+  /** Unique H1 for destination landing pages (`/tours/place/[code]`). */
+  documentHeading?: string;
 }) {
   const router = useRouter();
   const { dictionary, locale, formatPrice } = usePreferences();
@@ -53,11 +57,11 @@ export function ToursExplorer({
     regionName(locale, card.countryIso2, card.country || worldCountryName(card.countryIso2));
 
   const hrefFor = (code: string, nextDate = tripDate) => {
-    const params = new URLSearchParams();
-    if (code) params.set("place", code);
-    if (nextDate) params.set("date", nextDate);
-    const query = params.toString();
-    return query ? `/tours?${query}` : "/tours";
+    if (code) {
+      const base = tourPlacePath(code);
+      return nextDate ? `${base}?date=${encodeURIComponent(nextDate)}` : base;
+    }
+    return nextDate ? `/tours?date=${encodeURIComponent(nextDate)}` : "/tours";
   };
 
   const submit = (event: FormEvent) => {
@@ -71,7 +75,7 @@ export function ToursExplorer({
     <div className="min-w-0 bg-white">
       <ToursBanner>
         <h1 className="max-w-3xl text-2xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(2,6,23,0.65)] sm:text-3xl md:text-4xl">
-          {toursHeroTitle(locale)}
+          {documentHeading || toursHeroTitle(locale)}
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/95 [text-shadow:0_1px_6px_rgba(2,6,23,0.7)] sm:text-base">
           {toursHeroSubtitle(locale)}

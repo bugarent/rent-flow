@@ -73,7 +73,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { iata } = await params;
   const [{ found }, { locale }] = await Promise.all([loadAirports(iata), readPreferences()]);
-  if (!found) return { title: iata.toUpperCase(), robots: { index: false, follow: true } };
+  // Real HTTP 404 from metadata — avoids soft-200 "Page not found" bodies.
+  if (!found) notFound();
   const card = withAutoTitleTranslations(found);
   const airportName = airportNameOf(found);
   const code = normalizeLocationCode(found.iata);

@@ -11,7 +11,6 @@ import {
   locationPageBottomClass,
 } from "@/components/seo/location-landing-sections";
 import { SiteImage } from "@/components/ui/site-image";
-import { SEO_SITE_NAME } from "@/lib/brand";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import {
   buildBreadcrumbJsonLd,
@@ -26,6 +25,7 @@ import {
   listSeoLocations,
   locationLandingCopy,
   parseSeoLandingPath,
+  peekSeoLocations,
   seoLandingLanguageAlternates,
   seoLandingPath,
   seoLandingStaticParams,
@@ -47,9 +47,18 @@ async function loadLocation(locale: string, seoLanding: string): Promise<{
 } | null> {
   const parsed = parseSeoLandingPath(locale, seoLanding);
   if (!parsed) return null;
-  const locations = await softTimeout(listSeoLocations(), [], 4000);
+  // Never fall back to [] — empty timeout was soft-404 + noindex for real landings.
+  const fallback = peekSeoLocations() ?? [];
+  const locations = await softTimeout(listSeoLocations(), fallback, 8000);
   const location = findSeoLocationBySlug(locations, parsed.slug);
-  if (!location) return null;
+  if (!location) {
+    if (!locations.length) {
+      const retry = await softTimeout(listSeoLocations(), peekSeoLocations() ?? [], 12000);
+      const found = findSeoLocationBySlug(retry, parsed.slug);
+      if (found) return { parsed, location: found, locations: retry };
+    }
+    return null;
+  }
   return { parsed, location, locations };
 }
 
@@ -65,7 +74,8 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, seoLanding } = await params;
   const loaded = await loadLocation(locale, seoLanding);
-  if (!loaded) return { title: SEO_SITE_NAME, robots: { index: false, follow: true } };
+  // Call notFound() from metadata so Netlify/Next emit a real HTTP 404 (not soft-200).
+  if (!loaded) notFound();
   const { parsed, location } = loaded;
   const copy = locationLandingCopy(location, parsed.locale);
   const path = seoLandingPath(parsed.locale, location.slug);

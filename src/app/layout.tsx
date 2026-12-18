@@ -25,6 +25,11 @@ import {
   buildWebSiteJsonLd,
 } from "@/lib/seo/json-ld";
 import { getPageSeo } from "@/lib/seo/pages";
+import { PopularDestinations } from "@/components/seo/popular-destinations";
+
+async function PopularDestinationsFooter({ locale }: { locale: Awaited<ReturnType<typeof readPreferences>>["locale"] }) {
+  return <PopularDestinations locale={locale} variant="footer" limit={24} />;
+}
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -183,7 +188,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           ]}
         />
         <AppProviders locale={locale} currency={currency} fxRates={fxRates}>
-          <PublicShell footerContact={footerContact}>
+          <PublicShell
+            footerContact={footerContact}
+            footerExtra={
+              portal ? null : (
+                <div className="bg-[#071536]">
+                  <PopularDestinationsFooter locale={locale} />
+                </div>
+              )
+            }
+          >
             {children}
           </PublicShell>
         </AppProviders>

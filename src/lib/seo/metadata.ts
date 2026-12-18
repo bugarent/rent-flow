@@ -65,16 +65,13 @@ export function buildPageMetadata({
   const safeTitle = title.trim() || SEO_SITE_NAME;
   const safeDescription = description.trim() || safeTitle;
   const ogImage = image.startsWith("http") ? image : absoluteUrl(image);
+  // Only emit hreflang when the page provides real locale URLs. Fabricating en/ka/ru
+  // that all point at the same path confuses crawlers on hubs like /tours and /.
   const languageMap = languages
     ? Object.fromEntries(
         Object.entries(languages).map(([key, href]) => [key, absoluteUrl(href)]),
       )
-    : {
-        "x-default": url,
-        en: url,
-        ka: url,
-        ru: url,
-      };
+    : undefined;
 
   return {
     title: safeTitle,
@@ -83,7 +80,7 @@ export function buildPageMetadata({
     keywords: keywords.length ? keywords : undefined,
     alternates: {
       canonical: url,
-      languages: languageMap,
+      ...(languageMap ? { languages: languageMap } : {}),
     },
     openGraph: {
       type,
