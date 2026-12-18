@@ -46,19 +46,19 @@ export function ToursPromoBanner({ tours }: { tours: HomepageTourCard[] }) {
   return (
     <section
       id="tours"
-      className="relative w-full min-w-0 scroll-mt-24 overflow-x-clip bg-gradient-to-b from-slate-50 to-white px-4 py-6 sm:py-8"
+      className="relative w-full min-w-0 scroll-mt-24 overflow-x-clip bg-gradient-to-b from-slate-50 to-white px-4 py-5 sm:py-6"
     >
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:gap-5 lg:flex-row lg:items-center lg:gap-8">
-        <div className="min-w-0 flex-1">
-          <div className="mb-2 inline-flex items-center gap-2 text-[#1d6fe8]">
-            <Compass className="h-5 w-5 shrink-0" aria-hidden />
-            <span className="text-xs font-bold uppercase tracking-wide">{dictionary.home.tours}</span>
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:gap-6">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="mb-1.5 inline-flex items-center gap-2 text-[#1d6fe8]">
+            <Compass className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="text-[11px] font-bold uppercase tracking-wide">{dictionary.home.tours}</span>
           </div>
-          <h2 className="text-xl font-extrabold leading-snug text-[#0b1f4b] sm:text-2xl">{title}</h2>
-          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-[15px]">{body}</p>
+          <h2 className="text-lg font-extrabold leading-snug text-[#0b1f4b] sm:text-xl">{title}</h2>
+          <p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600">{body}</p>
           <a
             href="#tours-preview"
-            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-md bg-[#1d6fe8] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#1558c0] sm:mt-4"
+            className="mt-3 inline-flex h-10 w-fit max-w-full items-center justify-center rounded-md bg-[#1d6fe8] px-4 text-sm font-bold text-white hover:bg-[#1558c0]"
           >
             {cta}
           </a>
@@ -66,11 +66,11 @@ export function ToursPromoBanner({ tours }: { tours: HomepageTourCard[] }) {
 
         <div id="tours-preview" className="min-w-0 w-full lg:max-w-xl lg:flex-[1.1]">
           {preview.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-5 text-center text-sm font-medium text-slate-600">
+            <p className="rounded-xl border border-slate-200 bg-white px-4 py-4 text-sm leading-relaxed text-slate-600 sm:py-5">
               {dictionary.home.toursEmpty}
             </p>
           ) : (
-            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-2.5">
               {preview.map((tour) => {
                 const price =
                   typeof tour.priceFromEur === "number" && tour.priceFromEur > 0
@@ -82,10 +82,10 @@ export function ToursPromoBanner({ tours }: { tours: HomepageTourCard[] }) {
                       href={`/cars/${encodeURIComponent(tour.id)}`}
                       className="flex h-full min-w-0 items-stretch gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:border-[#1d6fe8]/40 hover:shadow-md sm:flex-col sm:gap-0"
                     >
-                      <div className="relative h-16 w-24 shrink-0 bg-slate-100 sm:aspect-[16/10] sm:h-auto sm:w-full">
+                      <div className="relative h-14 w-20 shrink-0 bg-slate-100 sm:aspect-[16/10] sm:h-auto sm:w-full">
                         <CardImage src={tour.imageUrl} alt={tour.title} />
                       </div>
-                      <div className="flex min-w-0 flex-1 flex-col justify-center py-2 pe-3 sm:p-3">
+                      <div className="flex min-w-0 flex-1 flex-col justify-center py-1.5 pe-3 sm:p-2.5">
                         <p className="line-clamp-2 text-sm font-bold leading-snug text-[#0b1f4b]">{tour.title}</p>
                         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-500">
                           <span>{tourDaysBadge(locale, tour.dayCount)}</span>

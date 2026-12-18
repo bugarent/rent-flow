@@ -14,7 +14,7 @@ import {
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { prefetchFullRoute } from "@/lib/client/prefetch-route";
-import { CalendarDays, ChevronDown, Clock3, Globe, MapPin, Plane, PlaneTakeoff, BadgeCheck, ShieldCheck, Zap } from "lucide-react";
+import { CalendarDays, ChevronDown, Clock3, Globe, MapPin, Plane, PlaneTakeoff } from "lucide-react";
 import type { CatalogAirport } from "@/lib/catalog/airports";
 import { findSearchPlace, isCityLocationCode } from "@/lib/catalog/search-places";
 import { defaultSearchDateRange } from "@/lib/catalog/default-search-dates";
@@ -115,7 +115,7 @@ function FieldShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-11 items-center gap-2 rounded-lg border border-white/60 bg-white/75 px-2.5 py-1.5 text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-colors focus-within:bg-white sm:min-h-8 sm:py-1">
+    <div className="flex min-h-9 items-center gap-1.5 rounded-lg border border-white/60 bg-white/75 px-2 py-1 text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-colors focus-within:bg-white sm:min-h-8">
       <span className="shrink-0 text-[#1A3B5D]/80">{icon}</span>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
@@ -334,22 +334,22 @@ function DateTimeField({
   isTimeDisabled?: (value: string) => boolean;
 }) {
   return (
-    <FieldShell icon={<CalendarDays className="h-4 w-4" />}>
-      <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5">
+    <FieldShell icon={<CalendarDays className="h-3.5 w-3.5" />}>
+      <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1">
         <button
           type="button"
           onClick={onOpenCalendar}
-          className="min-h-8 min-w-0 flex-1 truncate bg-transparent py-0 text-left text-sm font-medium text-slate-800 outline-none"
+          className="min-h-7 min-w-0 flex-1 truncate bg-transparent py-0 text-left text-sm font-medium text-slate-800 outline-none"
         >
           {dateLabel}
         </button>
-        <span className="h-5 w-px shrink-0 bg-slate-200" aria-hidden />
-        <Clock3 className="h-4 w-4 shrink-0 text-[#1A3B5D]/80" aria-hidden />
+        <span className="h-4 w-px shrink-0 bg-slate-200" aria-hidden />
+        <Clock3 className="h-3.5 w-3.5 shrink-0 text-[#1A3B5D]/80" aria-hidden />
         <select
           value={time}
           aria-label={timeLabel}
           onChange={(e) => onTimeChange(e.target.value)}
-          className="min-h-8 w-[5.25rem] shrink-0 bg-transparent text-sm font-medium text-slate-800 outline-none"
+          className="min-h-7 w-[4.75rem] shrink-0 bg-transparent text-sm font-medium text-slate-800 outline-none"
           required
         >
           {TIME_OPTIONS.map((value) => (
@@ -797,6 +797,7 @@ export function AirportSearch({
 
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState(SAME_AS_PICKUP);
+  const [differentDropoff, setDifferentDropoff] = useState(false);
   const [minPickupDate, setMinPickupDate] = useState("");
   const [pickupDate, setPickupDate] = useState(() => defaultSearchDateRange().pickupDate);
   const [dropoffDate, setDropoffDate] = useState(() => defaultSearchDateRange().dropoffDate);
@@ -984,7 +985,7 @@ export function AirportSearch({
     if (!showIndividualBooking) setCustomBookingOpen(false);
   }, [showIndividualBooking]);
   const ctaButtonClass =
-    "flex min-h-11 min-w-0 w-full items-center justify-center rounded-lg bg-[#15803d] px-3 py-2.5 text-center text-[11px] font-extrabold uppercase leading-tight tracking-wide text-white shadow-[0_3px_10px_rgba(21,128,61,0.28)] hover:bg-[#166534] sm:min-h-9 sm:px-4 sm:text-sm";
+    "flex min-h-10 min-w-0 w-full items-center justify-center rounded-lg bg-[#15803d] px-3 py-2 text-center text-[11px] font-extrabold uppercase leading-tight tracking-wide text-white shadow-[0_3px_10px_rgba(21,128,61,0.28)] hover:bg-[#166534] sm:min-h-9 sm:px-4 sm:text-sm";
 
   /** Results URL for the current form, or null while the trip is incomplete. */
   const searchHref = (): string | null => {
@@ -1032,7 +1033,7 @@ export function AirportSearch({
   const fieldClass =
     "w-full min-w-0 bg-transparent text-sm font-medium text-slate-800 outline-none [appearance:auto]";
   const labelClass =
-    "mb-0.5 block text-left text-[11px] font-semibold leading-none text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)]";
+    "mb-0.5 block text-left text-[10px] font-semibold leading-none text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
 
   const [searchMode, setSearchMode] = useState<"cars" | "tours">("cars");
 
@@ -1061,15 +1062,15 @@ export function AirportSearch({
     <form
       onSubmit={submit}
       className={cn(
-        "box-border w-full min-w-0 max-w-full overflow-x-clip rounded-2xl border border-white/30 bg-[#0b1f4b]/20 px-3 py-1.5 text-white shadow-xl backdrop-blur-[2px] transition-[box-shadow,border-color] sm:px-3.5 sm:py-2",
+        "box-border w-full min-w-0 max-w-full overflow-x-clip rounded-2xl border border-white/30 bg-[#0b1f4b]/20 px-2.5 py-1.5 text-white shadow-xl backdrop-blur-[2px] transition-[box-shadow,border-color] sm:px-3 sm:py-1.5",
         searchAttention &&
           "border-emerald-300 shadow-[0_0_0_3px_rgba(52,211,153,0.55),0_8px_28px_rgba(15,23,42,0.35)] animate-[home-search-pulse_1.1s_ease-in-out_3]",
       )}
     >
       <div
         role="tablist"
-        aria-label={dictionary.home.searchTitle}
-        className="mb-1.5 grid grid-cols-2 gap-1 rounded-xl border border-white/35 bg-[#061229]/45 p-1 sm:mb-2"
+        aria-label={`${dictionary.home.searchModeCars} / ${dictionary.home.searchModeTours}`}
+        className="mb-1.5 flex w-full max-w-xs overflow-hidden rounded-md bg-[#061229]/55 p-0.5 ring-1 ring-white/20 sm:mb-1.5"
       >
         <button
           type="button"
@@ -1080,10 +1081,10 @@ export function AirportSearch({
             document.getElementById("home-search")?.scrollIntoView({ behavior: "smooth", block: "center" });
           }}
           className={cn(
-            "min-h-10 rounded-lg px-3 text-sm font-extrabold tracking-wide transition sm:min-h-9",
+            "min-h-8 flex-1 rounded px-2 text-xs font-bold tracking-wide transition sm:text-[13px]",
             searchMode === "cars"
-              ? "bg-white text-[#0b1f4b] shadow-sm"
-              : "bg-transparent text-white/90 hover:bg-white/10",
+              ? "bg-[#15803d] text-white shadow-sm"
+              : "bg-transparent text-white/70 hover:text-white",
           )}
         >
           {dictionary.home.searchModeCars}
@@ -1094,10 +1095,10 @@ export function AirportSearch({
           aria-selected={searchMode === "tours"}
           onClick={goToToursSection}
           className={cn(
-            "min-h-10 rounded-lg px-3 text-sm font-extrabold tracking-wide transition sm:min-h-9",
+            "min-h-8 flex-1 rounded px-2 text-xs font-bold tracking-wide transition sm:text-[13px]",
             searchMode === "tours"
-              ? "bg-white text-[#0b1f4b] shadow-sm"
-              : "bg-transparent text-white/90 hover:bg-white/10",
+              ? "bg-[#15803d] text-white shadow-sm"
+              : "bg-transparent text-white/70 hover:text-white",
           )}
         >
           {dictionary.home.searchModeTours}
@@ -1115,38 +1116,13 @@ export function AirportSearch({
           {categoryHint}
         </p>
       ) : null}
-      <ul className="mb-1.5 grid grid-cols-2 gap-1 sm:mb-2 sm:grid-cols-3 sm:gap-1.5">
-        {(
-          [
-            { icon: ShieldCheck, label: dictionary.home.trustFreeCancellation },
-            { icon: BadgeCheck, label: dictionary.home.trustNoHiddenFees },
-            { icon: Zap, label: dictionary.home.trustInstantConfirmation },
-          ] as const
-        ).map((item, index) => (
-          <li
-            key={item.label}
-            className={index === 2 ? "col-span-2 justify-self-center sm:col-span-1 sm:justify-self-stretch" : ""}
-          >
-            <span className="inline-flex h-7 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-white/70 bg-white/75 px-2.5 text-[11px] backdrop-blur-sm font-semibold tracking-wide text-[#0b1f4b] shadow-[0_1px_2px_rgba(15,23,42,0.12)] sm:h-8 sm:px-3 sm:text-[12px]">
-              <item.icon className="h-3.5 w-3.5 shrink-0 text-emerald-700" aria-hidden />
-              <span className="truncate">{item.label}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
 
-      <p className="mb-1 text-center text-sm font-extrabold uppercase tracking-wide text-white [text-shadow:0_1px_3px_rgba(2,6,23,0.7)] sm:text-base md:text-lg">
-        {dictionary.home.searchTitle}
-      </p>
-
-      {/* While places are still loading the row keeps its space, so the form does not jump. */}
-      {countries.length > 0 || options.length === 0 ? (
-        <div className="mb-1.5 flex flex-col gap-1 sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,50%)_minmax(0,1fr)] sm:items-center sm:gap-x-2">
-          <span className="text-left text-[11px] font-semibold leading-none text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:justify-self-start sm:whitespace-nowrap">
-            {dictionary.home.searchCountry}
-          </span>
-          <div className="min-w-0 w-full">
-            <div className="min-h-11 rounded-lg border border-white/60 bg-white/75 px-2.5 py-1.5 text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-colors focus-within:bg-white sm:min-h-8 sm:py-1">
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-x-2 sm:gap-y-1.5">
+        {/* While places are still loading the row keeps its space, so the form does not jump. */}
+        {countries.length > 0 || options.length === 0 ? (
+          <label className="block sm:col-span-2">
+            <span className={labelClass}>{dictionary.home.searchCountry}</span>
+            <div className="min-h-9 rounded-lg border border-white/60 bg-white/75 px-2 py-1 text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-colors focus-within:bg-white sm:min-h-8">
               <CountryPicker
                 countries={countries}
                 value={countryIso2}
@@ -1154,15 +1130,12 @@ export function AirportSearch({
                 locked={locked}
               />
             </div>
-          </div>
-          <div className="hidden sm:block" aria-hidden="true" />
-        </div>
-      ) : null}
+          </label>
+        ) : null}
 
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-        <label className="block">
+        <label className="block sm:col-span-2">
           <span className={labelClass}>{dictionary.home.pickupLocation}</span>
-          <FieldShell icon={<PlaneTakeoff className="h-4 w-4" />}>
+          <FieldShell icon={<PlaneTakeoff className="h-3.5 w-3.5" />}>
             <LocationPicker
               options={locationChoices}
               value={pickup}
@@ -1176,27 +1149,48 @@ export function AirportSearch({
           </FieldShell>
         </label>
 
-        <label className="block">
-          <span className={labelClass}>{dictionary.home.dropoffLocation}</span>
-          <FieldShell icon={<MapPin className="h-4 w-4" />}>
-            <LocationPicker
-              options={dropoffChoices}
-              value={dropoff}
-              onChange={setDropoff}
-              placeholder={dictionary.home.sameAsPickup}
-              ariaLabel={dictionary.home.dropoffLocation}
-              required
-              restoreOnClear={SAME_AS_PICKUP}
-              airportsGroup={useLocationGroups ? dictionary.home.airportsGroup : undefined}
-              citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
-            />
-          </FieldShell>
+        <label className="flex min-h-8 cursor-pointer items-center gap-2 sm:col-span-2">
+          <input
+            type="checkbox"
+            checked={differentDropoff}
+            onChange={(e) => {
+              const on = e.target.checked;
+              setDifferentDropoff(on);
+              if (!on) {
+                setDropoff(SAME_AS_PICKUP);
+                setDropoffAddress("");
+              }
+            }}
+            className="h-4 w-4 shrink-0 rounded border-white/50 bg-white/80 text-[#15803d] accent-[#15803d]"
+          />
+          <span className="text-[11px] font-semibold text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-xs">
+            {dictionary.home.differentDropoff}
+          </span>
         </label>
+
+        {differentDropoff ? (
+          <label className="block sm:col-span-2">
+            <span className={labelClass}>{dictionary.home.dropoffLocation}</span>
+            <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
+              <LocationPicker
+                options={dropoffChoices}
+                value={dropoff}
+                onChange={setDropoff}
+                placeholder={dictionary.home.sameAsPickup}
+                ariaLabel={dictionary.home.dropoffLocation}
+                required
+                restoreOnClear={SAME_AS_PICKUP}
+                airportsGroup={useLocationGroups ? dictionary.home.airportsGroup : undefined}
+                citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
+              />
+            </FieldShell>
+          </label>
+        ) : null}
 
         {pickupIsCity ? (
           <label className="block sm:col-span-2">
             <span className={labelClass}>{dictionary.home.pickupAddress}</span>
-            <FieldShell icon={<MapPin className="h-4 w-4" />}>
+            <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
               <input
                 type="text"
                 value={pickupAddress}
@@ -1208,10 +1202,10 @@ export function AirportSearch({
           </label>
         ) : null}
 
-        {dropoffIsCity ? (
+        {differentDropoff && dropoffIsCity ? (
           <label className="block sm:col-span-2">
             <span className={labelClass}>{dictionary.home.dropoffAddress}</span>
-            <FieldShell icon={<MapPin className="h-4 w-4" />}>
+            <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
               <input
                 type="text"
                 value={dropoffAddress}
