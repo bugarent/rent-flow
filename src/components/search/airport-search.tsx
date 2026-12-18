@@ -1069,7 +1069,7 @@ export function AirportSearch({
       <div
         role="tablist"
         aria-label={`${dictionary.home.searchModeCars} / ${dictionary.home.searchModeTours}`}
-        className="mb-1.5 flex w-full max-w-xs overflow-hidden rounded-md bg-[#061229]/55 p-0.5 ring-1 ring-white/20"
+        className="mb-1.5 mx-auto flex w-[80%] max-w-md justify-center gap-1.5 rounded-md bg-[#061229]/55 p-0.5 ring-1 ring-white/20"
       >
         <button
           type="button"
@@ -1077,7 +1077,7 @@ export function AirportSearch({
           aria-selected={searchMode === "cars"}
           onClick={() => setSearchMode("cars")}
           className={cn(
-            "min-h-8 flex-1 rounded px-2 text-xs font-bold tracking-wide transition sm:text-[13px]",
+            "min-h-8 min-w-0 flex-1 truncate rounded px-2 text-xs font-bold tracking-wide transition sm:text-[13px]",
             searchMode === "cars"
               ? "bg-[#15803d] text-white shadow-sm"
               : "bg-transparent text-white/70 hover:text-white",
@@ -1091,7 +1091,7 @@ export function AirportSearch({
           aria-selected={searchMode === "tours"}
           onClick={() => setSearchMode("tours")}
           className={cn(
-            "min-h-8 flex-1 rounded px-2 text-xs font-bold tracking-wide transition sm:text-[13px]",
+            "min-h-8 min-w-0 flex-1 truncate rounded px-2 text-xs font-bold tracking-wide transition sm:text-[13px]",
             searchMode === "tours"
               ? "bg-[#15803d] text-white shadow-sm"
               : "bg-transparent text-white/70 hover:text-white",
