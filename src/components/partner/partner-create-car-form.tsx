@@ -650,32 +650,62 @@ export function PartnerCreateCarForm({
   const moneySymbol = partnerCurrencySymbol(pricingCurrency);
   const toEur = (amount: string | number | null | undefined) =>
     partnerAmountToEur(amount, pricingCurrency, fxRates);
-  const commitSticky = (display: string, pin: StickyMoneyPin | undefined): StickyMoneyPin => {
-    if (pin && !pin.edited) return { ...pin, edited: false };
+  const commitStickyAt = (
+    display: string,
+    pin: StickyMoneyPin | undefined,
+    currency: PartnerDisplayCurrency,
+    rates: FxRates,
+  ): StickyMoneyPin => {
+    // Unedited pin with a typed amount stays exactly as entered (FX only refreshes EUR snapshot).
+    if (pin && !pin.edited && String(pin.amount || "").trim() !== "") {
+      return {
+        amount: pin.amount,
+        currency: pin.currency,
+        priceEur: String(partnerAmountToEur(pin.amount, pin.currency, rates)),
+        edited: false,
+      };
+    }
     const amount = String(display ?? "").trim();
     const blank = amount === "" || amount === "." || amount === "-";
     return {
       amount: blank ? "" : amount,
-      currency: pricingCurrency,
-      priceEur: blank ? "" : String(toEur(amount)),
+      currency,
+      priceEur: blank ? "" : String(partnerAmountToEur(amount, currency, rates)),
       edited: false,
     };
   };
-  const markTierEdited = (index: number) => {
+  const commitSticky = (display: string, pin: StickyMoneyPin | undefined): StickyMoneyPin =>
+    commitStickyAt(display, pin, pricingCurrency, fxRates);
+  const writeDepositPin = (value: string) => {
+    const amount = String(value ?? "").trim();
+    const blank = amount === "" || amount === "." || amount === "-";
+    depositPinRef.current = {
+      amount: blank ? "" : amount,
+      currency: pricingCurrency,
+      priceEur: blank ? "" : String(toEur(amount)),
+      edited: true,
+    };
+    setDeposit(value);
+  };
+  const writeTierPin = (index: number, value: string) => {
     const pins = tierPinsRef.current;
     while (pins.length <= index) {
       pins.push({ amount: "", currency: pricingCurrency, priceEur: "", edited: false });
     }
-    pins[index] = { ...pins[index], edited: true };
-  };
-  const markDepositEdited = () => {
-    const prev = depositPinRef.current;
-    depositPinRef.current = {
-      amount: prev?.amount ?? "",
-      currency: prev?.currency ?? pricingCurrency,
-      priceEur: prev?.priceEur ?? "",
+    const amount = String(value ?? "").trim();
+    const blank = amount === "" || amount === "." || amount === "-";
+    pins[index] = {
+      amount: blank ? "" : amount,
+      currency: pricingCurrency,
+      priceEur: blank ? "" : String(toEur(amount)),
       edited: true,
     };
+    setTariffPrices((prev) => {
+      const next = [...prev];
+      while (next.length <= index) next.push("");
+      next[index] = value;
+      return next;
+    });
   };
   const fromEurLabel = (amountEur: number) => formatMoney(amountEur, pricingCurrency, fxRates);
 
@@ -685,7 +715,25 @@ export function PartnerCreateCarForm({
   const [fxStampSeen, setFxStampSeen] = useState("");
   if (moneyCtx && fxStamp !== fxStampSeen) {
     setFxStampSeen(fxStamp);
-    setFxRates(moneyCtx.fxRates);
+    const rates = moneyCtx.fxRates;
+    setFxRates(rates);
+    const cur = moneyCtx.pricingCurrency ?? pricingCurrency;
+    // Re-show from pins: same currency → exact typed figure; other currency → fresh conversion.
+    const dep = depositPinRef.current;
+    if (dep && (String(dep.amount || "").trim() !== "" || dep.priceEur !== "")) {
+      setDeposit(displayStickyMoney(dep, cur, rates) || "0");
+    }
+    if (tierPinsRef.current.some((pin) => String(pin.amount || "").trim() !== "" || pin.priceEur !== "")) {
+      setTariffPrices((rows) =>
+        rows.map((value, i) => {
+          const pin = tierPinsRef.current[i];
+          if (pin && (String(pin.amount || "").trim() !== "" || pin.priceEur !== "")) {
+            return displayStickyMoney(pin, cur, rates);
+          }
+          return value;
+        }),
+      );
+    }
   }
 
   const displayCurrencyRef = useRef(pricingCurrency);
@@ -698,9 +746,16 @@ export function PartnerCreateCarForm({
     const from = pricingCurrency;
     const to = headerCurrency;
     const rates = moneyCtx.fxRates;
+    // Freeze in-progress edits into pins at the currency they were typed in, then
+    // refresh every deposit/tariff field from those pins (never chain-rebase the display).
+    depositPinRef.current = commitStickyAt(deposit, depositPinRef.current ?? undefined, from, rates);
+    const frozenTiers = tariffPrices.map((value, i) =>
+      commitStickyAt(value, tierPinsRef.current[i], from, rates),
+    );
+    tierPinsRef.current = frozenTiers;
     setPricingCurrency(to);
-    setDeposit((value) => rebaseMoneyField(value, from, to, rates));
-    setTariffPrices((rows) => rows.map((value) => rebaseMoneyField(value, from, to, rates)));
+    setDeposit(displayStickyMoney(depositPinRef.current, to, rates) || "0");
+    setTariffPrices(frozenTiers.map((pin) => displayStickyMoney(pin, to, rates)));
     setExtraSelections((rows) =>
       rows.map((row) => ({ ...row, priceEur: rebaseMoneyField(row.priceEur, from, to, rates) })),
     );
@@ -2298,15 +2353,7 @@ export function PartnerCreateCarForm({
                   symbol={moneySymbol}
                   value={tariffPrices[index] ?? ""}
                   invalid={fieldInvalid(`tariff-${index}`)}
-                  onChange={(v) => {
-                    markTierEdited(index);
-                    setTariffPrices((prev) => {
-                      const next = [...prev];
-                      while (next.length <= index) next.push("");
-                      next[index] = v;
-                      return next;
-                    });
-                  }}
+                  onChange={(v) => writeTierPin(index, v)}
                 />
               </Field>
             ))}
@@ -2318,15 +2365,7 @@ export function PartnerCreateCarForm({
                 symbol={moneySymbol}
                 value={tariffPrices[tariffIntervals.length] ?? ""}
                 invalid={fieldInvalid(`tariff-${tariffIntervals.length}`)}
-                onChange={(v) => {
-                  markTierEdited(tariffIntervals.length);
-                  setTariffPrices((prev) => {
-                    const next = [...prev];
-                    while (next.length <= tariffIntervals.length) next.push("");
-                    next[tariffIntervals.length] = v;
-                    return next;
-                  });
-                }}
+                onChange={(v) => writeTierPin(tariffIntervals.length, v)}
               />
             </Field>
           </div>
@@ -2366,10 +2405,7 @@ export function PartnerCreateCarForm({
               <MoneyInput
                 symbol={moneySymbol}
                 value={deposit}
-                onChange={(v) => {
-                  markDepositEdited();
-                  setDeposit(v);
-                }}
+                onChange={(v) => writeDepositPin(v)}
                 invalid={fieldInvalid("deposit")}
               />
             </Field>

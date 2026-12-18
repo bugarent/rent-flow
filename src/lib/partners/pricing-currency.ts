@@ -73,9 +73,30 @@ export function readStickyPin(raw: {
       : typeof priceRaw === "number" || typeof priceRaw === "string"
         ? String(priceRaw)
         : "";
+  if (hasEntered) {
+    return {
+      amount,
+      currency: currencyRaw as PartnerDisplayCurrency,
+      priceEur,
+      edited: false,
+    };
+  }
+  // Legacy rows only stored EUR — treat that figure as the entered amount so FX
+  // cannot rewrite it when the partner works in EUR (other currencies still convert).
+  if (priceEur !== "") {
+    const eur = toNumber(priceEur, Number.NaN);
+    if (Number.isFinite(eur)) {
+      return {
+        amount: formatPartnerAmount(eur),
+        currency: "EUR",
+        priceEur,
+        edited: false,
+      };
+    }
+  }
   return {
-    amount: hasEntered ? amount : "",
-    currency: hasEntered && isCurrency(currencyRaw) ? currencyRaw : "EUR",
+    amount: "",
+    currency: "EUR",
     priceEur,
     edited: false,
   };
