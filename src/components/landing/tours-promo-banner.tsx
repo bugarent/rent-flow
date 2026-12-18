@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Compass } from "lucide-react";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { CardImage } from "@/components/ui/site-image";
+import { tourGroupSummary, tourPerPersonPriceLabel } from "@/lib/tours/tour-story";
 
 function tourDaysBadge(locale: string, days: number) {
   const n = Math.max(1, Math.trunc(days) || 1);
@@ -26,6 +27,9 @@ export type HomepageTourCard = {
   dayCount: number;
   imageUrl: string;
   priceFromEur?: number | null;
+  pricePerPerson?: boolean;
+  groupSize?: number | null;
+  minPeople?: number | null;
 };
 
 /** Compact tours promo between hero search and car categories. */
@@ -76,6 +80,13 @@ export function ToursPromoBanner({ tours }: { tours: HomepageTourCard[] }) {
                   typeof tour.priceFromEur === "number" && tour.priceFromEur > 0
                     ? formatPrice(tour.priceFromEur)
                     : null;
+                const people = tourGroupSummary(locale, tour.groupSize ?? null, tour.minPeople ?? null);
+                const priceLabel =
+                  price && tour.pricePerPerson
+                    ? tourPerPersonPriceLabel(locale, price)
+                    : price
+                      ? dictionary.home.toursFromPrice.replace("{price}", price)
+                      : "";
                 return (
                   <li key={tour.id} className="min-w-0">
                     <Link
@@ -87,13 +98,10 @@ export function ToursPromoBanner({ tours }: { tours: HomepageTourCard[] }) {
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col justify-center py-1.5 pe-3 sm:p-2.5">
                         <p className="line-clamp-2 text-sm font-bold leading-snug text-[#0b1f4b]">{tour.title}</p>
-                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold text-slate-500">
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-slate-500">
                           <span>{tourDaysBadge(locale, tour.dayCount)}</span>
-                          {price ? (
-                            <span className="text-[#15803d]">
-                              {dictionary.home.toursFromPrice.replace("{price}", price)}
-                            </span>
-                          ) : null}
+                          {people ? <span>{people}</span> : null}
+                          {priceLabel ? <span className="text-[#15803d]">{priceLabel}</span> : null}
                         </p>
                       </div>
                     </Link>

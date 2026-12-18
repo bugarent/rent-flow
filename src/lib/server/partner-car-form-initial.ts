@@ -17,7 +17,7 @@ import {
   resolveCompanySettings,
 } from "@/lib/server/partner-company-settings-store";
 import { loadPartnerDeliveryCatalog } from "@/lib/server/partner-delivery-catalog";
-import type { TariffInterval } from "@/lib/partners/company-settings";
+import type { PartnerPricingCurrency, TariffInterval } from "@/lib/partners/company-settings";
 import {
   primaryBusinessSector,
   type PartnerBusinessSector,
@@ -69,6 +69,8 @@ export async function loadPartnerCarFormInitial(user: SessionUser): Promise<{
   initialMinRentalDays?: 1 | 2;
   initialCategories: PartnerCarCategoryOption[];
   initialPrimarySector: PartnerBusinessSector | null;
+  /** Currency chosen on the personal page. Tour prices are entered in this currency. */
+  initialPricingCurrency?: PartnerPricingCurrency;
 }> {
   const categoriesPromise = listPartnerCarCategoryOptions();
   try {
@@ -130,6 +132,7 @@ export async function loadPartnerCarFormInitial(user: SessionUser): Promise<{
       initialMinRentalDays: company?.minRentalDays === 2 ? 2 : 1,
       initialCategories,
       initialPrimarySector: company ? primaryBusinessSector(company.businessSectors) : null,
+      initialPricingCurrency: company?.pricingCurrency,
     };
   } catch {
     const initialCategories = await categoriesPromise;

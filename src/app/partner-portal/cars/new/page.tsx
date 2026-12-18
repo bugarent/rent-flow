@@ -19,6 +19,7 @@ export default async function NewCarPage({
     initialMinRentalDays,
     initialCategories,
     initialPrimarySector,
+    initialPricingCurrency,
   } = await loadPartnerCarFormInitial(session.user);
   const listingSector = initialPrimarySector ?? (await readPartnerPrimarySector());
 
@@ -31,6 +32,7 @@ export default async function NewCarPage({
       initialTariffs={initialTariffs}
       initialMinRentalDays={initialMinRentalDays}
       initialCategories={initialCategories}
+      partnerPricingCurrency={listingSector === "tour" ? initialPricingCurrency ?? null : null}
       cloneFromId={cloneFromId || undefined}
     />
   );

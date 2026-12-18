@@ -11,6 +11,9 @@ export type HomepageTourCard = {
   dayCount: number;
   imageUrl: string;
   priceFromEur?: number | null;
+  pricePerPerson?: boolean;
+  groupSize?: number | null;
+  minPeople?: number | null;
 };
 
 const cache = createTtlCache<HomepageTourCard[]>(15_000);
@@ -38,7 +41,10 @@ function tourFromDescription(
     summary: story.summary,
     dayCount: story.dayCount,
     imageUrl: photo,
-    priceFromEur: price,
+    priceFromEur: story.pricePerPersonEur ?? price,
+    pricePerPerson: story.pricePerPersonEur != null,
+    groupSize: story.groupSize,
+    minPeople: story.minPeople,
   };
 }
 

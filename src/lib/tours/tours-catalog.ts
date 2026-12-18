@@ -18,6 +18,10 @@ export type PublicTourOffer = {
   dayCount: number;
   imageUrl: string;
   priceFromEur: number | null;
+  /** True when `priceFromEur` is the price for one person. */
+  pricePerPerson: boolean;
+  groupSize: number | null;
+  minPeople: number | null;
   placeCodes: string[];
 };
 

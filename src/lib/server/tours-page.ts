@@ -82,7 +82,10 @@ function tourFromRow(row: TourRow, placeCodes: string[]): PublicTourOffer | null
     summary: story.summary,
     dayCount: story.dayCount,
     imageUrl: row.imageUrl || FALLBACK_IMAGE,
-    priceFromEur: price,
+    priceFromEur: story.pricePerPersonEur ?? price,
+    pricePerPerson: story.pricePerPersonEur != null,
+    groupSize: story.groupSize,
+    minPeople: story.minPeople,
     placeCodes,
   };
 }

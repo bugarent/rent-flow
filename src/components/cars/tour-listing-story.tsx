@@ -1,5 +1,13 @@
+"use client";
+
+import { usePreferences } from "@/components/providers/preferences-context";
 import { uiText } from "@/lib/i18n/ui-text";
-import { readTourStory, tourScheduleDayLabel } from "@/lib/tours/tour-story";
+import {
+  readTourStory,
+  tourGroupSummary,
+  tourPerPersonPriceLabel,
+  tourScheduleDayLabel,
+} from "@/lib/tours/tour-story";
 
 /** Day-by-day plan shown when a customer opens a tour listing. */
 export function TourListingStory({
@@ -9,16 +17,26 @@ export function TourListingStory({
   locale: string;
   details: unknown;
 }) {
+  const { formatPrice } = usePreferences();
   const story = readTourStory(details);
   if (!story) return null;
   const filled = story.days
     .map((text, index) => ({ day: index + 1, text: text.trim() }))
     .filter((row) => row.text);
-  if (!story.summary.trim() && filled.length === 0) return null;
+  const people = tourGroupSummary(locale, story.groupSize, story.minPeople);
+  const price =
+    story.pricePerPersonEur != null ? tourPerPersonPriceLabel(locale, formatPrice(story.pricePerPersonEur)) : "";
+  if (!story.summary.trim() && filled.length === 0 && !people && !price) return null;
   const heading = uiText(locale, "Tour plan", "ტურის განრიგი", "Программа тура");
 
   return (
     <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
+      {people || price ? (
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-bold text-[#0b1f4b]">
+          {people ? <span>{people}</span> : null}
+          {price ? <span className="text-[#15803d]">{price}</span> : null}
+        </p>
+      ) : null}
       {story.summary.trim() ? (
         <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{story.summary.trim()}</p>
       ) : null}
