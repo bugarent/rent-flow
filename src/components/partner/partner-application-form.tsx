@@ -431,13 +431,13 @@ export function PartnerApplicationForm({
                             ? "border-emerald-400 bg-emerald-50"
                             : mark("sectors")
                               ? "border-red-300 bg-white"
-                              : "border-slate-200 bg-white",
+                              : "border-amber-300 bg-amber-50",
                         )}
                       >
                         <span
                           className={cn(
                             "min-w-0 text-sm font-semibold",
-                            on ? "text-emerald-900" : "text-slate-800",
+                            on ? "text-emerald-900" : mark("sectors") ? "text-slate-800" : "text-amber-950",
                           )}
                         >
                           {sectorLabel(sector)}
@@ -450,7 +450,7 @@ export function PartnerApplicationForm({
                           onClick={() => toggleSector(sector)}
                           className={cn(
                             "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition",
-                            on ? "bg-emerald-500" : "bg-slate-300",
+                            on ? "bg-emerald-500" : "bg-amber-400",
                           )}
                         >
                           <span
