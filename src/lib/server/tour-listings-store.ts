@@ -182,6 +182,25 @@ export async function resolveTourPartner(): Promise<{ partnerId: string; partner
 
 export { seedDedicatedCatalog } from "@/lib/server/seed-dedicated-tours";
 
+/** Hide a tour from the public page. Built-in tours stay hidden instead of coming back from the seed list. */
+export async function hidePartnerTour(slug: string, partnerId: string, partnerCode: string) {
+  await ensureTourTables();
+  const key = slug.trim().toLowerCase();
+  if (!key) throw new Error("Tour not found");
+  const existing = await prisma.tourListing.findUnique({ where: { slug: key } });
+  if (existing && existing.partnerId !== partnerId && existing.partnerCode !== partnerCode) {
+    throw new Error("This tour belongs to another partner");
+  }
+  if (existing) {
+    await prisma.tourListing.update({ where: { slug: key }, data: { status: "HIDDEN" } });
+    return;
+  }
+  const base = findDedicatedTour(key);
+  if (!base) throw new Error("Tour not found");
+  const data = toData({ ...base, partnerCode }, partnerId);
+  await prisma.tourListing.create({ data: { ...data, status: "HIDDEN" } });
+}
+
 export async function savePartnerTour(tour: DedicatedTour, partnerId: string, partnerCode: string) {
   await ensureTourTables();
   const data = toData({ ...tour, partnerCode }, partnerId);

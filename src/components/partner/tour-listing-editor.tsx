@@ -42,6 +42,30 @@ export function TourListingEditor({ initial }: { initial: DedicatedTour }) {
     }
   };
 
+  const removeTour = async () => {
+    if (!initial.slug) return;
+    const ok = window.confirm(
+      uiText(locale, "Delete this tour?", "წავშალოთ ეს ტური?", "Удалить этот тур?"),
+    );
+    if (!ok) return;
+    setError("");
+    setBusy(true);
+    try {
+      const res = await fetch("/api/partner/tours", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: initial.slug }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Delete failed");
+      router.push(PARTNER_BASE);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Delete failed");
+      setBusy(false);
+    }
+  };
+
   const save = async () => {
     setError("");
     setBusy(true);
@@ -195,9 +219,16 @@ export function TourListingEditor({ initial }: { initial: DedicatedTour }) {
       </section>
 
       {error ? <p className="text-sm font-semibold text-red-700">{error}</p> : null}
-      <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#15803d] px-4 text-sm font-extrabold text-white disabled:opacity-60 sm:w-auto">
-        {busy ? "…" : uiText(locale, "Save tour", "ტურის შენახვა", "Сохранить тур")}
-      </button>
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#15803d] px-4 text-sm font-extrabold text-white disabled:opacity-60 sm:w-auto">
+          {busy ? "…" : uiText(locale, "Save tour", "ტურის შენახვა", "Сохранить тур")}
+        </button>
+        {initial.slug ? (
+          <button type="button" disabled={busy} onClick={() => void removeTour()} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-red-300 bg-white px-4 text-sm font-extrabold text-red-700 disabled:opacity-60 sm:w-auto">
+            {uiText(locale, "Delete tour", "ტურის წაშლა", "Удалить тур")}
+          </button>
+        ) : null}
+      </div>
     </div>
   );
 }

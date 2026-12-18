@@ -9,11 +9,9 @@ import { parseCompanySettings } from "@/lib/partners/company-settings";
 import { parseProfileModeration } from "@/lib/partners/profile-moderation";
 import type { PublicTourOffer, TourPlaceCard, ToursCatalog } from "@/lib/tours/tours-catalog";
 import { readTourStory } from "@/lib/tours/tour-story";
-import { allDedicatedTours, toursToPublicCatalog } from "@/lib/tours/dedicated-catalog";
+import { toursToPublicCatalog } from "@/lib/tours/dedicated-catalog";
 import { listCatalogTours } from "@/lib/server/tour-listings-store";
 import { createTtlCache } from "@/lib/server/ttl-cache";
-import { softTimeout } from "@/lib/server/soft-timeout";
-import { after } from "next/server";
 
 const cache = createTtlCache<ToursCatalog>(60_000);
 const FALLBACK_IMAGE = "/images/tours/tour-hike.webp";
@@ -300,38 +298,16 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
   return { places: mergedPlaces, tours: [...dedicated.tours, ...tours] };
 }
 
-let inflight: Promise<ToursCatalog> | null = null;
-
-/** Full catalog, shared by overlapping opens. Cached only when the real load finishes. */
-function loadFullCatalog(): Promise<ToursCatalog> {
-  if (!inflight) {
-    inflight = loadToursCatalogUncached()
-      .then((catalog) => {
-        cache.set(catalog);
-        return catalog;
-      })
-      .catch((error) => {
-        console.warn("[tours-page] load failed", error);
-        return cache.peek() ?? toursToPublicCatalog(allDedicatedTours());
-      })
-      .finally(() => {
-        inflight = null;
-      });
-  }
-  return inflight;
-}
-
-/**
- * The destination menu must open with the page. A cold database can take
- * several seconds; the built-in tours fill that wait, and the finished
- * catalog is cached for the next open.
- */
+/** Saved photos included. A stock stand-in would leave the cards on the old picture. */
 export async function loadToursCatalog(): Promise<ToursCatalog> {
   const hit = cache.get();
   if (hit) return hit;
-  const pending = loadFullCatalog();
-  const quick = await softTimeout<ToursCatalog | null>(pending, null, 400);
-  if (quick) return quick;
-  after(() => pending);
-  return toursToPublicCatalog(allDedicatedTours());
+  try {
+    const catalog = await loadToursCatalogUncached();
+    cache.set(catalog);
+    return catalog;
+  } catch (error) {
+    console.warn("[tours-page] load failed", error);
+    return cache.peek() ?? { places: [], tours: [] };
+  }
 }

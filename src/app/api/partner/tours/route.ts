@@ -6,7 +6,7 @@ import { resolveCompanySettings } from "@/lib/server/partner-company-settings-st
 import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { formatTourCode } from "@/lib/ids";
 import { dedicatedLocationOptions, type DedicatedTour } from "@/lib/tours/dedicated-catalog";
-import { listCatalogTours, savePartnerTour } from "@/lib/server/tour-listings-store";
+import { hidePartnerTour, listCatalogTours, savePartnerTour } from "@/lib/server/tour-listings-store";
 import { clearToursPageCache } from "@/lib/server/tours-page";
 
 async function tourPartner() {
@@ -109,5 +109,20 @@ export async function POST(request: Request) {
     return NextResponse.json({ slug: tour.slug });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Save failed" }, { status: 400 });
+  }
+}
+
+export async function DELETE(request: Request) {
+  const partner = await tourPartner();
+  if (!partner) return NextResponse.json({ error: "Tour partner only" }, { status: 403 });
+  const body = await request.json().catch(() => null);
+  const slug = String(body && typeof body === "object" ? (body as { slug?: string }).slug || "" : "").trim();
+  if (!slug) return NextResponse.json({ error: "Tour not found" }, { status: 400 });
+  try {
+    await hidePartnerTour(slug, partner.partnerId, partner.partnerCode);
+    clearToursPageCache();
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Delete failed" }, { status: 400 });
   }
 }

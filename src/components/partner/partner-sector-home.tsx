@@ -57,14 +57,33 @@ export function PartnerSectorHome({
         {tours.length ? (
           <ul className="mt-4 space-y-2">
             {tours.map((tour) => (
-              <li key={tour.slug}>
+              <li key={tour.slug} className="flex flex-col gap-2 rounded-xl border border-slate-200 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
                 <Link
                   href={`${PARTNER_BASE}/tours/${tour.slug}/edit`}
-                  className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  className="flex min-h-11 min-w-0 flex-1 flex-wrap items-center justify-between gap-2 text-sm"
                 >
                   <span className="min-w-0 font-bold text-[#0b1f4b]">{tour.title}</span>
                   <span className="font-bold text-[#15803d]">€{tour.priceEur} · {tour.durationLabel}</span>
                 </Link>
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-red-300 px-3 text-sm font-extrabold text-red-700"
+                  onClick={() => {
+                    const ok = window.confirm(
+                      locale === "ka" ? "წავშალოთ ეს ტური?" : locale === "ru" ? "Удалить этот тур?" : "Delete this tour?",
+                    );
+                    if (!ok) return;
+                    void fetch("/api/partner/tours", {
+                      method: "DELETE",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ slug: tour.slug }),
+                    }).then((res) => {
+                      if (res.ok) setTours((prev) => prev.filter((item) => item.slug !== tour.slug));
+                    });
+                  }}
+                >
+                  {locale === "ka" ? "წაშლა" : locale === "ru" ? "Удалить" : "Delete"}
+                </button>
               </li>
             ))}
           </ul>
