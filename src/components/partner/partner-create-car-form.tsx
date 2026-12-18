@@ -78,7 +78,12 @@ import {
 } from "@/lib/partners/pricing-currency";
 import { DEFAULT_FX_RATES, type FxRates } from "@/lib/fx";
 import type { PartnerCreateCarCopy } from "@/lib/i18n/partner-ui";
-import { TOUR_SUMMARY_MAX, clampTourText, readTourStory } from "@/lib/tours/tour-story";
+import { TOUR_SUMMARY_MAX, clampTourText, readTourCount, readTourStory } from "@/lib/tours/tour-story";
+import {
+  TourGroupPriceSection,
+  tourCountsAreValid,
+  tourPersonPriceDraft,
+} from "@/components/partner/tour-group-price-section";
 import { TourItinerarySection } from "@/components/partner/tour-itinerary-section";
 import {
   TOUR_TITLE_MAX,
@@ -477,6 +482,7 @@ export function PartnerCreateCarForm({
   cloneFromId,
   adminReview = null,
   listingSector = null,
+  partnerPricingCurrency = null,
 }: {
   initialDeliveryCatalog?: DeliveryLocationView[];
   initialExtrasCatalog?: ExtraServicePricing[];
@@ -496,6 +502,8 @@ export function PartnerCreateCarForm({
   adminReview?: AdminListingReviewConfig | null;
   /** Cabinet sector; "tour" switches to the simplified tour form. */
   listingSector?: "fleet" | "tour" | null;
+  /** Currency saved on the personal page. Tour prices are entered in this currency. */
+  partnerPricingCurrency?: PartnerDisplayCurrency | null;
 }) {
   const router = useRouter();
   const { dictionary, locale } = usePartnerLocale();
@@ -510,6 +518,9 @@ export function PartnerCreateCarForm({
   const [tourDays, setTourDays] = useState("1");
   const [itinerary, setItinerary] = useState<string[]>([""]);
   const [tourSummary, setTourSummary] = useState("");
+  const [tourGroupSize, setTourGroupSize] = useState("");
+  const [tourMinPeople, setTourMinPeople] = useState("");
+  const [tourPersonPrice, setTourPersonPrice] = useState("");
   const [loadedTourRecord, setLoadedTourRecord] = useState(false);
   const isTour = listingSector === "tour" || loadedTourRecord;
   const photoLimits = photoLimitsForListing(isTour ? "tour" : "fleet");
@@ -519,15 +530,16 @@ export function PartnerCreateCarForm({
     setItinerary((prev) => (prev.length > max ? prev.slice(0, max) : prev));
   }, [isTour, tourDays]);
   const visibleSections: readonly string[] = isTour
-    ? ["photo", "main-info", "itinerary", "pricing"]
+    ? ["main-info", "itinerary", "pricing", "photo"]
     : SECTION_IDS;
   const sourcePlateRef = useRef("");
   const sectionLabel = (id: string) => {
     if (id === "itinerary") return uiText(locale, "Plan", "განრიგი", "Программа");
     if (isTour && id === "main-info") return uiText(locale, "Tour", "ტური", "Тур");
+    if (isTour && id === "pricing") return uiText(locale, "Price", "ფასი", "Цена");
     return cc.sections[SECTION_COPY_KEY[id as CreateCarSectionId]];
   };
-  const [activeSection, setActiveSection] = useState<string>(isTour ? "photo" : "main-info");
+  const [activeSection, setActiveSection] = useState<string>("main-info");
   const [error, setError] = useState("");
   const [saveNotice, setSaveNotice] = useState("");
   const [invalidFields, setInvalidFields] = useState<Set<string>>(new Set());
@@ -647,6 +659,15 @@ export function PartnerCreateCarForm({
   );
   const [fxRates, setFxRates] = useState<FxRates>(DEFAULT_FX_RATES);
 
+  const [tourEnteredCurrency, setTourEnteredCurrency] = useState<PartnerDisplayCurrency | null>(null);
+  const tourMoneyCurrency: PartnerDisplayCurrency = isPartnerPricingCurrency(partnerPricingCurrency)
+    ? partnerPricingCurrency
+    : tourEnteredCurrency && isPartnerPricingCurrency(tourEnteredCurrency)
+      ? tourEnteredCurrency
+      : isPartnerPricingCurrency(pricingCurrency)
+        ? pricingCurrency
+        : "USD";
+  const tourMoneySymbol = partnerCurrencySymbol(tourMoneyCurrency);
   const moneySymbol = partnerCurrencySymbol(pricingCurrency);
   const toEur = (amount: string | number | null | undefined) =>
     partnerAmountToEur(amount, pricingCurrency, fxRates);
@@ -877,6 +898,22 @@ export function PartnerCreateCarForm({
               setTourDays(String(Math.max(story.dayCount, story.days.length)));
               setItinerary(story.days);
               setTourSummary(story.summary);
+              setTourGroupSize(story.groupSize ? String(story.groupSize) : "");
+              setTourMinPeople(story.minPeople ? String(story.minPeople) : "");
+              const savedCurrency = String(details?.tourPriceCurrency || "").toUpperCase();
+              const priceCurrency = isPartnerPricingCurrency(partnerPricingCurrency)
+                ? partnerPricingCurrency
+                : isPartnerPricingCurrency(savedCurrency)
+                  ? savedCurrency
+                  : nextCurrency;
+              setTourEnteredCurrency(priceCurrency);
+              setTourPersonPrice(
+                tourPersonPriceDraft(
+                  details && typeof details === "object" ? (details as Record<string, unknown>) : null,
+                  priceCurrency,
+                  nextRates,
+                ),
+              );
             }
           }
           setPlate(
@@ -1163,6 +1200,22 @@ export function PartnerCreateCarForm({
               setTourDays(String(Math.max(story.dayCount, story.days.length)));
               setItinerary(story.days);
               setTourSummary(story.summary);
+              setTourGroupSize(story.groupSize ? String(story.groupSize) : "");
+              setTourMinPeople(story.minPeople ? String(story.minPeople) : "");
+              const savedCurrency = String(details?.tourPriceCurrency || "").toUpperCase();
+              const priceCurrency = isPartnerPricingCurrency(partnerPricingCurrency)
+                ? partnerPricingCurrency
+                : isPartnerPricingCurrency(savedCurrency)
+                  ? savedCurrency
+                  : nextCurrency;
+              setTourEnteredCurrency(priceCurrency);
+              setTourPersonPrice(
+                tourPersonPriceDraft(
+                  details && typeof details === "object" ? (details as Record<string, unknown>) : null,
+                  priceCurrency,
+                  nextRates,
+                ),
+              );
             }
           }
           const loadedPlate = sanitizeRegistrationInput(
@@ -1341,7 +1394,7 @@ export function PartnerCreateCarForm({
   }, [sourceId, isAdminReview, isClone]);
 
   useEffect(() => {
-    const ids: readonly string[] = isTour ? ["photo", "main-info", "itinerary", "pricing"] : SECTION_IDS;
+    const ids: readonly string[] = isTour ? ["main-info", "itinerary", "pricing", "photo"] : SECTION_IDS;
     const nodes = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     if (!nodes.length) return;
     const observer = new IntersectionObserver(
@@ -1474,7 +1527,13 @@ export function PartnerCreateCarForm({
 
     const pickupPayload = pickupPlacesToDeliveryPayload(pickupPlaces);
 
-    if (!dailyRate) {
+    if (isTour) {
+      const counts = tourCountsAreValid(tourGroupSize, tourMinPeople);
+      if (!counts.group) mark("pricing", ["tour-group"]);
+      if (!counts.min || counts.minTooHigh) mark("pricing", ["tour-min"]);
+      const personPrice = Number(String(tourPersonPrice).trim().replace(",", "."));
+      if (!Number.isFinite(personPrice) || personPrice <= 0) mark("pricing", ["tour-price"]);
+    } else if (!dailyRate) {
       const tariffKeys = [
         ...tariffPrices.map((_, index) => `tariff-${index}`),
         `tariff-${tariffIntervals.length}`,
@@ -1498,6 +1557,7 @@ export function PartnerCreateCarForm({
       const uniqueGroups = new Set(
         fields.map((key) => {
           if (key === "tourTitle") return "tourTitle";
+          if (key === "tour-group" || key === "tour-min" || key === "tour-price") return "tour-price";
           if (key === "make" || key === "model") return "brand";
           if (key === "color" || key === "bodyType") return "body";
           if (key.startsWith("tariff-")) return "price";
@@ -1514,6 +1574,21 @@ export function PartnerCreateCarForm({
             `ჩაწერეთ ტურის სათაური (მაქსიმუმ ${TOUR_TITLE_MAX} ასო).`,
             `Введите название тура (максимум ${TOUR_TITLE_MAX} символов).`,
           );
+        } else if (uniqueGroups.has("tour-price")) {
+          const counts = tourCountsAreValid(tourGroupSize, tourMinPeople);
+          message = counts.minTooHigh
+            ? uiText(
+                locale,
+                "The minimum number of people cannot be higher than the group size.",
+                "მინიმალური რაოდენობა ჯგუფის რაოდენობაზე მეტი ვერ იქნება.",
+                "Минимум не может быть больше числа участников.",
+              )
+            : uiText(
+                locale,
+                "Enter the group size, the minimum number of people, and the price per person.",
+                "ჩაწერეთ მონაწილეთა რაოდენობა, მინიმუმი და ფასი ერთ ადამიანზე.",
+                "Укажите число участников, минимум и цену за человека.",
+              );
         } else if (uniqueGroups.has("brand")) message = cc.errBrandModel;
         else if (uniqueGroups.has("body")) message = cc.errColorBody;
         else if (uniqueGroups.has("plate") && plateNormalized) message = cc.errPlateFormat;
@@ -1574,6 +1649,11 @@ export function PartnerCreateCarForm({
               tourDays: tourDayCount,
               tourItinerary: itinerary.slice(0, tourDayCount).map((line) => clampTourText(line, 800)),
               tourSummary: clampTourText(tourSummary, TOUR_SUMMARY_MAX),
+              tourGroupSize: readTourCount(tourGroupSize),
+              tourMinPeople: readTourCount(tourMinPeople),
+              tourPricePerPerson: String(tourPersonPrice).trim().replace(",", "."),
+              tourPriceCurrency: tourMoneyCurrency,
+              tourPricePerPersonEur: partnerAmountToEur(tourPersonPrice, tourMoneyCurrency, fxRates),
             }
           : {}),
         plate: plateNormalized || plate,
@@ -1596,7 +1676,14 @@ export function PartnerCreateCarForm({
               depositEnteredCurrency: savedDeposit.currency,
             }
           : {}),
-        pricingCurrency: isPartnerPricingCurrency(pricingCurrency) ? pricingCurrency : "EUR",
+        pricingCurrency: isTour
+          ? tourMoneyCurrency
+          : isPartnerPricingCurrency(pricingCurrency)
+            ? pricingCurrency
+            : "EUR",
+        ...(isTour
+          ? {}
+          : {
         pricingTiers: [
           ...tariffIntervals.map((t, i) => ({
             fromDays: t.fromDays,
@@ -1618,6 +1705,7 @@ export function PartnerCreateCarForm({
               : {}),
           },
         ],
+            }),
         cardRequired,
         ac,
         interior,
@@ -1681,7 +1769,9 @@ export function PartnerCreateCarForm({
           title: isTour ? tourTitleClean : `${make.trim()} ${model.trim()} ${year}`.trim(),
           ...(isTour ? { listingKind: "tour" } : {}),
           description,
-          dailyRateEur: (() => {
+          dailyRateEur: isTour
+            ? partnerAmountToEur(tourPersonPrice, tourMoneyCurrency, fxRates)
+            : (() => {
             for (let i = 0; i < savedTierPins.length; i++) {
               const n = Number(tariffPrices[i]);
               if (!Number.isFinite(n) || n <= 0) continue;
@@ -1690,7 +1780,7 @@ export function PartnerCreateCarForm({
             }
             return 0;
           })(),
-          seats: Number(seats) || 5,
+          seats: isTour ? readTourCount(tourGroupSize) || Number(seats) || 5 : Number(seats) || 5,
           doors: Number(doors) || 4,
           transmission,
           fuelType: fuel,
@@ -2063,35 +2153,6 @@ export function PartnerCreateCarForm({
           </div>
         ) : null}
 
-        {isTour ? (
-          <SectionCard
-            id="photo"
-            title={cc.sections.photo}
-            invalid={fieldInvalid("photos")}
-            changed={isChanged("photos")}
-          >
-            <PartnerCarPhotoGallery
-              photos={photos}
-              onChange={setPhotos}
-              uploading={uploading}
-              onUploadFiles={onGalleryFiles}
-              invalid={fieldInvalid("photos")}
-              accentColor={ACCENT_GREEN}
-              slotCount={photoLimits.max}
-              showCoverBadge
-              labels={{
-                upload: cc.selectFiles,
-                uploading: cc.uploading,
-                remove: cc.removeFile,
-                cover: cc.cover,
-                formats: cc.photoFormatsTour
-                  .replace("{n}", String(photoLimits.min))
-                  .replace("{max}", String(photoLimits.max)),
-              }}
-            />
-          </SectionCard>
-        ) : null}
-
         <SectionCard
           id="main-info"
           title={sectionLabel("main-info")}
@@ -2325,6 +2386,29 @@ export function PartnerCreateCarForm({
           </SectionCard>
         ) : null}
 
+        {isTour ? (
+          <SectionCard
+            id="pricing"
+            title={sectionLabel("pricing")}
+            invalid={fieldInvalid("tour-price") || fieldInvalid("tour-group") || fieldInvalid("tour-min")}
+          >
+            <TourGroupPriceSection
+              locale={locale}
+              groupSize={tourGroupSize}
+              minPeople={tourMinPeople}
+              price={tourPersonPrice}
+              currencySymbol={tourMoneySymbol}
+              onGroupSizeChange={setTourGroupSize}
+              onMinPeopleChange={setTourMinPeople}
+              onPriceChange={(value) => setTourPersonPrice(sanitizeMoneyDraft(value))}
+              groupInvalid={fieldInvalid("tour-group")}
+              minInvalid={fieldInvalid("tour-min")}
+              priceInvalid={fieldInvalid("tour-price")}
+            />
+          </SectionCard>
+        ) : null}
+
+        {!isTour ? (
         <SectionCard
           id="pricing"
           title={cc.sections.pricing}
@@ -2372,6 +2456,36 @@ export function PartnerCreateCarForm({
 
           <div id="price" className="scroll-mt-40" aria-hidden />
         </SectionCard>
+        ) : null}
+
+        {isTour ? (
+          <SectionCard
+            id="photo"
+            title={cc.sections.photo}
+            invalid={fieldInvalid("photos")}
+            changed={isChanged("photos")}
+          >
+            <PartnerCarPhotoGallery
+              photos={photos}
+              onChange={setPhotos}
+              uploading={uploading}
+              onUploadFiles={onGalleryFiles}
+              invalid={fieldInvalid("photos")}
+              accentColor={ACCENT_GREEN}
+              slotCount={photoLimits.max}
+              showCoverBadge
+              labels={{
+                upload: cc.selectFiles,
+                uploading: cc.uploading,
+                remove: cc.removeFile,
+                cover: cc.cover,
+                formats: cc.photoFormatsTour
+                  .replace("{n}", String(photoLimits.min))
+                  .replace("{max}", String(photoLimits.max)),
+              }}
+            />
+          </SectionCard>
+        ) : null}
 
         {!isTour ? (
         <>
