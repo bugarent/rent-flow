@@ -186,20 +186,28 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             <BrandLogo size="xl" />
           </Link>
 
-          <div className="flex h-9 w-full min-w-0 items-center justify-end gap-1.5 sm:ms-auto sm:h-11 sm:w-auto sm:gap-4 lg:gap-5">
+          <div className="flex h-9 w-full min-w-0 items-center justify-end gap-1.5 sm:ms-auto sm:h-11 sm:w-auto sm:gap-3 lg:gap-4">
             {!hideCustomerNav ? (
-              <>
-                <span className="hidden md:inline-flex items-center gap-2 lg:gap-3">
+              <div className="hidden min-w-0 items-center gap-2 md:flex lg:gap-3">
+                <span className="inline-flex items-center gap-2 lg:gap-3">
                   {helpButton}
                   {locationsButton}
                 </span>
                 <nav className="hidden h-11 items-center lg:flex">{myBookingButton}</nav>
-              </>
+              </div>
             ) : null}
-            {!isPartnershipPage ? (
-              <CurrencySelect currency={currency} onChange={setCurrency} buttonClassName={mobileChipClass} />
-            ) : null}
-            <LanguageSelect locale={locale} onChange={setLocale} buttonClassName={mobileChipClass} />
+            <div
+              className={
+                overlay
+                  ? "ms-1 flex items-center gap-1.5 border-s border-white/25 ps-2.5 sm:ms-2 sm:gap-2 sm:ps-3.5 lg:ms-3 lg:ps-4"
+                  : "ms-1 flex items-center gap-1.5 border-s border-slate-200 ps-2.5 sm:ms-2 sm:gap-2 sm:ps-3.5 lg:ms-3 lg:ps-4"
+              }
+            >
+              {!isPartnershipPage ? (
+                <CurrencySelect currency={currency} onChange={setCurrency} buttonClassName={mobileChipClass} />
+              ) : null}
+              <LanguageSelect locale={locale} onChange={setLocale} buttonClassName={mobileChipClass} />
+            </div>
             {isPartnershipPage ? (
               <Link
                 href={BUSINESS_PARTNER_LOGIN}
