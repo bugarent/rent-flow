@@ -1056,6 +1056,10 @@ export function AirportSearch({
     "w-full min-w-0 bg-transparent text-sm font-medium text-slate-800 outline-none [appearance:auto]";
   const labelClass =
     "mb-0.5 block text-left text-[10px] font-semibold leading-none text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
+  const labelBelowClass =
+    "mt-1 block text-left text-[10px] font-semibold leading-none text-white/95 [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
+  const labelBelowCenterClass =
+    "mt-0 text-[10px] font-semibold leading-none text-white/95 [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
 
   return (
     <form
@@ -1156,8 +1160,7 @@ export function AirportSearch({
                 differentDropoff ? "sm:grid-cols-2 sm:gap-2" : "grid-cols-1",
               )}
             >
-              <label className="block min-w-0">
-                <span className={labelClass}>{dictionary.home.pickupLocation}</span>
+              <div className="min-w-0">
                 <FieldShell icon={<PlaneTakeoff className="h-3.5 w-3.5" />}>
                   <LocationPicker
                     options={locationChoices}
@@ -1170,10 +1173,9 @@ export function AirportSearch({
                     citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
                   />
                 </FieldShell>
-              </label>
+              </div>
               {differentDropoff ? (
-                <label className="block min-w-0">
-                  <span className={labelClass}>{dictionary.home.dropoffLocation}</span>
+                <div className="min-w-0">
                   <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
                     <LocationPicker
                       options={dropoffChoices}
@@ -1186,64 +1188,80 @@ export function AirportSearch({
                       citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
                     />
                   </FieldShell>
-                </label>
+                </div>
               ) : null}
             </div>
 
-            <label className="flex min-h-7 w-fit cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                checked={differentDropoff}
-                onChange={(e) => {
-                  const on = e.target.checked;
-                  setDifferentDropoff(on);
-                  if (!on) {
-                    setDropoff(SAME_AS_PICKUP);
-                    setDropoffAddress("");
-                  } else if (dropoff === SAME_AS_PICKUP) {
-                    setDropoff("");
-                  }
-                }}
-                className="h-4 w-4 shrink-0 rounded border-white/50 bg-white/80 text-[#15803d] accent-[#15803d]"
-              />
-              <span className="text-[11px] font-semibold text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-xs">
-                {dictionary.home.differentDropoff}
+            <div className="grid min-h-7 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-1 gap-y-0.5 pe-0.5 ps-0.5">
+              <span className={cn(labelBelowCenterClass, "min-w-0 truncate justify-self-start")}>
+                {dictionary.home.pickupLocation}
               </span>
-            </label>
+              <label className="flex max-w-full cursor-pointer items-center justify-center gap-1.5 justify-self-center px-0.5">
+                <input
+                  type="checkbox"
+                  checked={differentDropoff}
+                  onChange={(e) => {
+                    const on = e.target.checked;
+                    setDifferentDropoff(on);
+                    if (!on) {
+                      setDropoff(SAME_AS_PICKUP);
+                      setDropoffAddress("");
+                    } else if (dropoff === SAME_AS_PICKUP) {
+                      setDropoff("");
+                    }
+                  }}
+                  className="h-4 w-4 shrink-0 rounded border-white/50 bg-white/80 text-[#15803d] accent-[#15803d]"
+                />
+                <span className="max-w-[9.5rem] truncate text-[11px] font-semibold text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:max-w-none sm:text-xs">
+                  {dictionary.home.differentDropoff}
+                </span>
+              </label>
+              <span
+                className={cn(
+                  labelBelowCenterClass,
+                  "min-w-0 truncate justify-self-end text-right",
+                  !differentDropoff && "invisible",
+                )}
+                aria-hidden={!differentDropoff}
+              >
+                {dictionary.home.dropoffLocation}
+              </span>
+            </div>
 
             {pickupIsCity ? (
               <label className="block min-w-0">
-                <span className={labelClass}>{dictionary.home.pickupAddress}</span>
                 <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
                   <input
                     type="text"
                     value={pickupAddress}
                     onChange={(e) => setPickupAddress(e.target.value)}
                     placeholder={dictionary.home.cityAddressHint}
+                    aria-label={dictionary.home.pickupAddress}
                     className={fieldClass}
                   />
                 </FieldShell>
+                <span className={labelBelowClass}>{dictionary.home.pickupAddress}</span>
               </label>
             ) : null}
 
             {differentDropoff && dropoffIsCity ? (
               <label className="block min-w-0">
-                <span className={labelClass}>{dictionary.home.dropoffAddress}</span>
                 <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
                   <input
                     type="text"
                     value={dropoffAddress}
                     onChange={(e) => setDropoffAddress(e.target.value)}
                     placeholder={dictionary.home.cityAddressHint}
+                    aria-label={dictionary.home.dropoffAddress}
                     className={fieldClass}
                   />
                 </FieldShell>
+                <span className={labelBelowClass}>{dictionary.home.dropoffAddress}</span>
               </label>
             ) : null}
 
             <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2">
               <label className="block min-w-0">
-                <span className={labelClass}>{dictionary.home.pickupDateShort}</span>
                 <DateTimeField
                   dateLabel={formatRangeDay(pickupDate, locale)}
                   timeLabel={`${dictionary.home.pickupDateShort} — ${pickupTime}`}
@@ -1255,9 +1273,9 @@ export function AirportSearch({
                     setPickupTime(value);
                   }}
                 />
+                <span className={labelBelowClass}>{dictionary.home.pickupDateShort}</span>
               </label>
               <label className="block min-w-0">
-                <span className={labelClass}>{dictionary.home.dropoffDateShort}</span>
                 <DateTimeField
                   dateLabel={formatRangeDay(dropoffDate, locale)}
                   timeLabel={`${dictionary.home.dropoffDateShort} — ${dropoffTime}`}
@@ -1266,6 +1284,7 @@ export function AirportSearch({
                   isTimeDisabled={(value) => dropoffDate === pickupDate && value <= pickupTime}
                   onTimeChange={setDropoffTime}
                 />
+                <span className={labelBelowClass}>{dictionary.home.dropoffDateShort}</span>
               </label>
             </div>
           </div>
