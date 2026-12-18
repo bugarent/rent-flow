@@ -154,6 +154,11 @@ export function AdminOperationsNav({
       label: uiText(locale, "Tour bookings", "ტურების ჯავშნები", "Брони туров"),
       exact: false,
     },
+    {
+      href: `${ADMIN_BASE}/tour-covers`,
+      label: uiText(locale, "Tour covers", "ტურების ყდები", "Обложки туров"),
+      exact: false,
+    },
     { href: `${ADMIN_BASE}/moderation`, label: t.moderation, exact: false, badge: moderationUnread },
     { href: `${ADMIN_BASE}/partners`, label: t.partners, exact: false, badge: partnersUnread },
     {

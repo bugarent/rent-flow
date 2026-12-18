@@ -21,8 +21,8 @@ export function toursHeroSubtitle(locale: string) {
 export function toursCatalogHeading(locale: string) {
   return uiText(
     locale,
-    "Popular destinations and tours — day trips, nature and activities",
-    "პოპულარული მიმართულებები და ტურები – ერთდღიანი გასვლები, ბუნება და აქტივობები",
-    "Популярные направления и туры — однодневные поездки, природа и активности",
+    "Popular destinations and tours",
+    "პოპულარული მიმართულებები და ტურები",
+    "Популярные направления и туры",
   );
 }

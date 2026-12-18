@@ -5,8 +5,9 @@ import { prisma } from "@/lib/prisma";
 import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
 import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { formatTourCode } from "@/lib/ids";
-import { dedicatedLocationOptions, type DedicatedTour } from "@/lib/tours/dedicated-catalog";
-import { hidePartnerTour, listPartnerActiveTours, savePartnerTour } from "@/lib/server/tour-listings-store";
+import type { DedicatedTour } from "@/lib/tours/dedicated-catalog";
+import { tourLocationsForCountries, type TourLocationChoice } from "@/lib/tours/tour-location-options";
+import { getCatalogTour, hidePartnerTour, listPartnerActiveTours, savePartnerTour } from "@/lib/server/tour-listings-store";
 import { clearToursPageCache } from "@/lib/server/tours-page";
 
 async function tourPartner() {
@@ -18,7 +19,11 @@ async function tourPartner() {
   if (!partner) return null;
   const settings = await resolveCompanySettings(partner);
   if (primaryBusinessSector(settings.businessSectors) !== "tour") return null;
-  return { partnerId: partner.id, partnerCode: formatTourCode(settings.tourSequentialNumber) || partner.id };
+  return {
+    partnerId: partner.id,
+    partnerCode: formatTourCode(settings.tourSequentialNumber) || partner.id,
+    countryIso2s: settings.deliveryCountryIso2s || [],
+  };
 }
 
 function slugify(locationId: string, title: string) {
@@ -32,10 +37,10 @@ function slugify(locationId: string, title: string) {
   return base || `tour-${Date.now()}`;
 }
 
-function readTour(body: unknown, partnerCode: string): DedicatedTour | null {
+function readTour(body: unknown, partnerCode: string, locations: TourLocationChoice[]): DedicatedTour | null {
   if (!body || typeof body !== "object") return null;
   const row = body as Record<string, unknown>;
-  const location = dedicatedLocationOptions().find((item) => item.id === String(row.locationId || ""));
+  const location = locations.find((item) => item.id === String(row.locationId || ""));
   if (!location) return null;
   const title = String(row.title || "").trim();
   const price = Number(row.priceEur);
@@ -101,7 +106,23 @@ export async function GET() {
 export async function POST(request: Request) {
   const partner = await tourPartner();
   if (!partner) return NextResponse.json({ error: "Tour partner only" }, { status: 403 });
-  const tour = readTour(await request.json().catch(() => null), partner.partnerCode);
+  const body = await request.json().catch(() => null);
+  const locations = [...tourLocationsForCountries(partner.countryIso2s)];
+  const postedId = body && typeof body === "object" ? String((body as { locationId?: string }).locationId || "") : "";
+  const postedSlug = body && typeof body === "object" ? String((body as { slug?: string }).slug || "").trim() : "";
+  if (postedSlug && postedId && !locations.some((item) => item.id === postedId)) {
+    const existing = await getCatalogTour(postedSlug);
+    if (existing && existing.partnerCode === partner.partnerCode && existing.locationId === postedId) {
+      locations.push({
+        id: existing.locationId,
+        code: existing.locationId.toUpperCase(),
+        city: existing.locationName,
+        country: existing.countryName,
+        countryIso2: existing.countryIso2,
+      });
+    }
+  }
+  const tour = readTour(body, partner.partnerCode, locations);
   if (!tour) return NextResponse.json({ error: "Enter a title, location and EUR price" }, { status: 400 });
   try {
     await savePartnerTour(tour, partner.partnerId, partner.partnerCode);

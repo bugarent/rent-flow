@@ -3,11 +3,19 @@ import { requirePartner } from "@/lib/auth/guards";
 import { TourListingEditor } from "@/components/partner/tour-listing-editor";
 import { emptyDedicatedTour } from "@/lib/tours/dedicated-catalog";
 import { readPartnerPrimarySector } from "@/lib/server/partner-preferences";
+import { readPartnerOperatingIso2s } from "@/lib/server/tour-operating-countries";
+import { tourLocationsForCountries } from "@/lib/tours/tour-location-options";
 import { PARTNER_BASE } from "@/lib/routes";
 
 export default async function NewTourPage() {
   await requirePartner();
   const sector = await readPartnerPrimarySector();
   if (sector && sector !== "tour") redirect(`${PARTNER_BASE}/cars/new`);
-  return <TourListingEditor initial={emptyDedicatedTour()} />;
+  const locations = tourLocationsForCountries(await readPartnerOperatingIso2s());
+  const loc = locations.find((item) => item.id === "tbilisi") ?? locations[0];
+  const initial = emptyDedicatedTour(loc?.id && locations.some((item) => item.id === loc.id) ? loc.id : "tbilisi");
+  const seeded = loc
+    ? { ...initial, locationId: loc.id, locationName: loc.city, countryName: loc.country, countryIso2: loc.countryIso2 }
+    : initial;
+  return <TourListingEditor initial={seeded} locations={locations} />;
 }

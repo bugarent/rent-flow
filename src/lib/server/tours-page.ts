@@ -10,7 +10,9 @@ import { parseProfileModeration } from "@/lib/partners/profile-moderation";
 import type { PublicTourOffer, TourPlaceCard, ToursCatalog } from "@/lib/tours/tours-catalog";
 import { readTourStory } from "@/lib/tours/tour-story";
 import { toursToPublicCatalog } from "@/lib/tours/dedicated-catalog";
+import { tourPlaceCoverUrl } from "@/lib/tours/tour-place-covers";
 import { listCatalogTours } from "@/lib/server/tour-listings-store";
+import { readTourPlaceCovers } from "@/lib/server/tour-place-covers-store";
 import { createTtlCache } from "@/lib/server/ttl-cache";
 
 const cache = createTtlCache<ToursCatalog>(60_000);
@@ -288,6 +290,15 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
 
   places.sort((a, b) => b.tourCount - a.tourCount || a.label.localeCompare(b.label));
   const dedicated = toursToPublicCatalog(await listCatalogTours());
+  try {
+    const coverMap = await readTourPlaceCovers();
+    for (const place of dedicated.places) {
+      const custom = tourPlaceCoverUrl(place.keys, coverMap);
+      if (custom) place.imageUrl = custom;
+    }
+  } catch {
+    /* the card keeps the first tour photo */
+  }
   const mergedPlaces = [...dedicated.places];
   for (const place of places) {
     if (mergedPlaces.some((item) => item.code === place.code || item.keys.some((key) => place.keys.includes(key)))) {

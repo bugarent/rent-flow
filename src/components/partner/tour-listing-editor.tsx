@@ -4,19 +4,31 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { uiText } from "@/lib/i18n/ui-text";
-import { dedicatedLocationOptions, type DedicatedTour } from "@/lib/tours/dedicated-catalog";
+import type { DedicatedTour } from "@/lib/tours/dedicated-catalog";
+import type { TourLocationChoice } from "@/lib/tours/tour-location-options";
 import { PARTNER_BASE } from "@/lib/routes";
 
 const fieldClass =
   "w-full min-h-11 rounded-md border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none focus:border-[#5b4a8a]";
 
-export function TourListingEditor({ initial }: { initial: DedicatedTour }) {
+export function TourListingEditor({
+  initial,
+  locations,
+}: {
+  initial: DedicatedTour;
+  locations: TourLocationChoice[];
+}) {
   const router = useRouter();
   const { locale } = usePartnerLocale();
   const [tour, setTour] = useState(initial);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const locations = dedicatedLocationOptions();
+  const groups: { country: string; items: TourLocationChoice[] }[] = [];
+  for (const loc of locations) {
+    const last = groups[groups.length - 1];
+    if (last && last.country === loc.country) last.items.push(loc);
+    else groups.push({ country: loc.country, items: [loc] });
+  }
 
   const patch = (partial: Partial<DedicatedTour>) => setTour((prev) => ({ ...prev, ...partial }));
 
@@ -29,6 +41,7 @@ export function TourListingEditor({ initial }: { initial: DedicatedTour }) {
       for (const file of Array.from(files).slice(0, 8 - urls.length)) {
         const body = new FormData();
         body.append("file", file);
+        body.append("kind", "tour");
         const res = await fetch("/api/partners/uploads", { method: "POST", body });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.url) throw new Error(typeof data.error === "string" ? data.error : "Upload failed");
@@ -109,12 +122,31 @@ export function TourListingEditor({ initial }: { initial: DedicatedTour }) {
               patch({ locationId: loc.id, locationName: loc.city, countryName: loc.country, countryIso2: loc.countryIso2 });
             }}
           >
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {loc.city}, {loc.country}
-              </option>
+            {groups.map((group) => (
+              <optgroup key={group.country} label={group.country}>
+                {group.items.map((loc) => (
+                  <option key={loc.id} value={loc.id}>
+                    {loc.city}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
+          <span className="mt-1 block text-sm text-slate-500">
+            {locations.length
+              ? uiText(
+                  locale,
+                  "Cities and regions of your operating countries.",
+                  "ოპერირების ქვეყნების ქალაქები და რეგიონები.",
+                  "Города и регионы стран, где вы работаете.",
+                )
+              : uiText(
+                  locale,
+                  "Add an operating country on your profile to choose a city.",
+                  "ქალაქის ასარჩევად პროფილში დაამატეთ ოპერირების ქვეყანა.",
+                  "Добавьте страну работы в профиле, чтобы выбрать город.",
+                )}
+          </span>
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-bold">{uiText(locale, "Category", "თემა", "Тема")}</span>

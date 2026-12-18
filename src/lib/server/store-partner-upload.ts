@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { uploadImageToCloudinary } from "@/lib/server/cloudinary-upload";
 import { persistUploadedFile } from "@/lib/server/persist-upload";
+import { encodeTourPhoto } from "@/lib/tours/tour-photo-encode";
 
 const MAX_BYTES = 20 * 1024 * 1024;
 /** Cloudinary must not hold the request until the host kills it (the browser then shows "Failed to fetch"). */
@@ -140,6 +141,23 @@ export async function storePartnerUpload(file: File, kind?: string | null): Prom
   if (sniffed === "pdf") {
     const name = `${Date.now()}-${randomBytes(6).toString("hex")}.pdf`;
     return { url: await putHosted(name, bytes, "application/pdf") };
+  }
+
+  if (kind === "tour") {
+    const encoded = await encodeTourPhoto(bytes);
+    const standardTour = sniffed === "jpeg" || sniffed === "png" || sniffed === "gif" || sniffed === "webp";
+    if (!encoded && !standardTour) throw new Error("PNG, JPG, WEBP, GIF, HEIC or PDF only");
+    const payload = encoded ?? bytes;
+    const contentType = encoded ? "image/avif" : sniffed ? contentTypeOf(sniffed) : "image/jpeg";
+    const ext = encoded ? "avif" : sniffed ? extOf(sniffed) : "jpg";
+    const name = `${Date.now()}-${randomBytes(6).toString("hex")}.${ext}`;
+    const publicId = name.replace(/\.[^.]+$/, "");
+    try {
+      return { url: await putCloudinary(payload, publicId) };
+    } catch (error) {
+      console.error("[upload] tour image host failed, storing file", error);
+      return { url: await putHosted(name, payload, contentType) };
+    }
   }
 
   const standard = sniffed === "jpeg" || sniffed === "png" || sniffed === "gif" || sniffed === "webp";

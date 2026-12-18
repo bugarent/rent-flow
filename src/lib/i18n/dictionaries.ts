@@ -924,7 +924,7 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
         },
         nature: {
           title: "კანიონები, მღვიმეები და ბუნება",
-          subtitle: "ერთდღიანი გასვლები ბუნების ძეგლებზე",
+          subtitle: "ბუნების ძეგლები, კანიონები და მღვიმეები",
           alt: "განათებული მღვიმე ბილიკითა და მიწისქვეშა ტბით",
         },
         guided: {
