@@ -1077,10 +1077,10 @@ export function AirportSearch({
           aria-selected={searchMode === "cars"}
           onClick={() => setSearchMode("cars")}
           className={cn(
-            "box-border min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 truncate rounded-lg px-2.5 py-2.5 text-xs font-extrabold tracking-wide transition sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]",
+            "box-border min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 truncate rounded-lg border border-white px-2.5 py-2.5 text-xs font-extrabold tracking-wide transition sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]",
             searchMode === "cars"
-              ? "bg-[#15803d] text-white shadow-sm ring-1 ring-emerald-200/50"
-              : "bg-[#061229]/70 text-white/90 shadow-sm ring-1 ring-white/25 hover:bg-[#061229]/85 hover:text-white",
+              ? "bg-[#15803d] text-white shadow-sm"
+              : "bg-white/25 text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.55)] hover:bg-white/35",
           )}
         >
           {dictionary.home.searchModeCars}
@@ -1091,10 +1091,10 @@ export function AirportSearch({
           aria-selected={searchMode === "tours"}
           onClick={() => setSearchMode("tours")}
           className={cn(
-            "box-border min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 truncate rounded-lg px-2.5 py-2.5 text-xs font-extrabold tracking-wide transition sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]",
+            "box-border min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 truncate rounded-lg border border-white px-2.5 py-2.5 text-xs font-extrabold tracking-wide transition sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]",
             searchMode === "tours"
-              ? "bg-[#15803d] text-white shadow-sm ring-1 ring-emerald-200/50"
-              : "bg-[#061229]/70 text-white/90 shadow-sm ring-1 ring-white/25 hover:bg-[#061229]/85 hover:text-white",
+              ? "bg-[#15803d] text-white shadow-sm"
+              : "bg-white/25 text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.55)] hover:bg-white/35",
           )}
         >
           {dictionary.home.searchModeTours}
