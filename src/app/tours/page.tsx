@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ToursExplorer } from "@/components/tours/tours-explorer";
+import { ToursPageSkeleton } from "@/components/tours/tours-page-skeleton";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { normalizeLocationCode } from "@/lib/catalog/search-places";
 import { loadToursCatalog } from "@/lib/server/tours-page";
@@ -23,13 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-export default async function ToursPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ place?: string; date?: string }>;
-}) {
-  const [{ place, date }, catalog] = await Promise.all([searchParams, loadToursCatalog()]);
-  const requested = normalizeLocationCode(place || "").toUpperCase();
+async function ToursWithCatalog({ requested, date }: { requested: string; date: string }) {
+  const catalog = await loadToursCatalog();
   const activePlace = requested
     ? catalog.places.find((card) => card.code === requested || card.keys.includes(requested)) ?? null
     : null;
@@ -39,12 +36,28 @@ export default async function ToursPage({
 
   return (
     <ToursExplorer
-      key={`${requested || "all"}-${cleanDate(date)}`}
+      key={`${requested || "all"}-${date}`}
       places={catalog.places}
       activePlace={activePlace}
       tours={tours}
       unknownPlace={Boolean(requested) && !activePlace}
-      date={cleanDate(date)}
+      date={date}
     />
+  );
+}
+
+export default async function ToursPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ place?: string; date?: string }>;
+}) {
+  const [{ place, date }, { locale }] = await Promise.all([searchParams, readPreferences()]);
+  const requested = normalizeLocationCode(place || "").toUpperCase();
+  const clean = cleanDate(date);
+
+  return (
+    <Suspense fallback={<ToursPageSkeleton locale={locale} />}>
+      <ToursWithCatalog requested={requested} date={clean} />
+    </Suspense>
   );
 }

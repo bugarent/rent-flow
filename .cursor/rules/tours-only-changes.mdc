@@ -1,0 +1,20 @@
+---
+description: Future edits stay on tours and tour partners; never change car rental pages or fleet partners
+alwaysApply: true
+---
+
+# Tours-only changes
+
+Work in this project stays on tours. Do not change the car rental pages, the car search, car listings, or fleet (car) partners.
+
+## Allowed
+
+- The public tours page and its pieces: `src/app/tours/**`, `src/components/tours/**`, `src/lib/tours/**`, `src/lib/server/tours-page.ts`
+- Tour partner cabinet only: screens and saves that run when the partner sector is `tour`
+- The homepage **Tours** control and the tours promo, and only so they open `/tours`
+
+## Not allowed
+
+- Do not edit car search behavior, `/cars`, car cards, car checkout, fleet partner forms, or car APIs
+- In a shared file (`airport-search`, `partner-create-car-form`, cars API), change only the tour branch. Leave car fields, validation, layout, and endpoints as they are
+- Do not restyle or restructure the homepage car search to serve a tour task

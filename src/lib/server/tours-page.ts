@@ -11,7 +11,7 @@ import type { PublicTourOffer, TourPlaceCard, ToursCatalog } from "@/lib/tours/t
 import { readTourStory } from "@/lib/tours/tour-story";
 import { createTtlCache } from "@/lib/server/ttl-cache";
 
-const cache = createTtlCache<ToursCatalog>(15_000);
+const cache = createTtlCache<ToursCatalog>(60_000);
 const FALLBACK_IMAGE = "/images/tours/tour-hike.webp";
 
 export function clearToursPageCache() {

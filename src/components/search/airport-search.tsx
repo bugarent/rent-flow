@@ -794,6 +794,9 @@ export function AirportSearch({
   crossBorderReturns?: CrossBorderReturnsData | Record<string, string[]>;
 }) {
   const router = useRouter();
+  useEffect(() => {
+    prefetchFullRoute(router, "/tours");
+  }, [router]);
   const options = useSearchOptions(serverOptions);
   const crossBorder = useCrossBorderReturns(crossBorderReturns);
   const returnsMap = crossBorder.returns;
@@ -1104,6 +1107,7 @@ export function AirportSearch({
         </span>
         <Link
           href="/tours"
+          prefetch
           className="box-border inline-flex min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 items-center justify-center truncate rounded-lg border border-white bg-[#0b1f4b]/45 px-2.5 py-2.5 text-xs font-extrabold tracking-wide text-white/95 hover:bg-[#0b1f4b]/60 sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]"
         >
           {dictionary.home.searchModeTours}
