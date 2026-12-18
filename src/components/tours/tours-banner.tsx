@@ -5,11 +5,11 @@ export function ToursBanner({ children }: { children: ReactNode }) {
   return (
     <section className="relative isolate h-[18rem] overflow-hidden bg-[#06142f] min-[769px]:h-[26rem]">
       <picture aria-hidden className="absolute inset-0">
-        <source media="(max-width: 768px)" srcSet="/images/tours/tour-cover-sm.avif?v=2" type="image/avif" />
-        <source media="(max-width: 768px)" srcSet="/images/tours/tour-cover-sm.webp?v=2" type="image/webp" />
-        <source srcSet="/images/tours/tour-cover.avif?v=2" type="image/avif" />
+        <source media="(max-width: 768px)" srcSet="/images/tours/tour-cover-sm.avif?v=3" type="image/avif" />
+        <source media="(max-width: 768px)" srcSet="/images/tours/tour-cover-sm.webp?v=3" type="image/webp" />
+        <source srcSet="/images/tours/tour-cover.avif?v=3" type="image/avif" />
         <img
-          src="/images/tours/tour-cover.webp?v=2"
+          src="/images/tours/tour-cover.webp?v=3"
           alt=""
           width={1024}
           height={576}

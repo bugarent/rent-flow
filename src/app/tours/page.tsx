@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: toursPageDescription(locale),
     path: "/tours",
     locale,
-    image: "/images/tours/tour-cover.webp?v=2",
+    image: "/images/tours/tour-cover.webp?v=3",
     imageAlt: title,
   });
 }
