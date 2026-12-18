@@ -190,8 +190,8 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             {!hideCustomerNav ? (
               <>
                 <span className="hidden md:inline-flex items-center gap-2 lg:gap-3">
-                  {locationsButton}
                   {helpButton}
+                  {locationsButton}
                 </span>
                 <nav className="hidden h-11 items-center lg:flex">{myBookingButton}</nav>
               </>
@@ -233,6 +233,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
                 : "hidden flex-col gap-2 border-t border-slate-100 bg-white px-4 py-3 md:flex lg:hidden"
             }
           >
+            {helpButton}
             {locationsButton}
             {myBookingButton}
           </nav>
