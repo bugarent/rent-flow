@@ -10,7 +10,7 @@ import { CardImage } from "@/components/ui/site-image";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { placeLabel, regionName } from "@/lib/i18n/place-label";
 import { uiText } from "@/lib/i18n/ui-text";
-import { toursCatalogHeading, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
+import { toursCatalogHeading, toursHeroImageAlt, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
 import type { PublicTourOffer, TourPlaceCard, TourReviewCounts } from "@/lib/tours/tours-catalog";
 import { tourPlacePath } from "@/lib/tours/tour-public-paths";
 import { tourPerPersonPriceLabel, tourScheduleDayLabel } from "@/lib/tours/tour-story";
@@ -76,7 +76,7 @@ export function ToursExplorer({
 
   return (
     <div className="min-w-0 bg-white">
-      <ToursBanner>
+      <ToursBanner imageAlt={toursHeroImageAlt(locale)}>
         <h1 className="max-w-3xl text-2xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(2,6,23,0.65)] sm:text-3xl md:text-4xl">
           {documentHeading || toursHeroTitle(locale)}
         </h1>
@@ -87,7 +87,7 @@ export function ToursExplorer({
 
       <form
         onSubmit={submit}
-        className="relative z-10 -mt-24 mx-auto grid w-[calc(100%-2rem)] max-w-3xl grid-cols-1 gap-3 rounded-2xl bg-white p-3 shadow-xl min-[769px]:-mt-16 min-[769px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] min-[769px]:items-end min-[769px]:p-4"
+        className="relative z-10 -mt-24 mx-auto grid w-[calc(100%-2rem)] max-w-3xl grid-cols-1 gap-3 rounded-2xl border-2 border-[#0b1f4b] bg-white p-3 shadow-xl min-[769px]:-mt-16 min-[769px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] min-[769px]:items-end min-[769px]:p-4"
       >
           <label className="block min-w-0">
             <span className="mb-1 block text-xs font-bold text-slate-600">{dictionary.home.tourDestination}</span>

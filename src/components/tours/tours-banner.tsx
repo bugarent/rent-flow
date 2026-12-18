@@ -5,14 +5,14 @@ import type { ReactNode } from "react";
  * readable; the mountains stay bright. The bottom edge is straight so the
  * search card can overlap it.
  */
-export function ToursBanner({ children }: { children: ReactNode }) {
+export function ToursBanner({ children, imageAlt }: { children: ReactNode; imageAlt: string }) {
   return (
     <section className="relative isolate h-[18rem] overflow-hidden bg-[#12304f] min-[769px]:h-[26rem]">
-      <picture aria-hidden className="pointer-events-none absolute inset-0">
+      <picture className="pointer-events-none absolute inset-0">
         <source srcSet="/images/tours/tour-hike.avif" type="image/avif" />
         <img
           src="/images/tours/tour-hike.webp"
-          alt=""
+          alt={imageAlt}
           width={1400}
           height={934}
           fetchPriority="high"

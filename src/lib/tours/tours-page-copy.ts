@@ -9,6 +9,16 @@ export function toursHeroTitle(locale: string) {
   );
 }
 
+/** Alt text for the hero photo: the scene, plus the page topic. */
+export function toursHeroImageAlt(locale: string) {
+  return uiText(
+    locale,
+    "Mountain hiking trail above a green valley — tours, excursions and activities",
+    "მთის სალაშქრო ბილიკი მწვანე ხეობაზე — ტურები, ექსკურსიები და აქტივობები",
+    "Горная тропа над зелёной долиной — туры, экскурсии и активности",
+  );
+}
+
 export function toursHeroSubtitle(locale: string) {
   return uiText(
     locale,

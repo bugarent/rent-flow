@@ -1,6 +1,6 @@
 import { ToursBanner } from "@/components/tours/tours-banner";
 import { uiText } from "@/lib/i18n/ui-text";
-import { toursCatalogHeading, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
+import { toursCatalogHeading, toursHeroImageAlt, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
 
 const fieldClass =
   "w-full min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-base text-slate-900";
@@ -9,7 +9,7 @@ const fieldClass =
 export function ToursPageSkeleton({ locale }: { locale: string }) {
   return (
     <div className="min-w-0 bg-white">
-      <ToursBanner>
+      <ToursBanner imageAlt={toursHeroImageAlt(locale)}>
         {/* Avoid a real <h1> here — /tours/loading.tsx also wraps detail pages and would steal the first heading. */}
         <p
           role="status"
@@ -24,7 +24,7 @@ export function ToursPageSkeleton({ locale }: { locale: string }) {
       <form
         action="/tours"
         method="get"
-        className="relative z-10 -mt-24 mx-auto grid w-[calc(100%-2rem)] max-w-3xl grid-cols-1 gap-3 rounded-2xl bg-white p-3 shadow-xl min-[769px]:-mt-16 min-[769px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] min-[769px]:items-end min-[769px]:p-4"
+        className="relative z-10 -mt-24 mx-auto grid w-[calc(100%-2rem)] max-w-3xl grid-cols-1 gap-3 rounded-2xl border-2 border-[#0b1f4b] bg-white p-3 shadow-xl min-[769px]:-mt-16 min-[769px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] min-[769px]:items-end min-[769px]:p-4"
       >
         <label className="block min-w-0">
           <span className="mb-1 block text-xs font-bold text-slate-600">
