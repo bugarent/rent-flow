@@ -114,7 +114,7 @@ function FieldShell({
 }: {
   icon: ReactNode;
   children: ReactNode;
-  /** `light` = bright shell for pickup/return location only; dates stay `dark`. */
+  /** `light` = bright shell (pickup/return location + date fields). */
   tone?: "dark" | "light";
 }) {
   return (
@@ -346,7 +346,7 @@ function DateTimeField({
   isTimeDisabled?: (value: string) => boolean;
 }) {
   return (
-    <FieldShell icon={<CalendarDays className="h-3.5 w-3.5" />}>
+    <FieldShell tone="light" icon={<CalendarDays className="h-3.5 w-3.5" />}>
       <div className="flex min-w-0 flex-1 flex-nowrap items-center gap-1">
         <button
           type="button"
@@ -489,7 +489,7 @@ export function LocationPicker({
   /** If the field is left empty after search, restore this value (e.g. same-as-pickup). */
   restoreOnClear?: string;
   inputClassName?: string;
-  /** Match FieldShell: light for pickup/return location fields only. */
+  /** Match FieldShell light/dark tone for the input text. */
   tone?: "dark" | "light";
 }) {
   const light = tone === "light";
@@ -725,7 +725,7 @@ export function LocationPicker({
       : null;
 
   return (
-    <div ref={rootRef} className="relative flex min-w-0 flex-1 items-center gap-1">
+    <div ref={rootRef} className="relative flex min-w-0 flex-1 items-center">
       <input
         ref={inputRef}
         type="text"
@@ -768,24 +768,6 @@ export function LocationPicker({
             ? "min-h-8 w-full min-w-0 bg-transparent text-sm font-semibold text-black caret-[#e67e22] outline-none placeholder:font-semibold placeholder:text-black/85"
             : "min-h-8 w-full min-w-0 bg-transparent text-sm font-semibold text-white caret-emerald-300 outline-none placeholder:font-semibold placeholder:text-white/75")
         }
-      />
-      <ChevronDown
-        className={cn(
-          "h-4 w-4 shrink-0 cursor-pointer transition-transform",
-          showSuggestions && "rotate-180",
-          light ? "text-[#e67e22]" : "text-white/80",
-        )}
-        strokeWidth={2.75}
-        aria-hidden
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          if (showSuggestions || focused) {
-            closePanel();
-            inputRef.current?.blur();
-            return;
-          }
-          inputRef.current?.focus();
-        }}
       />
       {list}
     </div>
