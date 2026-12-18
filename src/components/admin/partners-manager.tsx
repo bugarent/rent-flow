@@ -46,7 +46,7 @@ type PartnerRow = {
   partnerCode?: string | null;
   tourCode?: string | null;
   hotelCode?: string | null;
-  businessSectors?: Array<"fleet" | "tour" | "hotel">;
+  businessSectors?: Array<"fleet" | "tour">;
   personalId?: string;
   fleetSize: number;
   carCount: number;
@@ -83,7 +83,6 @@ type Filter =
   | "PRIVATE"
   | "CARS"
   | "TOUR"
-  | "HOTEL"
   | "REJECTED"
   | "CUSTOMERS"
   | "DIRECTORY";
@@ -92,24 +91,22 @@ function partnerUnread(p: PartnerRow) {
   return Number(p.unreadForAdmin) || Number(p.unreadReapplyCount) || 0;
 }
 
-function partnerSectors(p: PartnerRow): Array<"fleet" | "tour" | "hotel"> {
-  if (Array.isArray(p.businessSectors) && p.businessSectors.length) return p.businessSectors;
+function partnerSectors(p: PartnerRow): Array<"fleet" | "tour"> {
+  if (Array.isArray(p.businessSectors) && p.businessSectors.length) {
+    return p.businessSectors.filter((s): s is "fleet" | "tour" => s === "fleet" || s === "tour");
+  }
   return ["fleet"];
 }
 
-function partnerMatchesSectorTab(p: PartnerRow, tab: "CARS" | "TOUR" | "HOTEL") {
+function partnerMatchesSectorTab(p: PartnerRow, tab: "CARS" | "TOUR") {
   const sectors = partnerSectors(p);
-  if (tab === "CARS") return sectors.includes("fleet");
-  if (tab === "TOUR") return sectors.includes("tour");
-  return sectors.includes("hotel");
+  if (tab === "CARS") return sectors.includes("fleet") || sectors.length === 0;
+  return sectors.includes("tour");
 }
 
 function displayCodeForTab(p: PartnerRow, tabs: DirectoryPartnerTab[]): string | null {
-  if (tabs.includes("TOUR") && !tabs.includes("CARS") && !tabs.includes("HOTEL")) {
+  if (tabs.includes("TOUR") && !tabs.includes("CARS")) {
     return p.tourCode || null;
-  }
-  if (tabs.includes("HOTEL") && !tabs.includes("CARS") && !tabs.includes("TOUR")) {
-    return p.hotelCode || null;
   }
   return p.partnerCode || p.tourCode || p.hotelCode || null;
 }
@@ -152,22 +149,15 @@ function partnersInFilter(list: PartnerRow[], filter: Filter) {
         (ACTIVE_STATUSES.has(p.status) || p.status === "PENDING_REMODERATION"),
     );
   }
-  if (filter === "HOTEL") {
-    return list.filter(
-      (p) =>
-        partnerMatchesSectorTab(p, "HOTEL") &&
-        (ACTIVE_STATUSES.has(p.status) || p.status === "PENDING_REMODERATION"),
-    );
-  }
   if (filter === "CUSTOMERS") return [];
   return list.filter((p) => p.status === "REJECTED");
 }
 
 function partnersInDirectoryTabs(list: PartnerRow[], tabs: DirectoryPartnerTab[]) {
-  const want = new Set(tabs.filter((tab) => tab !== "CUSTOMERS"));
+  const want = new Set(tabs.filter((tab) => tab !== "CUSTOMERS" && tab !== "HOTEL"));
   const seen = new Set<string>();
   const out: PartnerRow[] = [];
-  for (const tab of ["CARS", "TOUR", "HOTEL", "REJECTED"] as const) {
+  for (const tab of ["CARS", "TOUR", "REJECTED"] as const) {
     if (!want.has(tab)) continue;
     for (const partner of partnersInFilter(list, tab)) {
       if (seen.has(partner.id)) continue;
@@ -238,9 +228,7 @@ function ApplicationSnapshotView({ snapshot }: { snapshot: PartnerApplicationMes
                     ? "Car / fleet partnership"
                     : sector === "tour"
                       ? "Tour partnership"
-                      : sector === "hotel"
-                        ? "Hotel partnership"
-                        : sector,
+                      : sector,
                 )
                 .join(" · ")
             : "—"
@@ -307,7 +295,6 @@ export function PartnersManager({
         private: "კერძო პარტნიორები",
         partners: "მანქანების პარტნიორი",
         tourPartners: "ტურ-პარტნიორი",
-        hotelPartners: "ჰოტელ პარტნიორი",
         rejected: "უარყოფილი მოთხოვნები",
         customers: "მომხმარებლები",
         directory: "დირექტორია",
@@ -336,7 +323,6 @@ export function PartnersManager({
         applicationPanel: "პარტნიორის განაცხადი",
         sectorFleet: "ავტოპარკი",
         sectorTour: "ტური",
-        sectorHotel: "სასტუმრო",
       };
     }
     if (locale === "ru") {
@@ -346,7 +332,6 @@ export function PartnersManager({
         private: "Частные партнёры",
         partners: "Авто-партнёры",
         tourPartners: "Тур-партнёры",
-        hotelPartners: "Отель-партнёры",
         rejected: "Отклонённые заявки",
         customers: "Клиенты",
         directory: "Каталог",
@@ -375,7 +360,6 @@ export function PartnersManager({
         applicationPanel: "Заявка партнёра",
         sectorFleet: "Автопарк",
         sectorTour: "Туры",
-        sectorHotel: "Отель",
       };
     }
     return {
@@ -384,7 +368,6 @@ export function PartnersManager({
       private: "Private partners",
       partners: "Car partners",
       tourPartners: "Tour partners",
-      hotelPartners: "Hotel partners",
       rejected: "Rejected requests",
       customers: "Customers",
       directory: "Directory",
@@ -413,7 +396,6 @@ export function PartnersManager({
       applicationPanel: "Partner application",
       sectorFleet: "Fleet",
       sectorTour: "Tour",
-      sectorHotel: "Hotel",
     };
   }, [locale]);
 
@@ -425,7 +407,7 @@ export function PartnersManager({
           ? ["PRIMARY"]
           : mode === "catalog"
         ? ["DIRECTORY"]
-        : ["CARS", "TOUR", "HOTEL", "REJECTED"];
+        : ["CARS", "TOUR", "REJECTED"];
     return Object.fromEntries(
       defs.map((key) => [key, tabBadge(partnersInFilter(initialPartners, key))]),
     ) as Record<Filter, { count: number; pending: number }>;
@@ -644,11 +626,9 @@ export function PartnersManager({
         ? "cars"
         : filter === "TOUR"
           ? "tour"
-          : filter === "HOTEL"
-            ? "hotel"
-            : filter === "REJECTED"
-              ? "rejected"
-              : "directory";
+          : filter === "REJECTED"
+            ? "rejected"
+            : "directory";
   const showCustomers = mode === "directory" && tabs.includes("CUSTOMERS");
   const showPartners = !(showCustomers && tabs.length === 1);
 
@@ -662,7 +642,6 @@ export function PartnersManager({
           : [
             { value: "CARS", label: t.partners, group: ["CARS"] },
             { value: "TOUR", label: t.tourPartners, group: ["TOUR"] },
-            { value: "HOTEL", label: t.hotelPartners, group: ["HOTEL"] },
             { value: "REJECTED", label: t.rejected },
             { value: "CUSTOMERS", label: t.customers },
           ];
@@ -899,18 +878,14 @@ export function PartnersManager({
                             ) : null}
                             {"sectorBadges" in p && Array.isArray((p as { sectorBadges?: string[] }).sectorBadges) ? (
                               <span className="mt-0.5 flex flex-wrap gap-0.5">
-                                {((p as { sectorBadges: Array<"fleet" | "tour" | "hotel"> }).sectorBadges)
-                                  .filter((sector) => sector === "tour" || sector === "hotel")
+                                {((p as { sectorBadges: Array<"fleet" | "tour"> }).sectorBadges)
+                                  .filter((sector) => sector === "tour")
                                   .map((sector) => (
                                     <span
                                       key={sector}
-                                      className={cn(
-                                        "rounded px-1 py-0.5 text-[9px] font-bold",
-                                        sector === "tour" && "bg-violet-100 text-violet-900",
-                                        sector === "hotel" && "bg-amber-100 text-amber-900",
-                                      )}
+                                      className="rounded bg-violet-100 px-1 py-0.5 text-[9px] font-bold text-violet-900"
                                     >
-                                      {sector === "tour" ? t.sectorTour : t.sectorHotel}
+                                      {t.sectorTour}
                                     </span>
                                   ))}
                               </span>

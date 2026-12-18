@@ -322,7 +322,7 @@ export async function POST(req: Request) {
     const businessSectors = parseBusinessSectors(body.businessSectors);
     if (!businessSectors.length) {
       return NextResponse.json(
-        { error: "Select at least one business sector (fleet, tour, or hotel)." },
+        { error: "Select at least one business sector (fleet or tour)." },
         { status: 400 },
       );
     }

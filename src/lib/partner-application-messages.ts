@@ -28,7 +28,7 @@ export type PartnerApplicationMessageSnapshot = {
   countryIso2s: string[];
   /** Airport IATA codes and city pickup codes the applicant asked for. */
   locationCodes: string[];
-  /** Become a Partner sectors — fleet / tour / hotel (at least one). */
+  /** Become a Partner sectors — fleet / tour (at least one). */
   businessSectors: PartnerBusinessSector[];
 };
 

@@ -154,7 +154,7 @@ export type PartnerCompanySettings = {
   centralOffice: string;
   address: string;
   /**
-   * Sectors chosen on Become a Partner: fleet / tour / hotel.
+   * Sectors chosen on Become a Partner: fleet / tour.
    * At least one is required on new applications; older partners may be empty.
    */
   businessSectors: PartnerBusinessSector[];

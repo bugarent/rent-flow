@@ -58,13 +58,7 @@ export function PartnerPortalTopBar({
   );
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const addLabel =
-    primarySector === "tour"
-      ? t.addTour
-      : primarySector === "hotel"
-        ? t.addHotel
-        : primarySector === "fleet"
-          ? t.addCar
-          : "";
+    primarySector === "tour" ? t.addTour : primarySector === "fleet" ? t.addCar : "";
 
   useEffect(() => {
     setMenuOpen(false);

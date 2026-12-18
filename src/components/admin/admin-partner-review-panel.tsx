@@ -22,7 +22,7 @@ import {
   parseBusinessSectors,
   primaryBusinessSector,
 } from "@/lib/partners/business-sectors";
-import { formatHotelCode, formatTourCode } from "@/lib/ids";
+import { formatTourCode } from "@/lib/ids";
 import { adminBackLabel, uiText, type AdminBackTarget } from "@/lib/i18n/ui-text";
 import { ADMIN_BASE } from "@/lib/routes";
 import { displayImageUrl } from "@/lib/media/display-image";
@@ -866,26 +866,18 @@ export function AdminPartnerReviewPanel({
 
   const selectedSectors = parseBusinessSectors(settings.businessSectors);
   const primarySector = primaryBusinessSector(selectedSectors);
-  // Fleet/car partners keep the original review UI; tour/hotel get sector-specific chrome only.
+  // Fleet/car partners keep the original review UI; tour gets sector-specific chrome only.
   const isTourPartner = primarySector === "tour";
-  const isHotelPartner = primarySector === "hotel";
-  const hotelUi = isHotelPartner;
   const fieldLabels = {
-    logo: hotelUi
-      ? uiText(locale, "Hotel photo", "სასტუმროს სურათი", "Фото отеля")
-      : labels.logo,
-    address: hotelUi
-      ? uiText(locale, "Hotel address", "სასტუმროს მისამართი", "Адрес отеля")
-      : labels.address,
+    logo: labels.logo,
+    address: labels.address,
   };
-  const hideBrandName = hotelUi;
+  const hideBrandName = false;
   const code = isTourPartner
     ? formatTourCode(settings.tourSequentialNumber) || detail.id
-    : isHotelPartner
-      ? formatHotelCode(settings.hotelSequentialNumber) || detail.id
-      : detail.partnerCode || detail.id;
+    : detail.partnerCode || detail.id;
   const sectorRequestLabel = formatBusinessSectors(selectedSectors, locale);
-  const showSectorBanner = isTourPartner || isHotelPartner;
+  const showSectorBanner = isTourPartner;
   const ch = (field: string) => changedFields.get(field);
   const showCredentials = editable || Boolean(detail.loginEmail || detail.portalPassword);
 
@@ -1042,19 +1034,13 @@ export function AdminPartnerReviewPanel({
             <p className="mt-1 text-sm font-extrabold text-[#0b1f4b]">{sectorRequestLabel}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {selectedSectors
-                .filter((sector) => sector === "tour" || sector === "hotel")
+                .filter((sector) => sector === "tour")
                 .map((sector) => (
                 <span
                   key={sector}
-                  className={cn(
-                    "rounded-full px-2.5 py-1 text-[11px] font-extrabold",
-                    sector === "tour" && "bg-violet-100 text-violet-950",
-                    sector === "hotel" && "bg-amber-100 text-amber-950",
-                  )}
+                  className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-extrabold text-violet-950"
                 >
-                  {sector === "tour"
-                    ? uiText(locale, "Tour partnership", "ტურების პარტნიორობა", "Тур-партнёрство")
-                    : uiText(locale, "Hotel partnership", "სასტუმროების პარტნიორობა", "Отельное партнёрство")}
+                  {uiText(locale, "Tour partnership", "ტურების პარტნიორობა", "Тур-партнёрство")}
                 </span>
               ))}
             </div>

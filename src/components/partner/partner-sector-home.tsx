@@ -5,15 +5,13 @@ import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
 import { formatBusinessSectors } from "@/lib/partners/business-sectors";
 import { cn } from "@/lib/utils";
 
-/** Landing for tour/hotel cabinets that are not car-fleet portals. */
+/** Landing for tour cabinets that are not car-fleet portals. */
 export function PartnerSectorHome({
   sectors,
   tourCode,
-  hotelCode,
 }: {
   sectors: PartnerBusinessSector[];
   tourCode?: string | null;
-  hotelCode?: string | null;
 }) {
   const { locale } = usePartnerLocale();
   const title =
@@ -40,11 +38,6 @@ export function PartnerSectorHome({
           {tourCode ? (
             <span className="rounded-full bg-violet-100 px-3 py-1 font-mono text-xs font-extrabold text-violet-950">
               {tourCode}
-            </span>
-          ) : null}
-          {hotelCode ? (
-            <span className="rounded-full bg-amber-100 px-3 py-1 font-mono text-xs font-extrabold text-amber-950">
-              {hotelCode}
             </span>
           ) : null}
         </div>

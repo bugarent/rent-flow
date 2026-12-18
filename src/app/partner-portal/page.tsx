@@ -5,10 +5,10 @@ import { resolveActivePartner } from "@/lib/server/active-partner";
 import { prisma } from "@/lib/prisma";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
 import { parseBusinessSectors, partnerHasSector } from "@/lib/partners/business-sectors";
-import { formatHotelCode, formatTourCode } from "@/lib/ids";
+import { formatTourCode } from "@/lib/ids";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 
-/** Default landing after partner login: fleet calendar, or tour/hotel cabinet home. */
+/** Default landing after partner login: fleet calendar, or tour cabinet home. */
 export default async function PartnerPortalHomePage() {
   const session = await requirePartner();
   let settings = parseCompanySettings(null);
@@ -27,12 +27,11 @@ export default async function PartnerPortalHomePage() {
 
   const sectors = parseBusinessSectors(settings.businessSectors);
   const hasFleet = partnerHasSector(sectors, "fleet");
-  if (!hasFleet && (sectors.includes("tour") || sectors.includes("hotel"))) {
+  if (!hasFleet && sectors.includes("tour")) {
     return (
       <PartnerSectorHome
         sectors={sectors}
         tourCode={formatTourCode(settings.tourSequentialNumber)}
-        hotelCode={formatHotelCode(settings.hotelSequentialNumber)}
       />
     );
   }

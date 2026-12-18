@@ -42,7 +42,7 @@ export const MIN_PUBLIC_PHOTOS = FLEET_MIN_PUBLIC_PHOTOS;
 /** Upper bound used when clamping search/display photos. */
 export const MAX_PUBLIC_PHOTOS = TOUR_MAX_PUBLIC_PHOTOS;
 
-export function photoLimitsForListing(kind: "fleet" | "tour" | "hotel" = "fleet"): {
+export function photoLimitsForListing(kind: "fleet" | "tour" = "fleet"): {
   min: number;
   max: number;
 } {

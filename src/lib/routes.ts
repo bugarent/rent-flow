@@ -6,7 +6,7 @@ export const PARTNER_LOGIN = `${PARTNER_BASE}/login`;
 export const PARTNER_REGISTER = `${PARTNER_BASE}/register`;
 export const PARTNER_VERIFY = `${PARTNER_BASE}/verify`;
 
-/** Affiliate / hotel business-partner personal cabinet. */
+/** Affiliate business-partner personal cabinet. */
 export const BUSINESS_PARTNER_BASE = "/business-portal";
 export const BUSINESS_PARTNER_LOGIN = `${BUSINESS_PARTNER_BASE}/login`;
 

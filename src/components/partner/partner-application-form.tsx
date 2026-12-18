@@ -17,7 +17,7 @@ import {
 } from "@/lib/partners/business-sectors";
 import { cn } from "@/lib/utils";
 
-/** Public “Become a Partner” form: fleet and tours only (hotel stays admin/legacy). */
+/** Public “Become a Partner” form: fleet and tours only. */
 const APPLY_SECTORS = ["fleet", "tour"] as const satisfies readonly PartnerBusinessSector[];
 
 function copyFor(locale: string) {
@@ -33,7 +33,6 @@ function copyFor(locale: string) {
       sectorOff: "გამორთული",
       sectorFleet: sectors.fleet,
       sectorTour: sectors.tour,
-      sectorHotel: sectors.hotel,
       firstName: "სახელი",
       lastName: "გვარი",
       country: "ქვეყანა",
@@ -76,7 +75,6 @@ function copyFor(locale: string) {
       sectorOff: "Выкл.",
       sectorFleet: sectors.fleet,
       sectorTour: sectors.tour,
-      sectorHotel: sectors.hotel,
       firstName: "Имя",
       lastName: "Фамилия",
       country: "Страна",
@@ -118,7 +116,6 @@ function copyFor(locale: string) {
     sectorOff: "Off",
     sectorFleet: sectors.fleet,
     sectorTour: sectors.tour,
-    sectorHotel: sectors.hotel,
     firstName: "First name",
     lastName: "Last name",
     country: "Country",
@@ -238,7 +235,7 @@ export function PartnerApplicationForm({
   ) as Record<PartnerSocialPlatform, string>;
 
   const sectorLabel = (sector: PartnerBusinessSector) =>
-    sector === "fleet" ? t.sectorFleet : sector === "tour" ? t.sectorTour : t.sectorHotel;
+    sector === "fleet" ? t.sectorFleet : t.sectorTour;
 
   const toggleSector = (sector: PartnerBusinessSector) => {
     setBusinessSectors((current) =>
@@ -473,15 +470,7 @@ export function PartnerApplicationForm({
                     />
                   </div>
                   <TextField
-                    label={
-                      businessSectors.includes("hotel")
-                        ? locale === "ka"
-                          ? "სასტუმროს მისამართი"
-                          : locale === "ru"
-                            ? "Адрес отеля"
-                            : "Hotel address"
-                        : t.address
-                    }
+                    label={t.address}
                     value={address}
                     onChange={setAddress}
                     invalid={mark("address")}

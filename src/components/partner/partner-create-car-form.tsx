@@ -495,7 +495,7 @@ export function PartnerCreateCarForm({
   /** Admin remodeation: read-only partner form with red change highlights. */
   adminReview?: AdminListingReviewConfig | null;
   /** Cabinet sector; "tour" switches to the simplified tour form. */
-  listingSector?: "fleet" | "tour" | "hotel" | null;
+  listingSector?: "fleet" | "tour" | null;
 }) {
   const router = useRouter();
   const { dictionary, locale } = usePartnerLocale();

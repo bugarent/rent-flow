@@ -17,7 +17,7 @@ import {
   MobileDataRow,
 } from "@/components/ui/responsive-data-list";
 
-export type ModerationListingSector = "fleet" | "tour" | "hotel";
+export type ModerationListingSector = "fleet" | "tour";
 
 export type ModerationCarView = {
   id: string;
@@ -34,7 +34,7 @@ export type ModerationCarView = {
   passportBackUrl: string | null;
   country: string;
   bodyType: string;
-  /** Partner direction — car listings stay fleet; tour/hotel queues stay separate. */
+  /** Partner direction — car listings stay fleet; tour queues stay separate. */
   listingSector: ModerationListingSector;
 };
 
@@ -96,12 +96,9 @@ type Labels = {
   listingsBody: string;
   carsListingsTab: string;
   tourListingsTab: string;
-  hotelListingsTab: string;
   carsListingsBody: string;
   tourListingsBody: string;
-  hotelListingsBody: string;
   noTourListings: string;
-  noHotelListings: string;
   reviewsTitle: string;
   reviewsBody: string;
   profilesTitle: string;
@@ -141,8 +138,11 @@ const PRIMARY_STATUSES = new Set(["PENDING", "INVITED", "PENDING_FINAL", "NEEDS_
 
 function parseListingSectorTab(raw: string | null): ListingSectorTab {
   if (raw === "tour" || raw === "tours") return "tour";
-  if (raw === "hotel" || raw === "hotels") return "hotel";
   return "fleet";
+}
+
+function carListingSector(car: ModerationCarView): ListingSectorTab {
+  return car.listingSector === "tour" ? "tour" : "fleet";
 }
 
 function partnerAttention(p: ModerationPartnerRow) {
@@ -201,7 +201,6 @@ export function ModerationHub({
       ),
       carsListingsTab: phrase("Cars", "მანქანები", "Авто"),
       tourListingsTab: phrase("Tours", "ტურები", "Туры"),
-      hotelListingsTab: phrase("Hotels", "სასტუმროები", "Отели"),
       carsListingsBody: phrase(
         "Approve or reject car listings waiting for review.",
         "დაამტკიცეთ ან უარყავით მანქანების განცხადებები.",
@@ -212,20 +211,10 @@ export function ModerationHub({
         "დაამტკიცეთ ან უარყავით ტურების განცხადებები.",
         "Одобряйте или отклоняйте объявления туров.",
       ),
-      hotelListingsBody: phrase(
-        "Approve or reject hotel listings waiting for review.",
-        "დაამტკიცეთ ან უარყავით სასტუმროების განცხადებები.",
-        "Одобряйте или отклоняйте объявления отелей.",
-      ),
       noTourListings: phrase(
         "No tour listings awaiting moderation.",
         "მოდერაციის მოლოდინში ტურის განცხადება არ არის.",
         "Нет туров, ожидающих модерации.",
-      ),
-      noHotelListings: phrase(
-        "No hotel listings awaiting moderation.",
-        "მოდერაციის მოლოდინში სასტუმროს განცხადება არ არის.",
-        "Нет отелей, ожидающих модерации.",
       ),
       reviewsTitle: dictionary.pages.reviews.title,
       reviewsBody: dictionary.pages.reviews.body,
@@ -340,13 +329,10 @@ export function ModerationHub({
   const visibleCars = cars.filter(
     (car) => !removedCarIds.includes(car.id) && car.id !== doneFromUrl,
   );
-  const sectorCars = visibleCars.filter(
-    (car) => (car.listingSector || "fleet") === listingSector,
-  );
+  const sectorCars = visibleCars.filter((car) => carListingSector(car) === listingSector);
   const listingSectorCounts = {
-    fleet: visibleCars.filter((car) => (car.listingSector || "fleet") === "fleet").length,
-    tour: visibleCars.filter((car) => car.listingSector === "tour").length,
-    hotel: visibleCars.filter((car) => car.listingSector === "hotel").length,
+    fleet: visibleCars.filter((car) => carListingSector(car) === "fleet").length,
+    tour: visibleCars.filter((car) => carListingSector(car) === "tour").length,
   } as const;
 
   useEffect(() => {
@@ -569,7 +555,7 @@ export function ModerationHub({
           <p className="mt-1 text-sm text-slate-500">{labels.listingsBody}</p>
 
           <div
-            className="mt-4 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:grid-cols-3"
+            className="mt-4 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5 sm:grid-cols-2"
             role="tablist"
             aria-label={labels.listingsTitle}
           >
@@ -577,7 +563,6 @@ export function ModerationHub({
               [
                 ["fleet", labels.carsListingsTab, listingSectorCounts.fleet],
                 ["tour", labels.tourListingsTab, listingSectorCounts.tour],
-                ["hotel", labels.hotelListingsTab, listingSectorCounts.hotel],
               ] as const
             ).map(([id, label, count]) => {
               const selected = listingSector === id;
@@ -608,11 +593,7 @@ export function ModerationHub({
           </div>
 
           <p className="mt-3 text-sm text-slate-500">
-            {listingSector === "tour"
-              ? labels.tourListingsBody
-              : listingSector === "hotel"
-                ? labels.hotelListingsBody
-                : labels.carsListingsBody}
+            {listingSector === "tour" ? labels.tourListingsBody : labels.carsListingsBody}
           </p>
 
           {(listingsDbOffline || listingsError) && (
@@ -645,9 +626,7 @@ export function ModerationHub({
                   ? labels.dbOfflineHint
                   : listingSector === "tour"
                     ? labels.noTourListings
-                    : listingSector === "hotel"
-                      ? labels.noHotelListings
-                      : labels.noListings}
+                    : labels.noListings}
               </p>
             ) : null}
           </div>

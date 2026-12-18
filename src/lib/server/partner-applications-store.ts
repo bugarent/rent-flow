@@ -368,7 +368,7 @@ export async function createOrReapplyFilePartner(input: {
 }
 
 /**
- * One file-partner row per selected sector so admin Cars / Tours / Hotels tabs
+ * One file-partner row per selected sector so admin Cars / Tours tabs
  * each get a separate moderation application.
  */
 export async function createOrReapplyFilePartnersBySector(input: {
@@ -377,9 +377,9 @@ export async function createOrReapplyFilePartnersBySector(input: {
   secondaryPhone: string | null;
   secondaryPhoneCountryIso2: string | null;
   password?: string;
-  businessSectors: Array<"fleet" | "tour" | "hotel">;
+  businessSectors: Array<"fleet" | "tour">;
   multiSectorGroupId: string | null;
-  buildSettings: (sector: "fleet" | "tour" | "hotel") => Promise<unknown>;
+  buildSettings: (sector: "fleet" | "tour") => Promise<unknown>;
 }): Promise<{ partners: FilePartnerApplication[]; reapplied: boolean }> {
   const { parseCompanySettings } = await import("@/lib/partners/company-settings");
   const { partnerHasSector, primaryBusinessSector, parseBusinessSectors } = await import(
@@ -387,7 +387,7 @@ export async function createOrReapplyFilePartnersBySector(input: {
   );
   const sectors = input.businessSectors.length
     ? input.businessSectors
-    : (["fleet"] as Array<"fleet" | "tour" | "hotel">);
+    : (["fleet"] as Array<"fleet" | "tour">);
   const windowStart = partnerReapplyWindowStart();
   const store = await readStore();
   const reopenCandidates = store.partners

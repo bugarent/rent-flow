@@ -198,21 +198,21 @@ export async function nextHotelSequentialNumber(): Promise<number> {
   }
 }
 
-/** Allocate PRT / TOUR / HOTEL numbers for the selected business sectors. */
-export async function allocatePartnerSectorNumbers(sectors: Array<"fleet" | "tour" | "hotel">): Promise<{
+/** Allocate PRT / TOUR numbers for the selected business sectors. */
+export async function allocatePartnerSectorNumbers(
+  sectors: Array<"fleet" | "tour">,
+): Promise<{
   sequentialNumber: number | null;
   tourSequentialNumber: number | null;
   hotelSequentialNumber: number | null;
 }> {
   const wantsFleet = sectors.includes("fleet");
   const wantsTour = sectors.includes("tour");
-  const wantsHotel = sectors.includes("hotel");
-  const [sequentialNumber, tourSequentialNumber, hotelSequentialNumber] = await Promise.all([
+  const [sequentialNumber, tourSequentialNumber] = await Promise.all([
     wantsFleet ? nextPartnerSequentialNumber() : Promise.resolve(null),
     wantsTour ? nextTourSequentialNumber() : Promise.resolve(null),
-    wantsHotel ? nextHotelSequentialNumber() : Promise.resolve(null),
   ]);
-  return { sequentialNumber, tourSequentialNumber, hotelSequentialNumber };
+  return { sequentialNumber, tourSequentialNumber, hotelSequentialNumber: null };
 }
 
 export async function nextCustomerNumber(): Promise<number> {

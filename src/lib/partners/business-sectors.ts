@@ -1,5 +1,5 @@
 /** Sectors a partner can register for on “Become a Partner”. At least one required. */
-export const PARTNER_BUSINESS_SECTORS = ["fleet", "tour", "hotel"] as const;
+export const PARTNER_BUSINESS_SECTORS = ["fleet", "tour"] as const;
 
 export type PartnerBusinessSector = (typeof PARTNER_BUSINESS_SECTORS)[number];
 
@@ -9,7 +9,7 @@ export function isPartnerBusinessSector(value: unknown): value is PartnerBusines
   return typeof value === "string" && SECTOR_SET.has(value);
 }
 
-/** Unique valid sectors; empty when none selected. */
+/** Unique valid sectors; empty when none selected. Legacy `"hotel"` values are ignored. */
 export function parseBusinessSectors(raw: unknown): PartnerBusinessSector[] {
   if (!Array.isArray(raw)) return [];
   const out: PartnerBusinessSector[] = [];
@@ -26,8 +26,8 @@ export function parseBusinessSectors(raw: unknown): PartnerBusinessSector[] {
 }
 
 /**
- * Effective sectors for admin filters. Legacy partners with an empty list are
- * treated as car/fleet partners so existing PRT rows stay on the Cars tab.
+ * Effective sectors for admin filters. Legacy partners with an empty list
+ * (including former hotel-only rows) are treated as car/fleet partners.
  */
 export function effectiveBusinessSectors(raw: unknown): PartnerBusinessSector[] {
   const sectors = parseBusinessSectors(raw);
@@ -43,21 +43,6 @@ export function primaryBusinessSector(raw: unknown): PartnerBusinessSector {
   return effectiveBusinessSectors(raw)[0] || "fleet";
 }
 
-/** True when hotel is selected and fleet is not — hotel-only field labels apply. */
-export function isHotelOnlyPartner(raw: unknown): boolean {
-  const sectors = parseBusinessSectors(raw);
-  return sectors.includes("hotel") && !sectors.includes("fleet") && !sectors.includes("tour");
-}
-
-/**
- * Hotel-oriented labels (no brand name, hotel photo/address) when hotel is selected
- * and fleet is not — tour+hotel still uses hotel address labels without car branding.
- */
-export function partnerUsesHotelLabels(raw: unknown): boolean {
-  const sectors = parseBusinessSectors(raw);
-  return sectors.includes("hotel") && !sectors.includes("fleet");
-}
-
 export function businessSectorLabels(
   locale: string,
 ): Record<PartnerBusinessSector, string> {
@@ -65,20 +50,17 @@ export function businessSectorLabels(
     return {
       fleet: "ავტოპარკის რეგისტრაცია",
       tour: "ტურის რეგისტრაცია",
-      hotel: "სასტუმროს რეგისტრაცია",
     };
   }
   if (locale === "ru") {
     return {
       fleet: "Регистрация автопарка",
       tour: "Регистрация туров",
-      hotel: "Регистрация гостиницы",
     };
   }
   return {
     fleet: "Fleet registration",
     tour: "Tour registration",
-    hotel: "Hotel registration",
   };
 }
 
