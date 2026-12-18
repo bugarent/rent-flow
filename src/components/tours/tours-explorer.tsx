@@ -11,7 +11,7 @@ import { placeLabel, regionName } from "@/lib/i18n/place-label";
 import { uiText } from "@/lib/i18n/ui-text";
 import { toursCatalogHeading, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
 import type { PublicTourOffer, TourPlaceCard } from "@/lib/tours/tours-catalog";
-import { tourGroupSummary, tourPerPersonPriceLabel, tourScheduleDayLabel } from "@/lib/tours/tour-story";
+import { tourPerPersonPriceLabel, tourScheduleDayLabel } from "@/lib/tours/tour-story";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 
 const fieldClass =
@@ -168,20 +168,26 @@ export function ToursExplorer({
             ) : (
               <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {tours.map((tour) => {
+                  const euro =
+                    typeof tour.priceEur === "number" && tour.priceEur > 0
+                      ? `€${Number.isInteger(tour.priceEur) ? tour.priceEur : tour.priceEur.toFixed(2)}`
+                      : "";
                   const price =
-                    typeof tour.priceFromEur === "number" && tour.priceFromEur > 0
+                    !euro && typeof tour.priceFromEur === "number" && tour.priceFromEur > 0
                       ? formatPrice(tour.priceFromEur)
                       : "";
-                  const people = tourGroupSummary(locale, tour.groupSize, tour.minPeople);
-                  const priceLabel = price
-                    ? tour.pricePerPerson
-                      ? tourPerPersonPriceLabel(locale, price)
-                      : dictionary.home.toursFromPrice.replace("{price}", price)
-                    : "";
+                  const priceLabel = euro
+                    ? tourPerPersonPriceLabel(locale, euro)
+                    : price
+                      ? dictionary.home.toursFromPrice.replace("{price}", price)
+                      : "";
+                  const href = tour.slug
+                    ? `/tours/${tour.slug}${tripDate ? `?date=${encodeURIComponent(tripDate)}` : ""}`
+                    : `/cars/${encodeURIComponent(tour.id)}`;
                   return (
                     <li key={tour.id} className="min-w-0">
                       <Link
-                        href={`/cars/${encodeURIComponent(tour.id)}`}
+                        href={href}
                         className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#1d6fe8]/40 hover:shadow-md"
                       >
                         <div className="relative aspect-[16/10] bg-slate-100">
@@ -194,9 +200,8 @@ export function ToursExplorer({
                           {tour.summary ? (
                             <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-slate-600">{tour.summary}</p>
                           ) : null}
-                          <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-sm font-bold text-slate-500">
-                            <span>{tourScheduleDayLabel(locale, tour.dayCount)}</span>
-                            {people ? <span>{people}</span> : null}
+                          <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs font-bold text-slate-500">
+                            <span>{tour.durationLabel || tourScheduleDayLabel(locale, tour.dayCount)}</span>
                             {priceLabel ? <span className="text-[#15803d]">{priceLabel}</span> : null}
                           </p>
                         </div>
@@ -215,9 +220,9 @@ export function ToursExplorer({
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
               {uiText(
                 locale,
-                "Cities and places tour partners have switched on.",
-                "ქალაქები და ადგილები, რომლებიც ტურის პარტნიორებს ჩართული აქვთ.",
-                "Города и места, которые включили тур-партнёры.",
+                "Choose a city to see its tours, priced in euro.",
+                "აირჩიეთ ქალაქი და ნახეთ მისი ტურები, ფასი ევროში.",
+                "Выберите город и смотрите его туры — цены в евро.",
               )}
             </p>
             {places.length === 0 ? (

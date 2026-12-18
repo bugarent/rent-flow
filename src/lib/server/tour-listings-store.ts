@@ -1,0 +1,308 @@
+import "server-only";
+
+import { prisma } from "@/lib/prisma";
+import { ensureTourTables } from "@/lib/server/tour-tables";
+import { parseCompanySettings } from "@/lib/partners/company-settings";
+import { formatTourCode } from "@/lib/ids";
+import {
+  TOUR_PARTNER_CODE,
+  TOUR_PARTNER_EMAIL,
+  allDedicatedTours,
+  findDedicatedTour,
+  type DedicatedTour,
+  type TourTicketOption,
+} from "@/lib/tours/dedicated-catalog";
+
+function asStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => String(item ?? "").trim()).filter(Boolean);
+}
+
+function asTickets(value: unknown): TourTicketOption[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => {
+      const row = item && typeof item === "object" ? (item as Record<string, unknown>) : null;
+      if (!row) return null;
+      const price = Number(row.priceEur);
+      const title = String(row.title || "").trim();
+      if (!title || !Number.isFinite(price) || price < 0) return null;
+      return {
+        id: String(row.id || title).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        title,
+        note: String(row.note || "").trim(),
+        priceEur: Math.round(price * 100) / 100,
+      };
+    })
+    .filter((item): item is TourTicketOption => Boolean(item));
+}
+
+function fromRow(row: {
+  id: string;
+  slug: string;
+  partnerId: string;
+  partnerCode: string;
+  locationId: string;
+  countryIso2: string;
+  countryName: string;
+  locationName: string;
+  title: string;
+  summary: string;
+  description: string;
+  category: string;
+  durationLabel: string;
+  durationHours: number;
+  priceEur: unknown;
+  languages: unknown;
+  timeslots: unknown;
+  includedItems: unknown;
+  notIncludedItems: unknown;
+  itinerary: unknown;
+  startPoint: string;
+  endPoint: string;
+  additionalInfo: string;
+  tickets: unknown;
+  imageUrls: unknown;
+  groupSize: number;
+  minPeople: number;
+}): DedicatedTour {
+  const images = asStringList(row.imageUrls);
+  return {
+    id: row.id,
+    slug: row.slug,
+    locationId: row.locationId,
+    countryIso2: row.countryIso2,
+    countryName: row.countryName,
+    locationName: row.locationName,
+    title: row.title,
+    summary: row.summary,
+    description: row.description,
+    category: row.category,
+    durationLabel: row.durationLabel,
+    durationHours: row.durationHours,
+    priceEur: Number(row.priceEur) || 0,
+    languages: asStringList(row.languages),
+    timeslots: asStringList(row.timeslots),
+    includedItems: asStringList(row.includedItems),
+    notIncludedItems: asStringList(row.notIncludedItems),
+    itinerary: asStringList(row.itinerary),
+    startPoint: row.startPoint,
+    endPoint: row.endPoint,
+    additionalInfo: row.additionalInfo,
+    tickets: asTickets(row.tickets),
+    imageUrls: images,
+    imageAlt: `${row.title} — ${row.locationName}, ${row.countryName}`,
+    groupSize: row.groupSize,
+    minPeople: row.minPeople,
+    partnerCode: row.partnerCode || TOUR_PARTNER_CODE,
+  };
+}
+
+function toData(tour: DedicatedTour, partnerId: string) {
+  return {
+    id: tour.id || tour.slug,
+    partnerId,
+    partnerCode: tour.partnerCode || TOUR_PARTNER_CODE,
+    locationId: tour.locationId,
+    slug: tour.slug,
+    countryIso2: tour.countryIso2,
+    countryName: tour.countryName,
+    locationName: tour.locationName,
+    title: tour.title,
+    summary: tour.summary,
+    description: tour.description,
+    category: tour.category,
+    durationLabel: tour.durationLabel,
+    durationHours: tour.durationHours,
+    priceEur: tour.priceEur,
+    languages: tour.languages,
+    timeslots: tour.timeslots,
+    includedItems: tour.includedItems,
+    notIncludedItems: tour.notIncludedItems,
+    itinerary: tour.itinerary,
+    startPoint: tour.startPoint,
+    endPoint: tour.endPoint,
+    additionalInfo: tour.additionalInfo,
+    tickets: tour.tickets,
+    imageUrls: tour.imageUrls,
+    groupSize: tour.groupSize,
+    minPeople: tour.minPeople,
+    status: "APPROVED",
+  };
+}
+
+export async function listCatalogTours(): Promise<DedicatedTour[]> {
+  const base = new Map(allDedicatedTours().map((tour) => [tour.slug, tour]));
+  try {
+    await ensureTourTables();
+    const rows = await prisma.tourListing.findMany({ orderBy: { title: "asc" } });
+    for (const row of rows) {
+      if (row.status === "HIDDEN") {
+        base.delete(row.slug);
+        continue;
+      }
+      base.set(row.slug, fromRow(row));
+    }
+  } catch (error) {
+    console.warn("[tour-listings] database catalog unavailable", error);
+  }
+  return [...base.values()];
+}
+
+export async function getCatalogTour(slug: string): Promise<DedicatedTour | null> {
+  const key = slug.trim().toLowerCase();
+  try {
+    await ensureTourTables();
+    const row = await prisma.tourListing.findUnique({ where: { slug: key } });
+    if (row && row.status !== "HIDDEN") return fromRow(row);
+  } catch (error) {
+    console.warn("[tour-listings] database tour unavailable", error);
+  }
+  return findDedicatedTour(key);
+}
+
+export async function resolveTourPartner(): Promise<{ partnerId: string; partnerCode: string } | null> {
+  try {
+    const partners = await prisma.partner.findMany({
+      select: { id: true, companySettings: true, user: { select: { email: true } } },
+    });
+    for (const partner of partners) {
+      const settings = parseCompanySettings(partner.companySettings);
+      const code = formatTourCode(settings.tourSequentialNumber);
+      const email = partner.user?.email?.toLowerCase() || "";
+      if (code === TOUR_PARTNER_CODE || email === TOUR_PARTNER_EMAIL) {
+        return { partnerId: partner.id, partnerCode: code || TOUR_PARTNER_CODE };
+      }
+    }
+  } catch (error) {
+    console.warn("[tour-listings] partner lookup failed", error);
+  }
+  return null;
+}
+
+export { seedDedicatedCatalog } from "@/lib/server/seed-dedicated-tours";
+
+export async function savePartnerTour(tour: DedicatedTour, partnerId: string, partnerCode: string) {
+  await ensureTourTables();
+  const data = toData({ ...tour, partnerCode }, partnerId);
+  const { id: _ignoredId, ...patch } = data;
+  void _ignoredId;
+  const existing = await prisma.tourListing.findUnique({ where: { slug: tour.slug } });
+  if (existing && existing.partnerId !== partnerId && existing.partnerCode !== partnerCode) {
+    throw new Error("This tour belongs to another partner");
+  }
+  return prisma.tourListing.upsert({
+    where: { slug: tour.slug },
+    create: data,
+    update: patch,
+  });
+}
+
+export type TourBookingInput = {
+  tour: DedicatedTour;
+  tourDate: string;
+  timeslot: string;
+  language: string;
+  lines: { ticketId: string; qty: number }[];
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  travelerNames: string;
+  specialRequirements: string;
+};
+
+export function priceTourBooking(tour: DedicatedTour, lines: { ticketId: string; qty: number }[]) {
+  let total = 0;
+  let guests = 0;
+  const titles: string[] = [];
+  const clean = [];
+  for (const line of lines) {
+    const qty = Math.max(0, Math.min(30, Math.trunc(Number(line.qty) || 0)));
+    if (!qty) continue;
+    const ticket = tour.tickets.find((item) => item.id === line.ticketId);
+    if (!ticket) continue;
+    total += ticket.priceEur * qty;
+    guests += line.ticketId === "group" ? qty * 4 : qty;
+    titles.push(`${qty} × ${ticket.title}`);
+    clean.push({ ticketId: ticket.id, title: ticket.title, qty, priceEur: ticket.priceEur });
+  }
+  return { total: Math.round(total * 100) / 100, guests, titles: titles.join(", "), lines: clean };
+}
+
+export async function createTourBooking(input: TourBookingInput) {
+  const priced = priceTourBooking(input.tour, input.lines);
+  if (priced.total <= 0 || priced.guests < 1) throw new Error("Choose at least one ticket");
+  await ensureTourTables();
+  const owner = await resolveTourPartner();
+  const count = await prisma.tourBooking.count();
+  const reference = `TB-${1001 + count}`;
+  const saved = await prisma.tourBooking.create({
+    data: {
+      reference,
+      bookingType: "tour",
+      tourId: input.tour.id,
+      locationId: input.tour.locationId,
+      partnerId: owner?.partnerId || "tour-1112",
+      partnerCode: input.tour.partnerCode || owner?.partnerCode || TOUR_PARTNER_CODE,
+      tourTitle: input.tour.title,
+      locationName: input.tour.locationName,
+      tourDate: input.tourDate,
+      timeslot: input.timeslot,
+      language: input.language,
+      ticketTitle: priced.titles,
+      guests: priced.guests,
+      ticketLines: priced.lines,
+      travelerNames: input.travelerNames,
+      firstName: input.firstName,
+      lastName: input.lastName,
+      email: input.email,
+      phone: input.phone,
+      specialRequirements: input.specialRequirements,
+      totalEur: priced.total,
+      currency: "EUR",
+      status: "PENDING",
+    },
+  });
+  return {
+    id: saved.id,
+    reference: saved.reference,
+    totalEur: priced.total,
+    status: saved.status,
+  };
+}
+
+export async function listTourBookings(partnerId?: string) {
+  await ensureTourTables();
+  const rows = await prisma.tourBooking.findMany({
+    where: partnerId ? { partnerId } : undefined,
+    orderBy: { createdAt: "desc" },
+    take: 200,
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    reference: row.reference,
+    tourTitle: row.tourTitle,
+    locationName: row.locationName,
+    tourDate: row.tourDate,
+    timeslot: row.timeslot,
+    language: row.language,
+    ticketTitle: row.ticketTitle,
+    guests: row.guests,
+    firstName: row.firstName,
+    lastName: row.lastName,
+    email: row.email,
+    phone: row.phone,
+    travelerNames: row.travelerNames,
+    totalEur: Number(row.totalEur) || 0,
+    partnerCode: row.partnerCode,
+    status: row.status,
+  }));
+}
+
+export async function setTourBookingStatus(id: string, status: string) {
+  if (!["PENDING", "CONFIRMED", "CANCELLED"].includes(status)) throw new Error("Unknown status");
+  await ensureTourTables();
+  const row = await prisma.tourBooking.update({ where: { id }, data: { status } });
+  return { id: row.id, status: row.status };
+}

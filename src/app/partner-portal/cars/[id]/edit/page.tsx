@@ -18,7 +18,6 @@ export default async function EditCarPage({
     initialMinRentalDays,
     initialCategories,
     initialPrimarySector,
-    initialPricingCurrency,
   } = await loadPartnerCarFormInitial(session.user);
   const listingSector = initialPrimarySector ?? (await readPartnerPrimarySector());
 
@@ -32,7 +31,6 @@ export default async function EditCarPage({
       initialTariffs={initialTariffs}
       initialMinRentalDays={initialMinRentalDays}
       initialCategories={initialCategories}
-      partnerPricingCurrency={listingSector === "tour" ? initialPricingCurrency ?? null : null}
     />
   );
 }

@@ -1,0 +1,89 @@
+import { prisma } from "@/lib/prisma";
+
+const STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS "tour_listings" (
+    "id" TEXT NOT NULL,
+    "partnerId" TEXT NOT NULL,
+    "partnerCode" TEXT NOT NULL DEFAULT 'TOUR-1112',
+    "locationId" TEXT NOT NULL,
+    "slug" TEXT NOT NULL,
+    "countryIso2" TEXT NOT NULL,
+    "countryName" TEXT NOT NULL,
+    "locationName" TEXT NOT NULL,
+    "title" TEXT NOT NULL,
+    "summary" TEXT NOT NULL,
+    "description" TEXT NOT NULL DEFAULT '',
+    "category" TEXT NOT NULL DEFAULT '',
+    "durationLabel" TEXT NOT NULL,
+    "durationHours" DOUBLE PRECISION NOT NULL,
+    "priceEur" DECIMAL(12,2) NOT NULL,
+    "languages" JSONB NOT NULL,
+    "timeslots" JSONB NOT NULL,
+    "includedItems" JSONB NOT NULL,
+    "notIncludedItems" JSONB NOT NULL,
+    "itinerary" JSONB NOT NULL,
+    "startPoint" TEXT NOT NULL,
+    "endPoint" TEXT NOT NULL,
+    "additionalInfo" TEXT NOT NULL DEFAULT '',
+    "tickets" JSONB NOT NULL,
+    "imageUrls" JSONB NOT NULL,
+    "groupSize" INTEGER NOT NULL DEFAULT 16,
+    "minPeople" INTEGER NOT NULL DEFAULT 2,
+    "status" TEXT NOT NULL DEFAULT 'APPROVED',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "tour_listings_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "tour_listings_slug_key" ON "tour_listings"("slug")`,
+  `CREATE INDEX IF NOT EXISTS "tour_listings_locationId_idx" ON "tour_listings"("locationId")`,
+  `CREATE INDEX IF NOT EXISTS "tour_listings_partnerId_status_idx" ON "tour_listings"("partnerId", "status")`,
+  `CREATE TABLE IF NOT EXISTS "tour_bookings" (
+    "id" TEXT NOT NULL,
+    "reference" TEXT NOT NULL,
+    "bookingType" TEXT NOT NULL DEFAULT 'tour',
+    "tourId" TEXT NOT NULL,
+    "locationId" TEXT NOT NULL,
+    "partnerId" TEXT NOT NULL,
+    "partnerCode" TEXT NOT NULL DEFAULT '',
+    "tourTitle" TEXT NOT NULL,
+    "locationName" TEXT NOT NULL,
+    "tourDate" TEXT NOT NULL,
+    "timeslot" TEXT NOT NULL DEFAULT '',
+    "language" TEXT NOT NULL DEFAULT '',
+    "ticketTitle" TEXT NOT NULL DEFAULT '',
+    "guests" INTEGER NOT NULL,
+    "ticketLines" JSONB NOT NULL,
+    "travelerNames" TEXT NOT NULL DEFAULT '',
+    "firstName" TEXT NOT NULL,
+    "lastName" TEXT NOT NULL,
+    "email" TEXT NOT NULL,
+    "phone" TEXT NOT NULL,
+    "specialRequirements" TEXT NOT NULL DEFAULT '',
+    "totalEur" DECIMAL(12,2) NOT NULL,
+    "currency" TEXT NOT NULL DEFAULT 'EUR',
+    "status" TEXT NOT NULL DEFAULT 'PENDING',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "tour_bookings_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "tour_bookings_reference_key" ON "tour_bookings"("reference")`,
+  `CREATE INDEX IF NOT EXISTS "tour_bookings_status_createdAt_idx" ON "tour_bookings"("status", "createdAt")`,
+  `CREATE INDEX IF NOT EXISTS "tour_bookings_partnerId_idx" ON "tour_bookings"("partnerId")`,
+];
+
+let ready: Promise<void> | null = null;
+
+/** Create tour tables without `prisma db push`, which would drop the raw HostedFile table. */
+export function ensureTourTables(): Promise<void> {
+  if (!ready) {
+    ready = (async () => {
+      for (const sql of STATEMENTS) {
+        await prisma.$executeRawUnsafe(sql);
+      }
+    })().catch((error: unknown) => {
+      ready = null;
+      throw error;
+    });
+  }
+  return ready;
+}

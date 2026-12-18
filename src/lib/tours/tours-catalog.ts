@@ -16,8 +16,12 @@ export type PublicTourOffer = {
   title: string;
   summary: string;
   dayCount: number;
+  durationLabel?: string;
   imageUrl: string;
   priceFromEur: number | null;
+  /** Shown as € when the tour is priced in euros for the dedicated catalog. */
+  priceEur?: number | null;
+  slug?: string;
   /** True when `priceFromEur` is the price for one person. */
   pricePerPerson: boolean;
   groupSize: number | null;

@@ -262,6 +262,14 @@ async function main() {
     update: { value: lastCustomer },
   });
 
+  try {
+    const { seedDedicatedCatalog } = await import("../src/lib/server/seed-dedicated-tours");
+    const seeded = await seedDedicatedCatalog();
+    console.log(`[tours] seeded ${seeded.count} tours for ${seeded.partnerCode}`);
+  } catch (error) {
+    console.warn("[tours] catalog seed skipped", error);
+  }
+
   return prisma;
 }
 

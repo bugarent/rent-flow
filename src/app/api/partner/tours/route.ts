@@ -1,0 +1,113 @@
+import { NextResponse } from "next/server";
+import { requirePartnerApi } from "@/lib/auth/sessions";
+import { resolveActivePartner } from "@/lib/server/active-partner";
+import { prisma } from "@/lib/prisma";
+import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
+import { primaryBusinessSector } from "@/lib/partners/business-sectors";
+import { formatTourCode } from "@/lib/ids";
+import { dedicatedLocationOptions, type DedicatedTour } from "@/lib/tours/dedicated-catalog";
+import { listCatalogTours, savePartnerTour } from "@/lib/server/tour-listings-store";
+import { clearToursPageCache } from "@/lib/server/tours-page";
+
+async function tourPartner() {
+  const session = await requirePartnerApi();
+  if (!session?.user) return null;
+  const active = await resolveActivePartner(session.user.id, session.user.email);
+  if (!active?.id) return null;
+  const partner = await prisma.partner.findUnique({ where: { id: active.id } });
+  if (!partner) return null;
+  const settings = await resolveCompanySettings(partner);
+  if (primaryBusinessSector(settings.businessSectors) !== "tour") return null;
+  return { partnerId: partner.id, partnerCode: formatTourCode(settings.tourSequentialNumber) || partner.id };
+}
+
+function slugify(locationId: string, title: string) {
+  const base = `${locationId}-${title}`
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 80);
+  return base || `tour-${Date.now()}`;
+}
+
+function readTour(body: unknown, partnerCode: string): DedicatedTour | null {
+  if (!body || typeof body !== "object") return null;
+  const row = body as Record<string, unknown>;
+  const location = dedicatedLocationOptions().find((item) => item.id === String(row.locationId || ""));
+  if (!location) return null;
+  const title = String(row.title || "").trim();
+  const price = Number(row.priceEur);
+  if (!title || !Number.isFinite(price) || price <= 0) return null;
+  const slug = String(row.slug || "").trim() || slugify(location.id, title);
+  const list = (value: unknown) =>
+    Array.isArray(value) ? value.map((item) => String(item || "").trim()).filter(Boolean) : [];
+  const tickets = Array.isArray(row.tickets)
+    ? row.tickets
+        .map((item) => {
+          const ticket = item && typeof item === "object" ? (item as Record<string, unknown>) : null;
+          if (!ticket) return null;
+          const ticketPrice = Number(ticket.priceEur);
+          const ticketTitle = String(ticket.title || "").trim();
+          if (!ticketTitle || !Number.isFinite(ticketPrice) || ticketPrice < 0) return null;
+          return {
+            id: String(ticket.id || ticketTitle).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+            title: ticketTitle,
+            note: String(ticket.note || ""),
+            priceEur: ticketPrice,
+          };
+        })
+        .filter((item): item is DedicatedTour["tickets"][number] => Boolean(item))
+    : [];
+  return {
+    id: slug,
+    slug,
+    locationId: location.id,
+    countryIso2: location.countryIso2,
+    countryName: location.country,
+    locationName: location.city,
+    title,
+    summary: String(row.summary || "").trim(),
+    description: String(row.description || "").trim(),
+    category: String(row.category || "city").trim(),
+    durationLabel: String(row.durationLabel || "").trim() || "4h",
+    durationHours: Number(row.durationHours) || 4,
+    priceEur: price,
+    languages: list(row.languages),
+    timeslots: list(row.timeslots),
+    includedItems: list(row.includedItems),
+    notIncludedItems: list(row.notIncludedItems),
+    itinerary: list(row.itinerary),
+    startPoint: String(row.startPoint || "").trim(),
+    endPoint: String(row.endPoint || "").trim(),
+    additionalInfo: String(row.additionalInfo || "").trim(),
+    tickets: tickets.length ? tickets : [{ id: "adult", title: "Adult", note: "Per person", priceEur: price }],
+    imageUrls: list(row.imageUrls),
+    imageAlt: `${title} — ${location.city}`,
+    groupSize: Math.max(1, Math.min(500, Math.trunc(Number(row.groupSize) || 12))),
+    minPeople: Math.max(1, Math.min(500, Math.trunc(Number(row.minPeople) || 1))),
+    partnerCode,
+  };
+}
+
+export async function GET() {
+  const partner = await tourPartner();
+  if (!partner) return NextResponse.json({ error: "Tour partner only" }, { status: 403 });
+  const tours = (await listCatalogTours()).filter((tour) => tour.partnerCode === partner.partnerCode);
+  return NextResponse.json({ tours });
+}
+
+export async function POST(request: Request) {
+  const partner = await tourPartner();
+  if (!partner) return NextResponse.json({ error: "Tour partner only" }, { status: 403 });
+  const tour = readTour(await request.json().catch(() => null), partner.partnerCode);
+  if (!tour) return NextResponse.json({ error: "Enter a title, location and EUR price" }, { status: 400 });
+  try {
+    await savePartnerTour(tour, partner.partnerId, partner.partnerCode);
+    clearToursPageCache();
+    return NextResponse.json({ slug: tour.slug });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Save failed" }, { status: 400 });
+  }
+}

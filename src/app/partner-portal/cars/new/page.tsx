@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { PartnerCreateCarForm } from "@/components/partner/partner-create-car-form";
+import { PARTNER_BASE } from "@/lib/routes";
 import { requirePartner } from "@/lib/auth/guards";
 import { loadPartnerCarFormInitial } from "@/lib/server/partner-car-form-initial";
 import { readPartnerPrimarySector } from "@/lib/server/partner-preferences";
@@ -19,9 +21,9 @@ export default async function NewCarPage({
     initialMinRentalDays,
     initialCategories,
     initialPrimarySector,
-    initialPricingCurrency,
   } = await loadPartnerCarFormInitial(session.user);
   const listingSector = initialPrimarySector ?? (await readPartnerPrimarySector());
+  if (listingSector === "tour" && !cloneFromId) redirect(`${PARTNER_BASE}/tours/new`);
 
   return (
     <PartnerCreateCarForm
@@ -32,7 +34,6 @@ export default async function NewCarPage({
       initialTariffs={initialTariffs}
       initialMinRentalDays={initialMinRentalDays}
       initialCategories={initialCategories}
-      partnerPricingCurrency={listingSector === "tour" ? initialPricingCurrency ?? null : null}
       cloneFromId={cloneFromId || undefined}
     />
   );

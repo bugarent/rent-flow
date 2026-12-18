@@ -14,6 +14,7 @@ import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
 import { ADMIN_UNREAD_REFRESH_EVENT } from "@/lib/admin/admin-unread-events";
 import { cn } from "@/lib/utils";
+import { uiText } from "@/lib/i18n/ui-text";
 import { getAdminChatSoundId, playChatSound } from "@/lib/chat-notification-sound";
 
 export type AdminNavUnreadSeed = {
@@ -38,7 +39,7 @@ export function AdminOperationsNav({
   initialUnread?: Partial<AdminNavUnreadSeed> | null;
 }) {
   const pathname = usePathname() || ADMIN_BASE;
-  const { dictionary } = useAdminLocale();
+  const { dictionary, locale } = useAdminLocale();
   const t = dictionary.nav;
   const [menuOpen, setMenuOpen] = useState(false);
   const [unread, setUnread] = useState(() => Number(initialUnread?.chat) || 0);
@@ -147,6 +148,11 @@ export function AdminOperationsNav({
       label: t.bookings,
       exact: false,
       badge: bookingUnread + unread + refundUnread,
+    },
+    {
+      href: `${ADMIN_BASE}/tour-bookings`,
+      label: uiText(locale, "Tour bookings", "ტურების ჯავშნები", "Брони туров"),
+      exact: false,
     },
     { href: `${ADMIN_BASE}/moderation`, label: t.moderation, exact: false, badge: moderationUnread },
     { href: `${ADMIN_BASE}/partners`, label: t.partners, exact: false, badge: partnersUnread },

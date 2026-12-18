@@ -708,6 +708,78 @@ model IntegrationSyncLog {
   @@index([status, createdAt])
 }
 
+/// Tour packages. Separate from Car so rental search and car bookings stay unchanged.
+model TourListing {
+  id               String   @id
+  partnerId        String
+  partnerCode      String   @default("TOUR-1112")
+  locationId       String
+  slug             String   @unique
+  countryIso2      String
+  countryName      String
+  locationName     String
+  title            String
+  summary          String
+  description      String   @default("")
+  category         String   @default("")
+  durationLabel    String
+  durationHours    Float
+  priceEur         Decimal  @db.Decimal(12, 2)
+  languages        Json
+  timeslots        Json
+  includedItems    Json
+  notIncludedItems Json
+  itinerary        Json
+  startPoint       String
+  endPoint         String
+  additionalInfo   String   @default("")
+  tickets          Json
+  imageUrls        Json
+  groupSize        Int      @default(16)
+  minPeople        Int      @default(2)
+  status           String   @default("APPROVED")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([locationId])
+  @@index([partnerId, status])
+  @@map("tour_listings")
+}
+
+/// Guest tour bookings. Never written into the car rental Booking table.
+model TourBooking {
+  id                   String   @id @default(cuid())
+  reference            String   @unique
+  bookingType          String   @default("tour")
+  tourId               String
+  locationId           String
+  partnerId            String
+  partnerCode          String   @default("")
+  tourTitle            String
+  locationName         String
+  tourDate             String
+  timeslot             String   @default("")
+  language             String   @default("")
+  ticketTitle          String   @default("")
+  guests               Int
+  ticketLines          Json
+  travelerNames        String   @default("")
+  firstName            String
+  lastName             String
+  email                String
+  phone                String
+  specialRequirements  String   @default("")
+  totalEur             Decimal  @db.Decimal(12, 2)
+  currency             String   @default("EUR")
+  status               String   @default("PENDING")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([partnerId])
+  @@map("tour_bookings")
+}
+
 /// Durable JSON documents for file-backed stores (Vercel /var/task is read-only).
 model JsonStore {
   key       String   @id

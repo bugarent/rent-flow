@@ -186,9 +186,12 @@ export function PartnerPortalTopBar({
         : orderedItems
       )
         .filter((item) => !(item.addCar && !item.label))
-        .map((item) =>
-          tourCabinet && item.href === PARTNER_BASE ? { ...item, label: myToursLabel } : item,
-        );
+        .map((item) => {
+          if (!tourCabinet) return item;
+          if (item.href === PARTNER_BASE) return { ...item, label: myToursLabel };
+          if (item.href === `${PARTNER_BASE}/cars/new`) return { ...item, href: `${PARTNER_BASE}/tours/new` };
+          return item;
+        });
 
   const activeLabel =
     navItems.find((item) => isActivePath(pathname, item.href, item.mode))?.label ?? "Partner";

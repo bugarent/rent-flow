@@ -9,6 +9,8 @@ import { parseCompanySettings } from "@/lib/partners/company-settings";
 import { parseProfileModeration } from "@/lib/partners/profile-moderation";
 import type { PublicTourOffer, TourPlaceCard, ToursCatalog } from "@/lib/tours/tours-catalog";
 import { readTourStory } from "@/lib/tours/tour-story";
+import { toursToPublicCatalog } from "@/lib/tours/dedicated-catalog";
+import { listCatalogTours } from "@/lib/server/tour-listings-store";
 import { createTtlCache } from "@/lib/server/ttl-cache";
 
 const cache = createTtlCache<ToursCatalog>(60_000);
@@ -285,7 +287,15 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
   }
 
   places.sort((a, b) => b.tourCount - a.tourCount || a.label.localeCompare(b.label));
-  return { places, tours };
+  const dedicated = toursToPublicCatalog(await listCatalogTours());
+  const mergedPlaces = [...dedicated.places];
+  for (const place of places) {
+    if (mergedPlaces.some((item) => item.code === place.code || item.keys.some((key) => place.keys.includes(key)))) {
+      continue;
+    }
+    mergedPlaces.push(place);
+  }
+  return { places: mergedPlaces, tours: [...dedicated.tours, ...tours] };
 }
 
 export async function loadToursCatalog(): Promise<ToursCatalog> {

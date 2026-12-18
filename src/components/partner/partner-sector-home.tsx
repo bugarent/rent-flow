@@ -1,6 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import { PARTNER_BASE } from "@/lib/routes";
 import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
 import { formatBusinessSectors } from "@/lib/partners/business-sectors";
 import { cn } from "@/lib/utils";
@@ -14,6 +17,19 @@ export function PartnerSectorHome({
   tourCode?: string | null;
 }) {
   const { locale } = usePartnerLocale();
+  const [tours, setTours] = useState<{ slug: string; title: string; locationName: string; priceEur: number; durationLabel: string }[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/partner/tours", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { tours: [] }))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data.tours)) setTours(data.tours);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const title =
     locale === "ka" ? "ჩემი ტურები" : locale === "ru" ? "Мои туры" : "My tours";
   const body =
@@ -24,7 +40,7 @@ export function PartnerSectorHome({
         : "This cabinet is for your selected business area and stays separate from car-fleet partners. Sections will be added step by step.";
 
   return (
-    <div className="mx-auto flex min-h-[70dvh] w-full max-w-3xl flex-col justify-center gap-4 px-4 py-10">
+    <div className="mx-auto w-full max-w-3xl px-4 py-6">
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
         <h1 className="text-2xl font-extrabold text-[#0b1f4b]">{title}</h1>
         <p className="mt-2 text-sm font-semibold text-slate-700">
@@ -38,6 +54,21 @@ export function PartnerSectorHome({
           ) : null}
         </div>
         <p className={cn("mt-4 text-sm leading-relaxed text-slate-600")}>{body}</p>
+        {tours.length ? (
+          <ul className="mt-4 space-y-2">
+            {tours.map((tour) => (
+              <li key={tour.slug}>
+                <Link
+                  href={`${PARTNER_BASE}/tours/${tour.slug}/edit`}
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                >
+                  <span className="min-w-0 font-bold text-[#0b1f4b]">{tour.title}</span>
+                  <span className="font-bold text-[#15803d]">€{tour.priceEur} · {tour.durationLabel}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </div>
   );
