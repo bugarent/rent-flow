@@ -115,8 +115,8 @@ function FieldShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-9 items-center gap-1.5 rounded-lg border border-white/60 bg-white/75 px-2 py-1 text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-colors focus-within:bg-white sm:min-h-8">
-      <span className="shrink-0 text-[#1A3B5D]/80">{icon}</span>
+    <div className="flex min-h-9 items-center gap-1.5 rounded-lg border border-white/70 bg-[#0b1f4b]/55 px-2 py-1 text-white shadow-[0_1px_2px_rgba(2,6,23,0.25)] backdrop-blur-sm transition-colors focus-within:border-white focus-within:bg-[#0b1f4b]/70 sm:min-h-8">
+      <span className="shrink-0 text-white/85">{icon}</span>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
@@ -600,15 +600,15 @@ export function LocationPicker({
           aria-selected={option.value === value}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => pick(option.value)}
-          className={`flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-xs leading-snug hover:bg-slate-50 ${
-            option.value === value ? "bg-sky-50 font-semibold text-sky-950" : "font-medium text-slate-800"
+          className={`flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-xs leading-snug hover:bg-white/10 ${
+            option.value === value ? "bg-white/15 font-semibold text-white" : "font-medium text-white/90"
           }`}
         >
           {iso2 ? <CountryFlag iso2={iso2} className="h-3 w-4 shrink-0" /> : null}
           <span className="min-w-0 flex-1 whitespace-normal break-words">
             {option.label}
             {isAirport ? (
-              <Plane className="ml-1 inline-block h-3.5 w-3.5 translate-y-[-1px] text-sky-700" aria-hidden />
+              <Plane className="ml-1 inline-block h-3.5 w-3.5 translate-y-[-1px] text-sky-300" aria-hidden />
             ) : null}
           </span>
         </button>
@@ -634,25 +634,25 @@ export function LocationPicker({
       ? createPortal(
           <div
             ref={panelRef}
-            className="flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white text-left shadow-2xl"
+            className="flex flex-col overflow-hidden rounded-lg border border-white/70 bg-[#0b1f4b]/92 text-left text-white shadow-2xl backdrop-blur-md"
             style={panelStyle}
           >
             <ul id={listId} role="listbox" className="min-h-0 flex-1 overflow-y-auto py-0.5">
               {filtered.length === 0 ? (
-                <li className="px-2.5 py-2 text-xs text-slate-500">{resolvedEmpty}</li>
+                <li className="px-2.5 py-2 text-xs text-white/65">{resolvedEmpty}</li>
               ) : useCountryGroups ? (
                 renderCountryBlocks()
               ) : useKindGroups ? (
                 <>
                   {specialFiltered.map((option) => renderOption(option))}
                   {airportFiltered.length ? (
-                    <li className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                    <li className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white/55">
                       {airportsGroup}
                     </li>
                   ) : null}
                   {airportFiltered.map((option) => renderOption(option))}
                   {cityFiltered.length ? (
-                    <li className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                    <li className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white/55">
                       {citiesGroup}
                     </li>
                   ) : null}
@@ -702,12 +702,12 @@ export function LocationPicker({
         }}
         className={
           inputClassName ||
-          "min-h-8 w-full min-w-0 bg-transparent text-sm font-semibold text-black caret-[#e67e22] outline-none placeholder:font-semibold placeholder:text-black/85"
+          "min-h-8 w-full min-w-0 bg-transparent text-sm font-semibold text-white caret-emerald-300 outline-none placeholder:font-semibold placeholder:text-white/75"
         }
       />
       <ChevronDown
         className={`h-4 w-4 shrink-0 cursor-pointer transition-transform ${
-          open ? "rotate-180 text-[#e67e22]" : "text-[#e67e22]"
+          open ? "rotate-180 text-white/90" : "text-white/80"
         }`}
         strokeWidth={2.75}
         aria-hidden
@@ -1053,7 +1053,7 @@ export function AirportSearch({
   };
 
   const fieldClass =
-    "w-full min-w-0 bg-transparent text-sm font-medium text-slate-800 outline-none [appearance:auto]";
+    "w-full min-w-0 bg-transparent text-sm font-medium text-white outline-none placeholder:text-white/70 [appearance:auto]";
   const labelClass =
     "mb-0.5 block text-left text-[10px] font-semibold leading-none text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
   const labelBelowClass =
