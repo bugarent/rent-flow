@@ -149,6 +149,13 @@ export async function listCatalogTours(): Promise<DedicatedTour[]> {
   return [...base.values()];
 }
 
+/** Published tours for one partner. Hidden rows are already dropped by the catalog. */
+export async function listPartnerActiveTours(partnerCode: string): Promise<DedicatedTour[]> {
+  const code = partnerCode.trim();
+  if (!code) return [];
+  return (await listCatalogTours()).filter((tour) => tour.partnerCode === code);
+}
+
 export async function getCatalogTour(slug: string): Promise<DedicatedTour | null> {
   const key = slug.trim().toLowerCase();
   try {

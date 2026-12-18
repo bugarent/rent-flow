@@ -26,7 +26,7 @@ import { formatTourCode } from "@/lib/ids";
 import { adminBackLabel, uiText, type AdminBackTarget } from "@/lib/i18n/ui-text";
 import { ADMIN_BASE } from "@/lib/routes";
 import { displayImageUrl } from "@/lib/media/display-image";
-import { SiteImage } from "@/components/ui/site-image";
+import { CardImage, SiteImage } from "@/components/ui/site-image";
 import { cn } from "@/lib/utils";
 import { ListingModerationActions } from "@/components/admin/listing-moderation-actions";
 import { navigateBack } from "@/lib/navigation/history-back";
@@ -175,6 +175,18 @@ type PendingBatch = {
   at: string;
   summary: string;
   changes: Change[];
+};
+
+type AdminTourCard = {
+  slug: string;
+  title: string;
+  summary: string;
+  locationName: string;
+  countryName: string;
+  durationLabel: string;
+  priceEur: number;
+  imageUrl: string;
+  imageAlt: string;
 };
 
 type CarRow = {
@@ -410,6 +422,7 @@ export function AdminPartnerReviewPanel({
   const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
   const [tab, setTab] = useState<"main" | "cars">("main");
+  const [partnerTours, setPartnerTours] = useState<AdminTourCard[]>([]);
   const [catalogLocations, setCatalogLocations] = useState<CatalogLocation[]>([]);
   const [addCountryIso2, setAddCountryIso2] = useState("");
 
@@ -623,6 +636,27 @@ export function AdminPartnerReviewPanel({
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [partnerId]);
+
+  useEffect(() => {
+    const settings = detail?.companySettings;
+    const sector = primaryBusinessSector(parseBusinessSectors(settings?.businessSectors));
+    if (sector !== "tour") {
+      setPartnerTours([]);
+      return;
+    }
+    const code = formatTourCode(settings?.tourSequentialNumber) || "";
+    if (!code) return;
+    let cancelled = false;
+    fetch(`/api/admin/tour-listings?partnerCode=${encodeURIComponent(code)}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : { tours: [] }))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data.tours)) setPartnerTours(data.tours);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [detail]);
 
   useEffect(() => {
     let cancelled = false;
@@ -992,8 +1026,12 @@ export function AdminPartnerReviewPanel({
               pendingListings && "text-red-800",
             )}
           >
-            {labels.cars}
-            {(detail.cars?.length || 0) > 0 ? (
+            {isTourPartner ? uiText(locale, "Tours", "ტურები", "Туры") : labels.cars}
+            {isTourPartner ? (
+              <span className="ms-1 rounded-full bg-slate-700/80 px-1.5 py-0.5 text-[10px] text-white">
+                {partnerTours.length}
+              </span>
+            ) : (detail.cars?.length || 0) > 0 ? (
               <span className="ms-1 rounded-full bg-slate-700/80 px-1.5 py-0.5 text-[10px] text-white">
                 {detail.cars?.length}
               </span>
@@ -1607,6 +1645,44 @@ export function AdminPartnerReviewPanel({
                 ) : null}
               </div>
             </div>
+          </NestedWindow>
+        ) : isTourPartner ? (
+          <NestedWindow title={uiText(locale, "Tours", "ტურები", "Туры")}>
+            {partnerTours.length === 0 ? (
+              <p className="text-sm text-slate-500">
+                {uiText(locale, "No active tours yet.", "აქტიური ტური ჯერ არ არის.", "Активных туров пока нет.")}
+              </p>
+            ) : (
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {partnerTours.map((tour) => {
+                  const price = Number.isInteger(tour.priceEur) ? `€${tour.priceEur}` : `€${Number(tour.priceEur).toFixed(2)}`;
+                  return (
+                    <li key={tour.slug} className="min-w-0">
+                      <a
+                        href={`/tours/${tour.slug}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                      >
+                        <div className="relative aspect-[16/10] bg-slate-100">
+                          <CardImage src={tour.imageUrl} alt={tour.imageAlt || tour.title} />
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-col p-3">
+                          <p className="line-clamp-2 text-base font-extrabold leading-snug text-[#0b1f4b]">{tour.title}</p>
+                          <p className="mt-1 text-sm text-slate-500">
+                            {tour.locationName}
+                            {tour.countryName ? `, ${tour.countryName}` : ""}
+                          </p>
+                          <p className="mt-auto pt-3 text-xs font-bold text-[#15803d]">
+                            {tour.durationLabel} · {price}
+                          </p>
+                        </div>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </NestedWindow>
         ) : (
           <NestedWindow title={labels.cars} changed={pendingListings}>
