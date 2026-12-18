@@ -77,6 +77,10 @@ let ready: Promise<void> | null = null;
 export function ensureTourTables(): Promise<void> {
   if (!ready) {
     ready = (async () => {
+      const found = await prisma.$queryRawUnsafe<{ listings: string | null; bookings: string | null }[]>(
+        `SELECT to_regclass('public.tour_listings')::text AS listings, to_regclass('public.tour_bookings')::text AS bookings`,
+      );
+      if (found[0]?.listings && found[0]?.bookings) return;
       const tables = [STATEMENTS[0], STATEMENTS[4]];
       const indexes = STATEMENTS.filter((_, index) => index !== 0 && index !== 4);
       await Promise.all(tables.map((sql) => prisma.$executeRawUnsafe(sql)));

@@ -8,6 +8,7 @@ import { resolveCompanySettings } from "@/lib/server/partner-company-settings-st
 import { parseBusinessSectors, partnerHasSector } from "@/lib/partners/business-sectors";
 import { formatTourCode } from "@/lib/ids";
 import { isDbOfflineError } from "@/lib/server/db-errors";
+import { listPartnerActiveTours } from "@/lib/server/tour-listings-store";
 
 /** Default landing after partner login: fleet calendar, or tour cabinet home. */
 export default async function PartnerPortalHomePage() {
@@ -29,10 +30,22 @@ export default async function PartnerPortalHomePage() {
   const sectors = parseBusinessSectors(settings.businessSectors);
   const hasFleet = partnerHasSector(sectors, "fleet");
   if (!hasFleet && sectors.includes("tour")) {
+    const tourCode = formatTourCode(settings.tourSequentialNumber);
+    const tours = await listPartnerActiveTours(tourCode || "");
     return (
       <PartnerSectorHome
         sectors={sectors}
-        tourCode={formatTourCode(settings.tourSequentialNumber)}
+        tourCode={tourCode}
+        tours={tours.map((tour) => ({
+          slug: tour.slug,
+          title: tour.title,
+          summary: tour.summary,
+          locationName: tour.locationName,
+          priceEur: tour.priceEur,
+          durationLabel: tour.durationLabel,
+          imageUrl: tour.imageUrls[0] || "",
+          imageAlt: tour.imageAlt,
+        }))}
       />
     );
   }

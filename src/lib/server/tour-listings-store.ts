@@ -149,11 +149,29 @@ export async function listCatalogTours(): Promise<DedicatedTour[]> {
   return [...base.values()];
 }
 
-/** Published tours for one partner. Hidden rows are already dropped by the catalog. */
+/** This partner's visible tours only. Does not load every other partner's catalog. */
 export async function listPartnerActiveTours(partnerCode: string): Promise<DedicatedTour[]> {
   const code = partnerCode.trim();
   if (!code) return [];
-  return (await listCatalogTours()).filter((tour) => tour.partnerCode === code);
+  const base = new Map(
+    allDedicatedTours()
+      .filter((tour) => tour.partnerCode === code)
+      .map((tour) => [tour.slug, tour]),
+  );
+  try {
+    await ensureTourTables();
+    const rows = await prisma.tourListing.findMany({
+      where: { partnerCode: code },
+      orderBy: { title: "asc" },
+    });
+    for (const row of rows) {
+      if (row.status === "HIDDEN") base.delete(row.slug);
+      else base.set(row.slug, fromRow(row));
+    }
+  } catch (error) {
+    console.warn("[tour-listings] partner catalog unavailable", error);
+  }
+  return [...base.values()].sort((a, b) => a.title.localeCompare(b.title));
 }
 
 export async function getCatalogTour(slug: string): Promise<DedicatedTour | null> {

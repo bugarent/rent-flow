@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { CardImage } from "@/components/ui/site-image";
@@ -10,39 +10,29 @@ import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
 import { formatBusinessSectors } from "@/lib/partners/business-sectors";
 import { cn } from "@/lib/utils";
 
+type PartnerTourCard = {
+  slug: string;
+  title: string;
+  summary: string;
+  locationName: string;
+  priceEur: number;
+  durationLabel: string;
+  imageUrl: string;
+  imageAlt: string;
+};
+
 /** Landing for tour cabinets that are not car-fleet portals. */
 export function PartnerSectorHome({
   sectors,
   tourCode,
+  tours: initialTours,
 }: {
   sectors: PartnerBusinessSector[];
   tourCode?: string | null;
+  tours: PartnerTourCard[];
 }) {
   const { locale } = usePartnerLocale();
-  const [tours, setTours] = useState<
-    {
-      slug: string;
-      title: string;
-      summary: string;
-      locationName: string;
-      priceEur: number;
-      durationLabel: string;
-      imageUrls: string[];
-      imageAlt: string;
-    }[]
-  >([]);
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/api/partner/tours", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { tours: [] }))
-      .then((data) => {
-        if (!cancelled && Array.isArray(data.tours)) setTours(data.tours);
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const [tours, setTours] = useState(initialTours);
   const title =
     locale === "ka" ? "ჩემი ტურები" : locale === "ru" ? "Мои туры" : "My tours";
   const body =
@@ -76,7 +66,7 @@ export function PartnerSectorHome({
                   <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                     <Link href={`${PARTNER_BASE}/tours/${tour.slug}/edit`} className="flex min-w-0 flex-1 flex-col">
                       <div className="relative aspect-[16/10] bg-slate-100">
-                        <CardImage src={tour.imageUrls?.[0]} alt={tour.imageAlt || tour.title} />
+                        <CardImage src={tour.imageUrl} alt={tour.imageAlt || tour.title} />
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col p-3">
                         <p className="line-clamp-2 text-base font-extrabold leading-snug text-[#0b1f4b]">{tour.title}</p>
