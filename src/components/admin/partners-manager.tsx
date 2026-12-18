@@ -49,6 +49,7 @@ type PartnerRow = {
   personalId?: string;
   fleetSize: number;
   carCount: number;
+  tourCount?: number;
   email: string;
   phone: string;
   secondaryPhone?: string | null;
@@ -173,7 +174,11 @@ function tabBadge(list: PartnerRow[]) {
   return { count: list.length, pending };
 }
 
-function fleetDisplay(p: { carCount: number }) {
+function fleetDisplay(p: { carCount: number; tourCount?: number; businessSectors?: Array<"fleet" | "tour"> }) {
+  const sectors = p.businessSectors || [];
+  if (sectors.includes("tour") && !sectors.includes("fleet")) {
+    return { primary: Number(p.tourCount) || 0 };
+  }
   return { primary: Number(p.carCount) || 0 };
 }
 
@@ -959,7 +964,12 @@ export function PartnersManager({
                                   : "font-semibold text-orange-950"),
                             )}
                           >
-                            <span className="font-bold">{p.fleet.primary}</span>
+                            <span className="font-bold">
+                              {(p.businessSectors || []).includes("tour") &&
+                              !(p.businessSectors || []).includes("fleet")
+                                ? `${p.fleet.primary} ${uiText(locale, "tours", "ტური", "туров")}`
+                                : p.fleet.primary}
+                            </span>
                           </td>
                           <td className="whitespace-nowrap px-2 py-0.5 align-middle">
                             <span
@@ -1259,7 +1269,13 @@ export function PartnersManager({
                       {p.kind === "COMPANY" ? t.companyType : t.privateType}
                     </span>
                   </MobileDataRow>
-                  <MobileDataRow label={t.fleetCol}>
+                  <MobileDataRow
+                    label={
+                      (p.businessSectors || []).includes("tour") && !(p.businessSectors || []).includes("fleet")
+                        ? uiText(locale, "Tours", "ტურები", "Туры")
+                        : t.fleetCol
+                    }
+                  >
                     <div
                       className={cn(
                         "text-end",
@@ -1269,7 +1285,12 @@ export function PartnersManager({
                             : "font-semibold text-orange-950"),
                       )}
                     >
-                      <span className="font-bold">{p.fleet.primary}</span>
+                      <span className="font-bold">
+                        {(p.businessSectors || []).includes("tour") &&
+                        !(p.businessSectors || []).includes("fleet")
+                          ? `${p.fleet.primary} ${uiText(locale, "tours", "ტური", "туров")}`
+                          : p.fleet.primary}
+                      </span>
                     </div>
                   </MobileDataRow>
                   <MobileDataRow label={t.statusCol}>

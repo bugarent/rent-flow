@@ -33,6 +33,8 @@ export type AdminPartnerRow = {
   personalId: string;
   fleetSize: number;
   carCount: number;
+  /** Active published tours. Set only for tour-only partners. */
+  tourCount?: number;
   email: string;
   phone: string;
   secondaryPhone: string;
@@ -359,8 +361,25 @@ export async function loadAdminPartnerRows(): Promise<{
   }
 
   const withoutSeed = initialPartners.filter((row) => !isSeedTestPartner(row));
+  let partners = collapseCountryCabinetRows(withoutSeed);
+  try {
+    const { listCatalogTours } = await import("@/lib/server/tour-listings-store");
+    const counts = new Map<string, number>();
+    for (const tour of await listCatalogTours()) {
+      const code = tour.partnerCode.trim();
+      if (!code) continue;
+      counts.set(code, (counts.get(code) || 0) + 1);
+    }
+    partners = partners.map((row) => {
+      const tourOnly = row.businessSectors.includes("tour") && !row.businessSectors.includes("fleet");
+      if (!tourOnly) return row;
+      return { ...row, tourCount: counts.get(row.tourCode || "") || 0 };
+    });
+  } catch (tourError) {
+    console.warn("[admin/partners] tour counts", tourError);
+  }
   return {
-    partners: collapseCountryCabinetRows(withoutSeed),
+    partners,
     dbOffline,
     queryError,
   };
