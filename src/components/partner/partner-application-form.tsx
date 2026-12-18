@@ -368,8 +368,8 @@ export function PartnerApplicationForm({
             <div
               data-invalid={mark("sectors") ? "true" : undefined}
               className={cn(
-                "mb-3 overflow-hidden rounded-xl border bg-white shadow-sm",
-                mark("sectors") ? "border-red-500" : "border-slate-200",
+                "mb-3 overflow-hidden rounded-xl border shadow-sm",
+                mark("sectors") ? "border-red-500 bg-red-50" : "border-slate-200 bg-white",
               )}
             >
               <button
@@ -379,10 +379,20 @@ export function PartnerApplicationForm({
                 onClick={() => setSectorsOpen((open) => !open)}
               >
                 <span className="min-w-0">
-                  <span className="block text-sm font-extrabold text-[#0b1f4b] sm:text-base">
+                  <span
+                    className={cn(
+                      "block text-sm font-extrabold sm:text-base",
+                      mark("sectors") ? "text-red-700" : "text-[#0b1f4b]",
+                    )}
+                  >
                     {t.sectorsTitle} <span className="text-[#e11d48]">*</span>
                   </span>
-                  <span className="mt-0.5 block text-xs leading-snug text-slate-600 sm:text-sm">
+                  <span
+                    className={cn(
+                      "mt-0.5 block text-xs leading-snug sm:text-sm",
+                      mark("sectors") ? "text-red-600" : "text-slate-600",
+                    )}
+                  >
                     {t.sectorsHelp}
                   </span>
                   {!sectorsOpen && businessSectors.length ? (
@@ -393,8 +403,10 @@ export function PartnerApplicationForm({
                 </span>
                 <span
                   className={cn(
-                    "mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-600 transition",
-                    sectorsOpen && "rotate-180 bg-slate-50",
+                    "mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-slate-600 transition",
+                    mark("sectors") ? "border-red-300 bg-red-100" : "border-slate-200",
+                    sectorsOpen && !mark("sectors") && "rotate-180 bg-slate-50",
+                    sectorsOpen && mark("sectors") && "rotate-180",
                   )}
                   aria-hidden
                 >
@@ -402,15 +414,32 @@ export function PartnerApplicationForm({
                 </span>
               </button>
               {sectorsOpen ? (
-                <div className="space-y-2 border-t border-slate-100 px-3 py-3 sm:px-4">
+                <div
+                  className={cn(
+                    "space-y-2 border-t px-3 py-3 sm:px-4",
+                    mark("sectors") ? "border-red-200" : "border-slate-100",
+                  )}
+                >
                   {APPLY_SECTORS.map((sector) => {
                     const on = businessSectors.includes(sector);
                     return (
                       <div
                         key={sector}
-                        className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-[#f8fafc] px-3 py-2"
+                        className={cn(
+                          "flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 transition",
+                          on
+                            ? "border-emerald-400 bg-emerald-50"
+                            : mark("sectors")
+                              ? "border-red-300 bg-white"
+                              : "border-slate-200 bg-white",
+                        )}
                       >
-                        <span className="min-w-0 text-sm font-semibold text-slate-800">
+                        <span
+                          className={cn(
+                            "min-w-0 text-sm font-semibold",
+                            on ? "text-emerald-900" : "text-slate-800",
+                          )}
+                        >
                           {sectorLabel(sector)}
                         </span>
                         <button
@@ -440,7 +469,7 @@ export function PartnerApplicationForm({
                   ) : null}
                 </div>
               ) : mark("sectors") ? (
-                <p className="border-t border-red-100 px-3 py-2 text-xs font-semibold text-red-700 sm:px-4">
+                <p className="border-t border-red-200 px-3 py-2 text-xs font-semibold text-red-700 sm:px-4">
                   {t.sectorsRequired}
                 </p>
               ) : null}
