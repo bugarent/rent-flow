@@ -5,6 +5,7 @@ import {
   listTourBookingUnread,
   markTourBookingRead,
   pruneTourBookingUnread,
+  unseenAdminTourBookingIds,
 } from "@/lib/server/tour-booking-unread-store";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +16,10 @@ export async function GET() {
   try {
     const ids = await listTourBookingIds();
     await pruneTourBookingUnread(ids);
-    const keep = new Set(ids);
-    const unreadIds = (await listTourBookingUnread("admin")).filter((id) => keep.has(id));
+    const unreadIds = await unseenAdminTourBookingIds(ids);
     return NextResponse.json({ unreadTotal: unreadIds.length, unreadIds });
-  } catch {
+  } catch (error) {
+    console.warn("[tour-bookings/unread]", error);
     const unreadIds = await listTourBookingUnread("admin");
     return NextResponse.json({ unreadTotal: unreadIds.length, unreadIds });
   }
@@ -31,6 +32,6 @@ export async function POST(request: Request) {
   const id = String(body && typeof body === "object" ? (body as { id?: string }).id || "" : "");
   if (!id) return NextResponse.json({ error: "Missing booking" }, { status: 400 });
   await markTourBookingRead(id, "admin");
-  const unreadIds = await listTourBookingUnread("admin");
+  const unreadIds = await unseenAdminTourBookingIds(await listTourBookingIds());
   return NextResponse.json({ ok: true, unreadTotal: unreadIds.length, unreadIds });
 }

@@ -36,13 +36,17 @@ export async function PATCH(request: Request) {
   const body = await request.json().catch(() => null);
   const id = String(body && typeof body === "object" ? (body as { id?: string }).id || "" : "");
   const status = String(body && typeof body === "object" ? (body as { status?: string }).status || "" : "");
+  const cancelReason = String(body && typeof body === "object" ? (body as { cancelReason?: string }).cancelReason || "" : "");
   if (!id) return NextResponse.json({ error: "Missing booking" }, { status: 400 });
+  if (status === "CANCELLED" && !cancelReason.trim()) {
+    return NextResponse.json({ error: "Write the cancellation reason" }, { status: 400 });
+  }
   const owner = await getTourBookingOwner(id);
   if (!owner || (owner.partnerId !== partner.partnerId && owner.partnerCode !== partner.partnerCode)) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
   try {
-    const saved = await setTourBookingStatus(id, status);
+    const saved = await setTourBookingStatus(id, status, cancelReason);
     await markTourBookingRead(id, "partner");
     return NextResponse.json(saved);
   } catch (error) {

@@ -17,6 +17,7 @@ export type TourBookingView = {
   totalEur: number;
   partnerCode: string;
   status: string;
+  cancelReason: string;
   imageUrl: string;
   createdAt: string;
 };

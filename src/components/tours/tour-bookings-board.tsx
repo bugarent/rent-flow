@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { BookingsTable, type BookingsTableRow } from "@/components/bookings/bookings-table";
+import { requestAdminUnreadRefresh } from "@/lib/admin/admin-unread-events";
 import { uiText } from "@/lib/i18n/ui-text";
 import { tourBookingRange, type TourBookingView } from "@/lib/tours/tour-booking-view";
 
@@ -21,6 +22,8 @@ export function TourBookingsBoard({
   const [unreadIds, setUnreadIds] = useState<string[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [invoiceId, setInvoiceId] = useState<string | null>(null);
+  const [rejectId, setRejectId] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const api = role === "admin" ? "/api/admin/tour-bookings" : "/api/partner/tour-bookings";
@@ -62,9 +65,13 @@ export function TourBookingsBoard({
           dropoffAt: range.dropoffAt,
           totalPrice: row.totalEur,
           currency: "EUR",
+          note:
+            row.status === "CANCELLED" && row.cancelReason
+              ? `${tx("Reason", "მიზეზი", "Причина")}: ${row.cancelReason}`
+              : "",
         };
       }),
-    [rows],
+    [rows, locale],
   );
 
   const markRead = async (id: string) => {
@@ -74,21 +81,29 @@ export function TourBookingsBoard({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     }).catch(() => null);
+    if (role === "admin") requestAdminUnreadRefresh();
+    else window.dispatchEvent(new Event("rac-tour-booking-unread"));
   };
 
-  const setStatus = async (id: string, status: string) => {
+  const setStatus = async (id: string, status: string, cancelReason = "") => {
     setBusy(id);
     setError("");
     try {
       const res = await fetch(api, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, status }),
+        body: JSON.stringify({ id, status, cancelReason }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Failed");
-      setRows((prev) => prev.map((row) => (row.id === id ? { ...row, status } : row)));
-      await markRead(id);
+      setRows((prev) =>
+        prev.map((row) => (row.id === id ? { ...row, status, cancelReason: cancelReason.trim() || row.cancelReason } : row)),
+      );
+      if (role === "partner") await markRead(id);
+      if (status === "CANCELLED") {
+        setRejectId(null);
+        setReason("");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed");
     } finally {
@@ -111,9 +126,19 @@ export function TourBookingsBoard({
         showAllPill={false}
         showFiltersButton={false}
         initialFilter="paid"
-        periodStatus
-        attentionRowIds={unreadIds}
+        periodStatus={role !== "admin"}
+        attentionRowIds={role === "admin" ? [] : unreadIds}
         attentionFilter="paid"
+        rowClassName={
+          role === "admin"
+            ? (row) =>
+                row.status === "PENDING"
+                  ? "border-red-300 bg-red-100 hover:bg-red-200/80"
+                  : row.status === "CONFIRMED"
+                    ? "border-emerald-200 bg-emerald-50 hover:bg-emerald-100/80"
+                    : undefined
+            : undefined
+        }
         onView={(row) => view(row.id)}
         renderRowActions={(row) => {
           const booking = byId.get(row.id);
@@ -141,15 +166,26 @@ export function TourBookingsBoard({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setInvoiceId(booking.id);
-                  void markRead(booking.id);
-                }}
+                onClick={() => setInvoiceId(booking.id)}
                 className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0b1f4b] hover:bg-slate-50"
               >
                 {tx("Invoice", "ინვოისი", "Инвойс")}
               </button>
-              {booking.status === "UNFULFILLED" ? null : (
+              {role === "partner" && booking.status !== "CANCELLED" ? (
+                <button
+                  type="button"
+                  disabled={Boolean(busy)}
+                  onClick={() => {
+                    setRejectId(booking.id);
+                    setReason("");
+                    setError("");
+                  }}
+                  className="inline-flex min-h-10 items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                >
+                  {tx("Reject", "უარყოფა", "Отклонить")}
+                </button>
+              ) : null}
+              {role === "admin" && booking.status !== "UNFULFILLED" && booking.status !== "CANCELLED" ? (
                 <button
                   type="button"
                   disabled={Boolean(busy)}
@@ -161,7 +197,7 @@ export function TourBookingsBoard({
                 >
                   {tx("Archive", "არქივდება", "В архив")}
                 </button>
-              )}
+              ) : null}
             </>
           );
         }}
@@ -180,8 +216,13 @@ export function TourBookingsBoard({
           {open.specialRequirements ? (
             <DetailLine label={tx("Notes", "შენიშვნა", "Примечание")} value={open.specialRequirements} />
           ) : null}
-          <p className="text-lg font-extrabold text-[#15803d]">€{open.totalEur.toFixed(2)}</p>
-          {open.status === "PENDING" ? (
+          {open.cancelReason ? (
+            <DetailLine label={tx("Cancellation reason", "გაუქმების მიზეზი", "Причина отмены")} value={open.cancelReason} />
+          ) : null}
+          <p className={`text-lg font-extrabold ${open.status === "PENDING" ? "text-red-700" : open.status === "CONFIRMED" ? "text-emerald-800" : "text-[#0b1f4b]"}`}>
+            €{open.totalEur.toFixed(2)}
+          </p>
+          {role === "partner" && open.status === "PENDING" ? (
             <button
               type="button"
               disabled={Boolean(busy)}
@@ -193,6 +234,28 @@ export function TourBookingsBoard({
           ) : (
             <p className="text-sm font-bold text-slate-600">{open.status}</p>
           )}
+        </TourBookingDialog>
+      ) : null}
+      {rejectId ? (
+        <TourBookingDialog title={tx("Reject booking", "ჯავშნის უარყოფა", "Отклонить бронь")} onClose={() => setRejectId(null)}>
+          <label className="block text-sm font-bold text-[#0b1f4b]">
+            {tx("Cancellation reason", "გაუქმების მიზეზი", "Причина отмены")}
+            <textarea
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+              rows={4}
+              className="mt-1 w-full min-h-24 rounded-md border border-slate-300 px-3 py-2 text-base text-slate-900 outline-none focus:border-rose-400"
+              placeholder={tx("Write why this booking is rejected", "ჩაწერეთ რატომ უქმდება ჯავშანი", "Напишите, почему бронь отклоняется")}
+            />
+          </label>
+          <button
+            type="button"
+            disabled={Boolean(busy) || !reason.trim()}
+            onClick={() => void setStatus(rejectId, "CANCELLED", reason)}
+            className="inline-flex min-h-11 items-center rounded-lg bg-rose-700 px-4 text-sm font-bold text-white hover:bg-rose-800 disabled:opacity-50"
+          >
+            {tx("Reject", "უარყოფა", "Отклонить")}
+          </button>
         </TourBookingDialog>
       ) : null}
       {invoice ? (

@@ -772,6 +772,7 @@ model TourBooking {
   totalEur             Decimal  @db.Decimal(12, 2)
   currency             String   @default("EUR")
   status               String   @default("PENDING")
+  cancelReason         String   @default("")
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

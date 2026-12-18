@@ -352,6 +352,7 @@ function mapTourBooking(row: {
   partnerCode: string;
   partnerId: string;
   status: string;
+  cancelReason?: string | null;
   createdAt: Date;
 }, images: Map<string, string>): TourBookingView {
   return {
@@ -373,6 +374,7 @@ function mapTourBooking(row: {
     totalEur: Number(row.totalEur) || 0,
     partnerCode: row.partnerCode,
     status: row.status,
+    cancelReason: String(row.cancelReason || "").trim(),
     imageUrl: images.get(row.tourId) || "",
     createdAt: row.createdAt.toISOString(),
   };
@@ -391,6 +393,20 @@ export async function listTourBookings(partnerId?: string, partnerCode?: string)
   });
   const images = await tourImageMap();
   return rows.map((row) => mapTourBooking(row, images));
+}
+
+export async function listTourBookingFlags(partnerId?: string, partnerCode?: string) {
+  await ensureTourTables();
+  const or = [
+    ...(partnerId ? [{ partnerId }] : []),
+    ...(partnerCode ? [{ partnerCode }] : []),
+  ];
+  const rows = await prisma.tourBooking.findMany({
+    where: or.length ? { OR: or } : undefined,
+    select: { id: true, status: true },
+    take: 500,
+  });
+  return rows.map((row) => ({ id: row.id, status: row.status }));
 }
 
 export async function listTourBookingIds(partnerId?: string, partnerCode?: string) {
@@ -415,9 +431,14 @@ export async function getTourBookingOwner(id: string) {
   });
 }
 
-export async function setTourBookingStatus(id: string, status: string) {
+export async function setTourBookingStatus(id: string, status: string, cancelReason?: string) {
   if (!["PENDING", "CONFIRMED", "CANCELLED", "UNFULFILLED"].includes(status)) throw new Error("Unknown status");
+  const reason = String(cancelReason || "").trim().slice(0, 500);
+  if (status === "CANCELLED" && !reason) throw new Error("Write the cancellation reason");
   await ensureTourTables();
-  const row = await prisma.tourBooking.update({ where: { id }, data: { status } });
-  return { id: row.id, status: row.status };
+  const row = await prisma.tourBooking.update({
+    where: { id },
+    data: status === "CANCELLED" ? { status, cancelReason: reason } : { status },
+  });
+  return { id: row.id, status: row.status, cancelReason: row.cancelReason || "" };
 }

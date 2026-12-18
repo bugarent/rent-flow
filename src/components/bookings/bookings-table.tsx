@@ -35,6 +35,8 @@ export type BookingsTableRow = {
   currency?: string;
   /** Business-partner referral code when the guest booked via that code or QR. */
   businessPartnerCode?: string;
+  /** Extra line under the title. Car rows leave this empty. */
+  note?: string;
 };
 
 const PAGE_SIZE = 25;
@@ -143,6 +145,7 @@ export function BookingsTable({
   attentionRowIds = [],
   attentionFilter,
   renderRowActions,
+  rowClassName,
   className,
 }: {
   rows: BookingsTableRow[];
@@ -168,6 +171,8 @@ export function BookingsTable({
   /** Status pill that leads to those rows. */
   attentionFilter?: BookingsTableStatusFilter;
   renderRowActions?: (row: BookingsTableRow) => ReactNode;
+  /** Tour rows only. Car lists omit this and keep the amber attention highlight. */
+  rowClassName?: (row: BookingsTableRow) => string | undefined;
   className?: string;
 }) {
   const copy = getBookingsTableCopy(locale);
@@ -368,9 +373,10 @@ export function BookingsTable({
                     key={row.id}
                     className={cn(
                       "border-b border-slate-100 last:border-0",
-                      attentionIds.has(row.id)
-                        ? "bg-amber-100 hover:bg-amber-200/70"
-                        : "hover:bg-slate-50/60",
+                      rowClassName?.(row) ||
+                        (attentionIds.has(row.id)
+                          ? "bg-amber-100 hover:bg-amber-200/70"
+                          : "hover:bg-slate-50/60"),
                     )}
                   >
                     {showCheckboxes ? (
@@ -403,6 +409,11 @@ export function BookingsTable({
                         </span>
                         <span>
                           <span className="block font-semibold text-[#0b1f4b]">{row.carLabel || "—"}</span>
+                          {row.note ? (
+                            <span className="mt-0.5 block max-w-[16rem] text-xs font-semibold leading-snug text-rose-700">
+                              {row.note}
+                            </span>
+                          ) : null}
                           <BusinessPartnerCode code={row.businessPartnerCode} label={copy.businessPartnerCode} />
                         </span>
                       </div>
@@ -493,7 +504,7 @@ export function BookingsTable({
                 key={row.id}
                 className={cn(
                   "rounded-xl border border-slate-200 p-3.5 shadow-sm",
-                  attentionIds.has(row.id) ? "border-amber-300 bg-amber-50" : "bg-white",
+                  rowClassName?.(row) || (attentionIds.has(row.id) ? "border-amber-300 bg-amber-50" : "bg-white"),
                 )}
               >
                 <div className="flex items-start gap-3">
@@ -525,6 +536,7 @@ export function BookingsTable({
                     <p className="truncate text-sm font-extrabold text-[#0b1f4b]">
                       {row.carLabel || "—"}
                     </p>
+                    {row.note ? <p className="mt-0.5 text-xs font-semibold leading-snug text-rose-700">{row.note}</p> : null}
                     <BusinessPartnerCode code={row.businessPartnerCode} label={copy.businessPartnerCode} />
                     <button
                       type="button"

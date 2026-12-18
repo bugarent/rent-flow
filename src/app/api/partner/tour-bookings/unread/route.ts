@@ -5,8 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
 import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { formatTourCode } from "@/lib/ids";
-import { listTourBookingIds } from "@/lib/server/tour-listings-store";
-import { listTourBookingUnread, markTourBookingRead } from "@/lib/server/tour-booking-unread-store";
+import { listTourBookingFlags, listTourBookingIds } from "@/lib/server/tour-listings-store";
+import { markTourBookingRead, unseenPartnerTourBookingIds } from "@/lib/server/tour-booking-unread-store";
 
 async function tourPartner() {
   const session = await requirePartnerApi();
@@ -29,8 +29,9 @@ export async function GET() {
   const partner = await tourPartner();
   if (!partner) return NextResponse.json({ unreadTotal: 0, unreadIds: [] });
   try {
-    const mine = new Set(await listTourBookingIds(partner.partnerId, partner.partnerCode));
-    const unreadIds = (await listTourBookingUnread("partner")).filter((id) => mine.has(id));
+    const unreadIds = await unseenPartnerTourBookingIds(
+      await listTourBookingFlags(partner.partnerId, partner.partnerCode),
+    );
     return NextResponse.json({ unreadTotal: unreadIds.length, unreadIds });
   } catch {
     return NextResponse.json({ unreadTotal: 0, unreadIds: [] });
@@ -46,6 +47,8 @@ export async function POST(request: Request) {
   const mine = new Set(await listTourBookingIds(partner.partnerId, partner.partnerCode));
   if (!mine.has(id)) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   await markTourBookingRead(id, "partner");
-  const unreadIds = (await listTourBookingUnread("partner")).filter((item) => mine.has(item) && item !== id);
+  const unreadIds = (await unseenPartnerTourBookingIds(await listTourBookingFlags(partner.partnerId, partner.partnerCode))).filter(
+    (item) => item !== id,
+  );
   return NextResponse.json({ ok: true, unreadTotal: unreadIds.length, unreadIds });
 }

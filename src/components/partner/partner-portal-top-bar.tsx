@@ -98,11 +98,14 @@ export function PartnerPortalTopBar({
       if (!cancelled && res.ok) setTourUnread(Number(data.unreadTotal) || 0);
     };
     void load();
+    const onRefresh = () => void load();
+    window.addEventListener("rac-tour-booking-unread", onRefresh);
     const timer = window.setInterval(() => {
       if (document.visibilityState === "visible") void load();
     }, 8000);
     return () => {
       cancelled = true;
+      window.removeEventListener("rac-tour-booking-unread", onRefresh);
       window.clearInterval(timer);
     };
   }, [primarySector, pathname]);
