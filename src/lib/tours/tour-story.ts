@@ -33,7 +33,10 @@ function asRow(details: unknown): Record<string, unknown> | null {
 export function readTourStory(details: unknown, fallbackTitle = ""): TourStory | null {
   const row = asRow(details);
   if (!row) return null;
-  const isTour = row.listingKind === "tour" || Boolean(row.tourTitle) || Boolean(row.tourDays) || Array.isArray(row.tourItinerary);
+  // Require an explicit tour marker — do not treat empty tourItinerary/tourDays
+  // leftovers as tours (that mislabeled car listings as "ტური" in moderation).
+  const title = String(row.tourTitle ?? "").trim();
+  const isTour = row.listingKind === "tour" || Boolean(title);
   if (!isTour) return null;
   const dayCountRaw = Number(row.tourDays);
   const dayCount =

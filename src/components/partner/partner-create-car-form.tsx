@@ -157,7 +157,6 @@ function tiersFromSaved(
 
 /** Fleet/car form order (original). Tour uses a shorter photo-first set. */
 const SECTION_IDS = [
-  "photo",
   "main-info",
   "pricing",
   "mileage",
@@ -165,6 +164,7 @@ const SECTION_IDS = [
   "extras",
   "specs",
   "music",
+  "photo",
   "certificate",
 ] as const;
 
@@ -527,7 +527,7 @@ export function PartnerCreateCarForm({
     if (isTour && id === "main-info") return uiText(locale, "Tour", "ტური", "Тур");
     return cc.sections[SECTION_COPY_KEY[id as CreateCarSectionId]];
   };
-  const [activeSection, setActiveSection] = useState<string>("photo");
+  const [activeSection, setActiveSection] = useState<string>(isTour ? "photo" : "main-info");
   const [error, setError] = useState("");
   const [saveNotice, setSaveNotice] = useState("");
   const [invalidFields, setInvalidFields] = useState<Set<string>>(new Set());
@@ -2008,34 +2008,34 @@ export function PartnerCreateCarForm({
           </div>
         ) : null}
 
-        <SectionCard
-          id="photo"
-          title={cc.sections.photo}
-          invalid={fieldInvalid("photos")}
-          changed={isChanged("photos")}
-        >
-          <PartnerCarPhotoGallery
-            photos={photos}
-            onChange={setPhotos}
-            uploading={uploading}
-            onUploadFiles={onGalleryFiles}
+        {isTour ? (
+          <SectionCard
+            id="photo"
+            title={cc.sections.photo}
             invalid={fieldInvalid("photos")}
-            accentColor={ACCENT_GREEN}
-            slotCount={photoLimits.max}
-            showCoverBadge={isTour}
-            labels={{
-              upload: cc.selectFiles,
-              uploading: cc.uploading,
-              remove: cc.removeFile,
-              cover: cc.cover,
-              formats: isTour
-                ? cc.photoFormatsTour
-                    .replace("{n}", String(photoLimits.min))
-                    .replace("{max}", String(photoLimits.max))
-                : cc.photoFormats.replace("{n}", String(photoLimits.min)),
-            }}
-          />
-        </SectionCard>
+            changed={isChanged("photos")}
+          >
+            <PartnerCarPhotoGallery
+              photos={photos}
+              onChange={setPhotos}
+              uploading={uploading}
+              onUploadFiles={onGalleryFiles}
+              invalid={fieldInvalid("photos")}
+              accentColor={ACCENT_GREEN}
+              slotCount={photoLimits.max}
+              showCoverBadge
+              labels={{
+                upload: cc.selectFiles,
+                uploading: cc.uploading,
+                remove: cc.removeFile,
+                cover: cc.cover,
+                formats: cc.photoFormatsTour
+                  .replace("{n}", String(photoLimits.min))
+                  .replace("{max}", String(photoLimits.max)),
+              }}
+            />
+          </SectionCard>
+        ) : null}
 
         <SectionCard
           id="main-info"
@@ -2826,6 +2826,33 @@ export function PartnerCreateCarForm({
             ))}
           </div>
         </SectionCard>
+
+        {!isTour ? (
+          <SectionCard
+            id="photo"
+            title={cc.sections.photo}
+            invalid={fieldInvalid("photos")}
+            changed={isChanged("photos")}
+          >
+            <PartnerCarPhotoGallery
+              photos={photos}
+              onChange={setPhotos}
+              uploading={uploading}
+              onUploadFiles={onGalleryFiles}
+              invalid={fieldInvalid("photos")}
+              accentColor={ACCENT_GREEN}
+              slotCount={photoLimits.max}
+              showCoverBadge={false}
+              labels={{
+                upload: cc.selectFiles,
+                uploading: cc.uploading,
+                remove: cc.removeFile,
+                cover: cc.cover,
+                formats: cc.photoFormats.replace("{n}", String(photoLimits.min)),
+              }}
+            />
+          </SectionCard>
+        ) : null}
 
         <SectionCard
           id="certificate"

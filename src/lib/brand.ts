@@ -30,10 +30,10 @@ export function whatsappUrl(message: string) {
 }
 
 export const BOOKING_BUFFER_HOURS = 12;
-/** Fleet/car listings — original gallery (1+ required, up to 8). */
-export const FLEET_MIN_PUBLIC_PHOTOS = 1;
-export const FLEET_MAX_PUBLIC_PHOTOS = 8;
-/** Tour listings — same gallery bounds; cover badge stays tour-only in the form. */
+/** Fleet/car listings — original gallery (5 required slots). */
+export const FLEET_MIN_PUBLIC_PHOTOS = 5;
+export const FLEET_MAX_PUBLIC_PHOTOS = 5;
+/** Tour listings — lighter gallery. */
 export const TOUR_MIN_PUBLIC_PHOTOS = 1;
 export const TOUR_MAX_PUBLIC_PHOTOS = 8;
 
