@@ -110,13 +110,25 @@ const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
 function FieldShell({
   icon,
   children,
+  tone = "dark",
 }: {
   icon: ReactNode;
   children: ReactNode;
+  /** `light` = bright shell for pickup/return location only; dates stay `dark`. */
+  tone?: "dark" | "light";
 }) {
   return (
-    <div className="flex min-h-9 items-center gap-1.5 rounded-lg border border-white/70 bg-[#0b1f4b]/55 px-2 py-1 text-white shadow-[0_1px_2px_rgba(2,6,23,0.25)] backdrop-blur-sm transition-colors focus-within:border-white focus-within:bg-[#0b1f4b]/70 sm:min-h-8">
-      <span className="shrink-0 text-white/85">{icon}</span>
+    <div
+      className={cn(
+        "flex min-h-9 items-center gap-1.5 rounded-lg border px-2 py-1 shadow-[0_1px_2px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-colors sm:min-h-8",
+        tone === "light"
+          ? "border-white/60 bg-white/75 text-slate-800 focus-within:bg-white"
+          : "border-white/70 bg-[#0b1f4b]/55 text-white focus-within:border-white focus-within:bg-[#0b1f4b]/70",
+      )}
+    >
+      <span className={cn("shrink-0", tone === "light" ? "text-[#1A3B5D]/80" : "text-white/85")}>
+        {icon}
+      </span>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
@@ -470,6 +482,7 @@ export function LocationPicker({
   restoreOnClear,
   inputClassName,
   ariaLabel,
+  tone = "dark",
 }: {
   options: LocationChoice[];
   value: string;
@@ -483,7 +496,10 @@ export function LocationPicker({
   /** If the field is left empty after search, restore this value (e.g. same-as-pickup). */
   restoreOnClear?: string;
   inputClassName?: string;
+  /** Match FieldShell: light for pickup/return location fields only. */
+  tone?: "dark" | "light";
 }) {
+  const light = tone === "light";
   const { dictionary } = usePreferences();
   const resolvedEmpty = emptyMessage ?? dictionary.home.noLocationsFound;
   const [open, setOpen] = useState(false);
@@ -600,15 +616,28 @@ export function LocationPicker({
           aria-selected={option.value === value}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => pick(option.value)}
-          className={`flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-xs leading-snug hover:bg-white/10 ${
-            option.value === value ? "bg-white/15 font-semibold text-white" : "font-medium text-white/90"
-          }`}
+          className={cn(
+            "flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-xs leading-snug",
+            light
+              ? option.value === value
+                ? "bg-sky-50 font-semibold text-sky-950 hover:bg-slate-50"
+                : "font-medium text-slate-800 hover:bg-slate-50"
+              : option.value === value
+                ? "bg-white/15 font-semibold text-white hover:bg-white/10"
+                : "font-medium text-white/90 hover:bg-white/10",
+          )}
         >
           {iso2 ? <CountryFlag iso2={iso2} className="h-3 w-4 shrink-0" /> : null}
           <span className="min-w-0 flex-1 whitespace-normal break-words">
             {option.label}
             {isAirport ? (
-              <Plane className="ml-1 inline-block h-3.5 w-3.5 translate-y-[-1px] text-sky-300" aria-hidden />
+              <Plane
+                className={cn(
+                  "ml-1 inline-block h-3.5 w-3.5 translate-y-[-1px]",
+                  light ? "text-sky-700" : "text-sky-300",
+                )}
+                aria-hidden
+              />
             ) : null}
           </span>
         </button>
@@ -634,25 +663,42 @@ export function LocationPicker({
       ? createPortal(
           <div
             ref={panelRef}
-            className="flex flex-col overflow-hidden rounded-lg border border-white/70 bg-[#0b1f4b]/92 text-left text-white shadow-2xl backdrop-blur-md"
+            className={cn(
+              "flex flex-col overflow-hidden rounded-lg border text-left shadow-2xl",
+              light
+                ? "border-slate-200 bg-white"
+                : "border-white/70 bg-[#0b1f4b]/92 text-white backdrop-blur-md",
+            )}
             style={panelStyle}
           >
             <ul id={listId} role="listbox" className="min-h-0 flex-1 overflow-y-auto py-0.5">
               {filtered.length === 0 ? (
-                <li className="px-2.5 py-2 text-xs text-white/65">{resolvedEmpty}</li>
+                <li className={cn("px-2.5 py-2 text-xs", light ? "text-slate-500" : "text-white/65")}>
+                  {resolvedEmpty}
+                </li>
               ) : useCountryGroups ? (
                 renderCountryBlocks()
               ) : useKindGroups ? (
                 <>
                   {specialFiltered.map((option) => renderOption(option))}
                   {airportFiltered.length ? (
-                    <li className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white/55">
+                    <li
+                      className={cn(
+                        "px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide",
+                        light ? "text-slate-400" : "text-white/55",
+                      )}
+                    >
                       {airportsGroup}
                     </li>
                   ) : null}
                   {airportFiltered.map((option) => renderOption(option))}
                   {cityFiltered.length ? (
-                    <li className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white/55">
+                    <li
+                      className={cn(
+                        "px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide",
+                        light ? "text-slate-400" : "text-white/55",
+                      )}
+                    >
                       {citiesGroup}
                     </li>
                   ) : null}
@@ -702,13 +748,17 @@ export function LocationPicker({
         }}
         className={
           inputClassName ||
-          "min-h-8 w-full min-w-0 bg-transparent text-sm font-semibold text-white caret-emerald-300 outline-none placeholder:font-semibold placeholder:text-white/75"
+          (light
+            ? "min-h-8 w-full min-w-0 bg-transparent text-sm font-semibold text-black caret-[#e67e22] outline-none placeholder:font-semibold placeholder:text-black/85"
+            : "min-h-8 w-full min-w-0 bg-transparent text-sm font-semibold text-white caret-emerald-300 outline-none placeholder:font-semibold placeholder:text-white/75")
         }
       />
       <ChevronDown
-        className={`h-4 w-4 shrink-0 cursor-pointer transition-transform ${
-          open ? "rotate-180 text-white/90" : "text-white/80"
-        }`}
+        className={cn(
+          "h-4 w-4 shrink-0 cursor-pointer transition-transform",
+          open && "rotate-180",
+          light ? "text-[#e67e22]" : "text-white/80",
+        )}
         strokeWidth={2.75}
         aria-hidden
         onMouseDown={(e) => e.preventDefault()}
@@ -1161,8 +1211,9 @@ export function AirportSearch({
               )}
             >
               <div className="min-w-0">
-                <FieldShell icon={<PlaneTakeoff className="h-3.5 w-3.5" />}>
+                <FieldShell tone="light" icon={<PlaneTakeoff className="h-3.5 w-3.5" />}>
                   <LocationPicker
+                    tone="light"
                     options={locationChoices}
                     value={pickup}
                     onChange={setPickup}
@@ -1176,8 +1227,9 @@ export function AirportSearch({
               </div>
               {differentDropoff ? (
                 <div className="min-w-0">
-                  <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
+                  <FieldShell tone="light" icon={<MapPin className="h-3.5 w-3.5" />}>
                     <LocationPicker
+                      tone="light"
                       options={dropoffChoices}
                       value={dropoff === SAME_AS_PICKUP ? "" : dropoff}
                       onChange={setDropoff}
