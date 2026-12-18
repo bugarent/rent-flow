@@ -18,7 +18,7 @@ export default async function PartnerPortalHomePage() {
     if (active?.id) {
       const partner = await prisma.partner.findUnique({
         where: { id: active.id },
-        select: { companySettings: true },
+        select: { id: true, companySettings: true },
       });
       if (partner) settings = await resolveCompanySettings(partner);
     }
