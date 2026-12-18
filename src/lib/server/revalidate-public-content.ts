@@ -9,6 +9,13 @@ import { purgePublicEdgeCache } from "@/lib/server/edge-cache";
 export function revalidatePublicData() {
   clearSearchCatalog();
   try {
+    void import("@/lib/server/homepage-tours")
+      .then((m) => m.clearHomepageToursCache())
+      .catch(() => undefined);
+  } catch {
+    /* optional */
+  }
+  try {
     revalidateTag(PUBLIC_CONTENT_TAG, { expire: 0 });
   } catch (error) {
     console.warn("[revalidate] public data", error);

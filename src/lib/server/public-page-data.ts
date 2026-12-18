@@ -31,6 +31,13 @@ export const cachedHomepageCategories = cachedPublicRead(
   loadHomepageCategories,
   { keep: nonEmpty },
 );
+export const cachedHomepageTours = cachedPublicRead(
+  "homepage-tours:v1",
+  async () => {
+    const { loadHomepageTours } = await import("@/lib/server/homepage-tours");
+    return loadHomepageTours();
+  },
+);
 export const cachedPopularAirportsLayout = cachedPublicRead(
   "popular-airports-layout",
   getPopularAirportsLayoutSetting,

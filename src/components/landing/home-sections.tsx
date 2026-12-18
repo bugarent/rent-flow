@@ -1,4 +1,5 @@
 import { HomeHeroWithIndividualBooking } from "@/components/landing/home-hero-with-individual-booking";
+import { ToursSlider } from "@/components/landing/tours-slider";
 import { CategorySlider } from "@/components/landing/category-slider";
 import { PopularAirports } from "@/components/landing/popular-airports";
 import { GoogleReviewsCarousel } from "@/components/landing/google-reviews-carousel";
@@ -11,6 +12,7 @@ import {
   cachedHomepageCategories,
   cachedHomepageGoogleReviews,
   cachedHomepageInfoContent,
+  cachedHomepageTours,
   cachedPopularAirportsLayout,
   cachedSearchDeliveryAirports,
 } from "@/lib/server/public-page-data";
@@ -112,6 +114,7 @@ export async function HomeBelowFold() {
     options,
     popularAirports,
     categories,
+    tours,
     airportsLayout,
     infoContent,
     googleReviews,
@@ -121,6 +124,7 @@ export async function HomeBelowFold() {
     readOr(cachedSearchDeliveryAirports, [], SECTION_WAIT_MS),
     savedCardsOnly(cachedHomepageAirports, SAVED_CARDS_WAIT_MS),
     savedCardsOnly(cachedHomepageCategories, SAVED_CARDS_WAIT_MS),
+    readOr(cachedHomepageTours, [], SECTION_WAIT_MS),
     readOr(cachedPopularAirportsLayout, "grid" as const, SECTION_WAIT_MS),
     readOr(cachedHomepageInfoContent, defaultHomepageInfoContent(), SECTION_WAIT_MS),
     readOr(cachedHomepageGoogleReviews, null, SECTION_WAIT_MS),
@@ -154,6 +158,7 @@ export async function HomeBelowFold() {
   return (
     <>
       {popularAirports.length ? <JsonLd data={placesJsonLd} /> : null}
+      <ToursSlider tours={tours} />
       <CategorySlider
         categories={categories.map((c) => ({
           id: c.id,

@@ -113,6 +113,9 @@ export type Dictionary = {
     customEndCancel: string;
     customEndConfirm: string;
     carCategories: string;
+    tours: string;
+    toursEmpty: string;
+    viewTour: string;
     popularAirports: string;
     viewVehicles: string;
     searchCountryPlaceholder: string;
@@ -478,6 +481,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       customEndCancel: "Keep chatting",
       customEndConfirm: "Yes, end chat",
       carCategories: "Car Categories",
+      tours: "Tours",
+      toursEmpty: "Tour offers will appear here once partners publish them.",
+      viewTour: "View tour",
       popularAirports: "Popular Airports and Places",
       viewVehicles: "View Vehicles",
       searchCountryPlaceholder: "Search country…",
@@ -849,6 +855,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       customEndCancel: "გაგრძელება",
       customEndConfirm: "დიახ, დასრულება",
       carCategories: "მანქანის კატეგორიები",
+      tours: "ტურები",
+      toursEmpty: "ტურების შეთავაზებები აქ გამოჩნდება, როცა პარტნიორები მათ გამოაქვეყნებენ.",
+      viewTour: "ტურის ნახვა",
       popularAirports: "პოპულარული აეროპორტები და ადგილები",
       viewVehicles: "მანქანების ნახვა",
       searchCountryPlaceholder: "მოძებნეთ ქვეყანა…",
@@ -1220,6 +1229,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       customEndCancel: "Продолжить",
       customEndConfirm: "Да, завершить",
       carCategories: "Категории авто",
+      tours: "Туры",
+      toursEmpty: "Предложения туров появятся здесь, когда партнёры их опубликуют.",
+      viewTour: "Смотреть тур",
       popularAirports: "Популярные аэропорты и места",
       viewVehicles: "Смотреть авто",
       searchCountryPlaceholder: "Поиск страны…",
@@ -1591,6 +1603,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       customEndCancel: "Continuer",
       customEndConfirm: "Oui, terminer",
       carCategories: "Catégories de voitures",
+      tours: "Circuits",
+      toursEmpty: "Les offres de circuits apparaîtront ici lorsque les partenaires les publieront.",
+      viewTour: "Voir le circuit",
       popularAirports: "Aéroports et lieux populaires",
       viewVehicles: "Voir les véhicules",
       searchCountryPlaceholder: "Rechercher un pays…",
@@ -1962,6 +1977,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       customEndCancel: "Weiter chatten",
       customEndConfirm: "Ja, beenden",
       carCategories: "Fahrzeugkategorien",
+      tours: "Touren",
+      toursEmpty: "Tourangebote erscheinen hier, sobald Partner sie veröffentlichen.",
+      viewTour: "Tour ansehen",
       popularAirports: "Beliebte Flughäfen und Orte",
       viewVehicles: "Fahrzeuge ansehen",
       searchCountryPlaceholder: "Land suchen…",
@@ -2333,6 +2351,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       customEndCancel: "Kontynuuj czat",
       customEndConfirm: "Tak, zakończ",
       carCategories: "Kategorie aut",
+      tours: "Wycieczki",
+      toursEmpty: "Oferty wycieczek pojawią się tutaj, gdy partnerzy je opublikują.",
+      viewTour: "Zobacz wycieczkę",
       popularAirports: "Popularne lotniska i miejsca",
       viewVehicles: "Zobacz pojazdy",
       searchCountryPlaceholder: "Szukaj kraju…",
@@ -2703,6 +2724,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       customEndCancel: "متابعة الدردشة",
       customEndConfirm: "نعم، إنهاء",
       carCategories: "فئات السيارات",
+      tours: "الجولات",
+      toursEmpty: "ستظهر عروض الجولات هنا عندما ينشرها الشركاء.",
+      viewTour: "عرض الجولة",
       popularAirports: "المطارات والأماكن الشائعة",
       viewVehicles: "عرض السيارات",
       searchCountryPlaceholder: "ابحث عن بلد…",
