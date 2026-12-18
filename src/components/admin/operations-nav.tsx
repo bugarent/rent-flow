@@ -207,7 +207,7 @@ export function AdminOperationsNav({
             ? "bg-white/15 font-bold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.22)]"
             : "font-normal text-white/70 hover:bg-white/10 hover:text-white",
           hasUnread
-            ? "admin-nav-unread-blink bg-amber-400 font-extrabold text-[#0b1f4b] hover:bg-amber-300 hover:text-[#0b1f4b]"
+            ? "border border-amber-500 bg-amber-400 font-extrabold text-[#0b1f4b] hover:bg-amber-300 hover:text-[#0b1f4b]"
             : "",
         )}
       >

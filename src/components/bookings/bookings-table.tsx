@@ -144,6 +144,8 @@ export function BookingsTable({
   showPickupDue = false,
   attentionRowIds = [],
   attentionFilter,
+  attentionSolid = false,
+  fitWidth = false,
   renderRowActions,
   rowClassName,
   className,
@@ -170,6 +172,10 @@ export function BookingsTable({
   attentionRowIds?: string[];
   /** Status pill that leads to those rows. */
   attentionFilter?: BookingsTableStatusFilter;
+  /** Solid amber attention (no blink animation). */
+  attentionSolid?: boolean;
+  /** Fit columns in the viewport — no horizontal scrollbar. */
+  fitWidth?: boolean;
   renderRowActions?: (row: BookingsTableRow) => ReactNode;
   /** Tour rows only. Car lists omit this and keep the amber attention highlight. */
   rowClassName?: (row: BookingsTableRow) => string | undefined;
@@ -288,7 +294,9 @@ export function BookingsTable({
                 className={cn(
                   "inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition",
                   alert
-                    ? "admin-nav-unread-blink font-extrabold text-[#0b1f4b]"
+                    ? attentionSolid
+                      ? "border border-amber-500 bg-amber-300 font-extrabold text-[#0b1f4b]"
+                      : "admin-nav-unread-blink font-extrabold text-[#0b1f4b]"
                     : active
                       ? "bg-[#1d6fe8] text-white shadow-sm"
                       : "bg-slate-50 text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100",
@@ -320,12 +328,17 @@ export function BookingsTable({
       </div>
       ) : null}
 
-      <div className="hidden overflow-x-auto md:block">
-        <table className="min-w-full border-collapse text-sm">
+      <div className={cn("hidden md:block", fitWidth ? "overflow-x-hidden" : "overflow-x-auto")}>
+        <table
+          className={cn(
+            "w-full border-collapse text-sm",
+            fitWidth ? "table-fixed" : "min-w-full",
+          )}
+        >
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/80 text-left text-xs font-bold uppercase tracking-wide text-slate-500">
               {showCheckboxes ? (
-                <th className="px-3 py-3 sm:px-4">
+                <th className={cn("px-2 py-2.5 sm:px-3", fitWidth && "w-10")}>
                   <input
                     type="checkbox"
                     checked={allSelected}
@@ -335,11 +348,11 @@ export function BookingsTable({
                   />
                 </th>
               ) : null}
-              <th className="px-3 py-3 font-bold sm:px-4">{copy.colCar}</th>
-              <th className="px-3 py-3 font-bold sm:px-4">{copy.colDriver}</th>
-              <th className="px-3 py-3 font-bold sm:px-4">{copy.colFrom}</th>
-              <th className="px-3 py-3 font-bold sm:px-4">{copy.colTo}</th>
-              <th className="px-3 py-3 font-bold sm:px-4">
+              <th className={cn("px-2 py-2.5 font-bold sm:px-3", fitWidth && "w-[28%]")}>{copy.colCar}</th>
+              <th className={cn("px-2 py-2.5 font-bold sm:px-3", fitWidth && "w-[14%]")}>{copy.colDriver}</th>
+              <th className={cn("px-2 py-2.5 font-bold sm:px-3", fitWidth && "w-[9%]")}>{copy.colFrom}</th>
+              <th className={cn("px-2 py-2.5 font-bold sm:px-3", fitWidth && "w-[9%]")}>{copy.colTo}</th>
+              <th className={cn("px-2 py-2.5 font-bold sm:px-3", fitWidth && "w-[9%]")}>
                 {showPickupDue ? (
                   <span className="flex flex-col gap-0.5 normal-case tracking-normal">
                     <span>{copy.colTotal}</span>
@@ -349,8 +362,8 @@ export function BookingsTable({
                   copy.colPrice
                 )}
               </th>
-              <th className="px-3 py-3 font-bold sm:px-4">{copy.colStatus}</th>
-              <th className="px-3 py-3 sm:px-4">
+              <th className={cn("px-2 py-2.5 font-bold sm:px-3", fitWidth && "w-[10%]")}>{copy.colStatus}</th>
+              <th className={cn("px-2 py-2.5 sm:px-3", fitWidth && "w-[21%]")}>
                 <span className="sr-only">{copy.view}</span>
               </th>
             </tr>
@@ -373,14 +386,13 @@ export function BookingsTable({
                     key={row.id}
                     className={cn(
                       "border-b border-slate-100 last:border-0",
-                      rowClassName?.(row) ||
-                        (attentionIds.has(row.id)
-                          ? "bg-amber-100 hover:bg-amber-200/70"
-                          : "hover:bg-slate-50/60"),
+                      attentionIds.has(row.id)
+                        ? "bg-amber-100 hover:bg-amber-200/80"
+                        : rowClassName?.(row) || "hover:bg-slate-50/60",
                     )}
                   >
                     {showCheckboxes ? (
-                      <td className="px-3 py-3 sm:px-4">
+                      <td className="px-2 py-2.5 sm:px-3">
                         <input
                           type="checkbox"
                           checked={selected.has(row.id)}
@@ -390,9 +402,9 @@ export function BookingsTable({
                         />
                       </td>
                     ) : null}
-                    <td className="px-3 py-3 sm:px-4">
-                      <div className="flex min-w-[10rem] items-center gap-2.5">
-                        <span className="h-10 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200">
+                    <td className="min-w-0 px-2 py-2.5 sm:px-3">
+                      <div className={cn("flex items-center gap-2", fitWidth ? "min-w-0" : "min-w-[10rem]")}>
+                        <span className="h-9 w-12 shrink-0 overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-200 sm:h-10 sm:w-14">
                           {row.carImageUrl ? (
                             <SiteImage
                               src={row.carImageUrl}
@@ -407,10 +419,23 @@ export function BookingsTable({
                             </span>
                           )}
                         </span>
-                        <span>
-                          <span className="block font-semibold text-[#0b1f4b]">{row.carLabel || "—"}</span>
+                        <span className="min-w-0">
+                          <span
+                            className={cn(
+                              "block font-semibold text-[#0b1f4b]",
+                              fitWidth && "truncate",
+                            )}
+                            title={row.carLabel || undefined}
+                          >
+                            {row.carLabel || "—"}
+                          </span>
                           {row.note ? (
-                            <span className="mt-0.5 block max-w-[16rem] text-xs font-semibold leading-snug text-rose-700">
+                            <span
+                              className={cn(
+                                "mt-0.5 block text-xs font-semibold leading-snug text-rose-700",
+                                fitWidth ? "line-clamp-2" : "max-w-[16rem]",
+                              )}
+                            >
                               {row.note}
                             </span>
                           ) : null}
@@ -418,22 +443,26 @@ export function BookingsTable({
                         </span>
                       </div>
                     </td>
-                    <td className="px-3 py-3 sm:px-4">
+                    <td className="min-w-0 px-2 py-2.5 sm:px-3">
                       <button
                         type="button"
                         onClick={() => onView?.(row)}
-                        className="font-semibold text-[#0b1f4b] underline decoration-slate-300 underline-offset-2 hover:text-[#1d6fe8] hover:decoration-[#1d6fe8]"
+                        className={cn(
+                          "font-semibold text-[#0b1f4b] underline decoration-slate-300 underline-offset-2 hover:text-[#1d6fe8] hover:decoration-[#1d6fe8]",
+                          fitWidth && "block max-w-full truncate",
+                        )}
+                        title={row.driverName || undefined}
                       >
                         {row.driverName || "—"}
                       </button>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-slate-700 sm:px-4">
+                    <td className="whitespace-nowrap px-2 py-2.5 text-slate-700 sm:px-3">
                       {formatDateDdMmYyyy(row.pickupAt)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-slate-700 sm:px-4">
+                    <td className="whitespace-nowrap px-2 py-2.5 text-slate-700 sm:px-3">
                       {formatDateDdMmYyyy(row.dropoffAt)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 font-extrabold text-[#0b1f4b] sm:px-4">
+                    <td className="whitespace-nowrap px-2 py-2.5 font-extrabold text-[#0b1f4b] sm:px-3">
                       {showPickupDue ? (
                         <div className="space-y-1">
                           <p className="tabular-nums">
@@ -456,7 +485,7 @@ export function BookingsTable({
                         )
                       )}
                     </td>
-                    <td className="px-3 py-3 sm:px-4">
+                    <td className="min-w-0 px-2 py-2.5 sm:px-3">
                       <StatusBadge
                         status={row.status}
                         copy={copy}
@@ -468,14 +497,14 @@ export function BookingsTable({
                         }
                       />
                     </td>
-                    <td className="px-3 py-3 sm:px-4">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="px-2 py-2.5 sm:px-3">
+                      <div className={cn("flex items-center justify-end gap-1", fitWidth && "flex-wrap")}>
                         {renderRowActions?.(row)}
                         {onView ? (
                           <button
                             type="button"
                             onClick={() => onView(row)}
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-[#1d6fe8]"
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-[#1d6fe8]"
                             aria-label={copy.view}
                             title={copy.view}
                           >
@@ -504,7 +533,9 @@ export function BookingsTable({
                 key={row.id}
                 className={cn(
                   "rounded-xl border border-slate-200 p-3.5 shadow-sm",
-                  rowClassName?.(row) || (attentionIds.has(row.id) ? "border-amber-300 bg-amber-50" : "bg-white"),
+                  attentionIds.has(row.id)
+                    ? "border-amber-400 bg-amber-100"
+                    : rowClassName?.(row) || "bg-white",
                 )}
               >
                 <div className="flex items-start gap-3">

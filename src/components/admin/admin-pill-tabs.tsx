@@ -24,7 +24,7 @@ export function AdminPillTabs({ tabs }: { tabs: AdminPillTab[] }) {
             className={cn(
               "relative inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-semibold transition sm:min-h-0 sm:py-2",
               hasUnread
-                ? "admin-nav-unread-blink border border-amber-500 bg-amber-400 font-extrabold text-[#0b1f4b]"
+                ? "border border-amber-500 bg-amber-400 font-extrabold text-[#0b1f4b]"
                 : tab.active
                   ? "bg-[#0b1f4b] text-white"
                   : "border bg-white text-slate-600 hover:bg-slate-50",

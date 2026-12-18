@@ -8,7 +8,7 @@ import type { TourBookingView } from "@/lib/tours/tour-booking-view";
 export function TourBookingsPanel({ initial }: { initial: TourBookingView[] }) {
   const { locale } = useAdminLocale();
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:px-4">
+    <div className="mx-auto w-full max-w-[1400px] space-y-4 px-3 py-4 sm:px-4">
       <div>
         <h1 className="text-2xl font-extrabold text-[#0b1f4b]">
           {uiText(locale, "Tour bookings", "ტურების ჯავშნები", "Брони туров")}

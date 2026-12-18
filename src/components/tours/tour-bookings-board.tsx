@@ -125,18 +125,19 @@ export function TourBookingsBoard({
         currency="EUR"
         showAllPill={false}
         showFiltersButton={false}
+        showCheckboxes={false}
         initialFilter="paid"
         periodStatus={role !== "admin"}
-        attentionRowIds={role === "admin" ? [] : unreadIds}
+        attentionRowIds={unreadIds}
         attentionFilter="paid"
+        attentionSolid
+        fitWidth
         rowClassName={
           role === "admin"
             ? (row) =>
-                row.status === "PENDING"
-                  ? "border-red-300 bg-red-100 hover:bg-red-200/80"
-                  : row.status === "CONFIRMED"
-                    ? "border-emerald-200 bg-emerald-50 hover:bg-emerald-100/80"
-                    : undefined
+                row.status === "CONFIRMED"
+                  ? "border-emerald-200 bg-emerald-50 hover:bg-emerald-100/80"
+                  : undefined
             : undefined
         }
         onView={(row) => view(row.id)}
@@ -144,6 +145,8 @@ export function TourBookingsBoard({
           const booking = byId.get(row.id);
           if (!booking) return null;
           const working = busy === booking.id;
+          const actionBtn =
+            "inline-flex min-h-9 shrink-0 items-center rounded-lg px-2 text-[11px] font-bold sm:min-h-10 sm:px-2.5 sm:text-xs";
           return (
             <>
               {role === "partner" && booking.status === "PENDING" ? (
@@ -151,7 +154,7 @@ export function TourBookingsBoard({
                   type="button"
                   disabled={Boolean(busy)}
                   onClick={() => void setStatus(booking.id, "CONFIRMED")}
-                  className="inline-flex min-h-10 items-center rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  className={`${actionBtn} bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50`}
                 >
                   {tx("Confirm", "დადასტურება", "Подтвердить")}
                 </button>
@@ -160,14 +163,14 @@ export function TourBookingsBoard({
                 type="button"
                 disabled={working}
                 onClick={() => view(booking.id)}
-                className="inline-flex min-h-10 items-center rounded-lg bg-[#0b1f4b] px-2.5 text-xs font-bold text-white hover:bg-[#14306a] disabled:opacity-50"
+                className={`${actionBtn} bg-[#0b1f4b] text-white hover:bg-[#14306a] disabled:opacity-50`}
               >
                 {tx("Details", "დეტალები", "Детали")}
               </button>
               <button
                 type="button"
                 onClick={() => setInvoiceId(booking.id)}
-                className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-[#0b1f4b] hover:bg-slate-50"
+                className={`${actionBtn} border border-slate-300 bg-white text-[#0b1f4b] hover:bg-slate-50`}
               >
                 {tx("Invoice", "ინვოისი", "Инвойс")}
               </button>
@@ -180,7 +183,7 @@ export function TourBookingsBoard({
                     setReason("");
                     setError("");
                   }}
-                  className="inline-flex min-h-10 items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                  className={`${actionBtn} border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:opacity-50`}
                 >
                   {tx("Reject", "უარყოფა", "Отклонить")}
                 </button>
@@ -193,7 +196,7 @@ export function TourBookingsBoard({
                     const ok = window.confirm(tx("Archive this booking?", "დავარქივოთ ეს ჯავშანი?", "Архивировать эту бронь?"));
                     if (ok) void setStatus(booking.id, "UNFULFILLED");
                   }}
-                  className="inline-flex min-h-10 items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                  className={`${actionBtn} border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 disabled:opacity-50`}
                 >
                   {tx("Archive", "არქივდება", "В архив")}
                 </button>
