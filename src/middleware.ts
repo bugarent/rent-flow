@@ -16,6 +16,8 @@ import {
 } from "@/lib/routes";
 import { LOCALE_COOKIE } from "@/lib/i18n/config";
 import { parseSeoLandingPath } from "@/lib/seo/location-landing-path";
+import { canonicalTourPlaceCode } from "@/lib/tours/tour-place-aliases";
+import { tourPlacePath } from "@/lib/tours/tour-public-paths";
 
 /** Must match `BP_SESSION_COOKIE` in business-partner-session.ts (edge-safe string). */
 const BP_SESSION_COOKIE = "bp_session";
@@ -161,6 +163,24 @@ export async function middleware(req: NextRequest) {
     return continueRequest(req, { noIndex: true });
   }
 
+  // Collapse noisy `/tours?place=` onto clean destination URLs before streaming (real 308).
+  if (pathname === "/tours" || pathname === "/tours/") {
+    const place = req.nextUrl.searchParams.get("place");
+    if (place) {
+      const code = canonicalTourPlaceCode(place);
+      const date = req.nextUrl.searchParams.get("date");
+      if (code) {
+        const target = new URL(tourPlacePath(code), req.url);
+        if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) target.searchParams.set("date", date);
+        return withSecurityHeaders(NextResponse.redirect(target, 308));
+      }
+      // Unknown place query → strip to the hub (avoid thin filtered URL variants).
+      const hub = new URL("/tours", req.url);
+      if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) hub.searchParams.set("date", date);
+      return withSecurityHeaders(NextResponse.redirect(hub, 308));
+    }
+  }
+
   // SEO city/airport landings: /en/car-rental-kutaisi, /ka/mankanis-daqiraveba-tbilisi, …
   // Only real navigations sync the locale cookie. Prefetch of old-language links
   // was overwriting rac_locale and snapping the header language back.
@@ -198,6 +218,8 @@ export const config = {
     "/vendor",
     "/vendor/:path*",
     "/api/:path*",
+    "/tours",
+    "/tours/",
     // SEO landing locales (must stay after static routes; invalid combos fall through as 404 in page)
     "/en/:path*",
     "/ka/:path*",

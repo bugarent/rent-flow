@@ -2,16 +2,20 @@ import type { MetadataRoute } from "next";
 import { SITE_URL, carDetailCanonicalUrl } from "@/lib/seo/config";
 import { softTimeout } from "@/lib/server/soft-timeout";
 import { normalizeLocationCode } from "@/lib/catalog/search-places";
-import {
-  SEO_LANDING_LOCALES,
-  listSeoLocations,
-  seoLandingPath,
-} from "@/lib/seo/location-landings";
+import { listSeoLocations, seoLandingPath } from "@/lib/seo/location-landings";
+import type { SeoLandingLocale } from "@/lib/seo/location-landing-path";
 
 type CarSitemapRow = { id: string; updatedAt?: Date | string | null };
 
 /** Stable lastmod for evergreen hub pages — avoid "always now" which looks spammy. */
 const HUB_LASTMOD = new Date("2026-12-01T00:00:00.000Z");
+
+/**
+ * Sitemap only the strongest locales. Other landing locales stay live and linked via
+ * hreflang on the page itself — submitting all 14×locations (~2.5k URLs) flooded
+ * Discover/Pending without enough crawl budget.
+ */
+const SITEMAP_LANDING_LOCALES: readonly SeoLandingLocale[] = ["en", "ka", "ru"];
 
 async function loadApprovedCarIds(): Promise<CarSitemapRow[]> {
   try {
@@ -53,7 +57,8 @@ async function loadTourPlaceCodes(): Promise<string[]> {
   try {
     const { loadToursCatalog } = await import("@/lib/server/tours-page");
     const catalog = await loadToursCatalog();
-    return catalog.places.map((place) => place.code).filter(Boolean);
+    // Skip empty destination shells — they waste crawl budget in Pending.
+    return catalog.places.filter((place) => place.tourCount > 0 && place.code).map((place) => place.code);
   } catch {
     return [];
   }
@@ -144,14 +149,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const locationEntries: MetadataRoute.Sitemap = [];
-  for (const locale of SEO_LANDING_LOCALES) {
+  for (const locale of SITEMAP_LANDING_LOCALES) {
     for (const loc of seoLocations) {
       const lastModified = lastMods.get(normalizeLocationCode(loc.code)) || HUB_LASTMOD;
       locationEntries.push({
         url: `${SITE_URL}${seoLandingPath(locale, loc.slug)}`,
         lastModified,
         changeFrequency: "weekly",
-        priority: loc.kind === "airport" ? 0.92 : 0.88,
+        // Prefer English + Georgian hubs in the crawl queue.
+        priority: locale === "en" ? (loc.kind === "airport" ? 0.92 : 0.88) : locale === "ka" ? 0.9 : 0.85,
       });
     }
   }

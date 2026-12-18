@@ -9,19 +9,24 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ date?: string }>;
 }): Promise<Metadata> {
-  const { slug } = await params;
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   const tour = await getCatalogTour(slug);
   // notFound() here so crawlers get HTTP 404 instead of a soft-200 shell.
   if (!tour) notFound();
   const { locale } = await readPreferences();
+  const dated = /^\d{4}-\d{2}-\d{2}$/.test(String(query.date || "").trim());
   return buildPageMetadata({
     title: `${tour.title} · €${tour.priceEur}`,
     description: tour.summary,
     path: `/tours/${tour.slug}`,
+    canonicalPath: `/tours/${tour.slug}`,
     locale,
+    noIndex: dated,
   });
 }
 

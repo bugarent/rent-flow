@@ -34,14 +34,15 @@ export async function generateMetadata({
   if (!loaded) notFound();
   const path = tourPlacePath(loaded.place.code);
   const city = loaded.place.label;
+  const empty = loaded.tours.length === 0;
   return buildPageMetadata({
     title: tourPlaceHeading(locale, city),
     description: tourPlaceDescription(locale, city, loaded.place.country),
     path,
     canonicalPath: path,
     locale,
-    // Date filters stay noindex; canonical already strips the query.
-    noIndex: Boolean(cleanDate(query.date)),
+    // Empty shells and date filters must not consume crawl budget.
+    noIndex: empty || Boolean(cleanDate(query.date)),
   });
 }
 

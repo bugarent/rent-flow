@@ -10,9 +10,13 @@ export function ToursPageSkeleton({ locale }: { locale: string }) {
   return (
     <div className="min-w-0 bg-white">
       <ToursBanner>
-        <h1 className="max-w-3xl text-2xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(2,6,23,0.65)] sm:text-3xl md:text-4xl">
+        {/* Avoid a real <h1> here — /tours/loading.tsx also wraps detail pages and would steal the first heading. */}
+        <p
+          role="status"
+          className="max-w-3xl text-2xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(2,6,23,0.65)] sm:text-3xl md:text-4xl"
+        >
           {toursHeroTitle(locale)}
-        </h1>
+        </p>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/95 [text-shadow:0_1px_6px_rgba(2,6,23,0.7)] sm:text-base">
           {toursHeroSubtitle(locale)}
         </p>
