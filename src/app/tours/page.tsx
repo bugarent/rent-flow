@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { ToursExplorer } from "@/components/tours/tours-explorer";
-import { uiText } from "@/lib/i18n/ui-text";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { normalizeLocationCode } from "@/lib/catalog/search-places";
 import { loadToursCatalog } from "@/lib/server/tours-page";
 import { readPreferences } from "@/lib/server/preferences";
+import { toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
 
 export const dynamic = "force-dynamic";
 
@@ -16,18 +16,8 @@ function cleanDate(raw: string | undefined) {
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await readPreferences();
   return buildPageMetadata({
-    title: uiText(
-      locale,
-      "Tours, Day Trips & Activities – Book Top Local Experiences",
-      "ტურები, ექსკურსიები და აქტივობები – დაჯავშნეთ საუკეთესო მარშრუტები ონლაინ",
-      "Туры, экскурсии и активности — бронируйте лучшие маршруты онлайн",
-    ),
-    description: uiText(
-      locale,
-      "Choose a destination and a date, or browse popular tours and local activities.",
-      "აირჩიეთ მიმართულება და თარიღი, ან გაეცანით პოპულარულ ტურებსა და ადგილობრივ აქტივობებს.",
-      "Выберите направление и дату или посмотрите популярные туры и местные активности.",
-    ),
+    title: toursHeroTitle(locale),
+    description: toursHeroSubtitle(locale),
     path: "/tours",
     locale,
   });
