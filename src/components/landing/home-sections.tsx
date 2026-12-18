@@ -31,8 +31,6 @@ import { readPreferences } from "@/lib/server/preferences";
 import { getCrossBorderReturnPlaces } from "@/lib/server/cross-border-returns";
 import { popularPlacesListName } from "@/lib/seo/home-seo";
 import { buildPlacesItemListJsonLd } from "@/lib/seo/json-ld";
-import { PopularDestinations } from "@/components/seo/popular-destinations";
-
 const DATA_WAIT_MS = 700;
 /**
  * Below-fold sections stream after the hero, so a longer wait here does not
@@ -180,7 +178,6 @@ export async function HomeBelowFold() {
       />
       <WhyChooseUsPanel content={infoContent} />
       {googleReviews ? <GoogleReviewsCarousel {...googleReviews} /> : null}
-      <PopularDestinations locale={locale} variant="home" />
     </>
   );
 }
