@@ -4,6 +4,7 @@ import { PartnerSectorHome } from "@/components/partner/partner-sector-home";
 import { resolveActivePartner } from "@/lib/server/active-partner";
 import { prisma } from "@/lib/prisma";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
+import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
 import { parseBusinessSectors, partnerHasSector } from "@/lib/partners/business-sectors";
 import { formatTourCode } from "@/lib/ids";
 import { isDbOfflineError } from "@/lib/server/db-errors";
@@ -19,7 +20,7 @@ export default async function PartnerPortalHomePage() {
         where: { id: active.id },
         select: { companySettings: true },
       });
-      if (partner) settings = parseCompanySettings(partner.companySettings);
+      if (partner) settings = await resolveCompanySettings(partner);
     }
   } catch (error) {
     if (!isDbOfflineError(error)) throw error;

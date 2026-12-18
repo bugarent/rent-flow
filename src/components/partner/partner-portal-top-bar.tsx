@@ -22,6 +22,7 @@ import {
   type PartnerBusinessSector,
 } from "@/lib/partners/business-sectors";
 import { CLOSE_FLOATING_UI_EVENT } from "@/lib/ui/floating-ui";
+import { uiText } from "@/lib/i18n/ui-text";
 import { cn } from "@/lib/utils";
 
 type Variant = "dark" | "light";
@@ -48,7 +49,7 @@ export function PartnerPortalTopBar({
 }) {
   const pathname = usePathname();
   const { gate, extrasHref } = usePartnerExtrasGate();
-  const { dictionary } = usePartnerLocale();
+  const { dictionary, locale } = usePartnerLocale();
   const { pricingCurrency, setPricingCurrency } = usePartnerMoney();
   const t = dictionary.calendar;
   const dark = variant === "dark";
@@ -177,15 +178,20 @@ export function PartnerPortalTopBar({
     `${PARTNER_BASE}/equipment-service`,
     `${PARTNER_BASE}/integration`,
   ]);
+  const myToursLabel = uiText(locale, "My tours", "ჩემი ტურები", "Мои туры");
   const navItems = !primarySector
     ? []
     : (tourCabinet
         ? orderedItems.filter((item) => !hiddenOnTour.has(item.href))
         : orderedItems
-      ).filter((item) => !(item.addCar && !item.label));
+      )
+        .filter((item) => !(item.addCar && !item.label))
+        .map((item) =>
+          tourCabinet && item.href === PARTNER_BASE ? { ...item, label: myToursLabel } : item,
+        );
 
   const activeLabel =
-    items.find((item) => isActivePath(pathname, item.href, item.mode))?.label ?? "Partner";
+    navItems.find((item) => isActivePath(pathname, item.href, item.mode))?.label ?? "Partner";
 
   const isExtrasItem = (href: string) => href.startsWith(`${PARTNER_BASE}/equipment-service`);
   const extrasHint = t.equipmentService;

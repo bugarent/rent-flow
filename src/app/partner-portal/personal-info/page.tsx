@@ -11,7 +11,8 @@ import {
 import { canEditDeliveryCountries } from "@/lib/partners/profile-moderation";
 import { listPartnerOperatingCountries } from "@/lib/server/partner-operating-countries";
 import { getFxRates, defaultFxRates } from "@/lib/server/preferences";
-import { formatPartnerCode } from "@/lib/ids";
+import { formatPartnerCode, formatTourCode } from "@/lib/ids";
+import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { ensurePartnerSequentialNumber } from "@/lib/sequential-ids";
 import { LOCAL_PARTNER_ID, loadLocalPartner } from "@/lib/auth/local-partner-store";
 import { resolveActivePartner, resolveRootPartner } from "@/lib/server/active-partner";
@@ -128,6 +129,10 @@ export default async function PartnerPersonalInfoPage() {
         email: settings.email || local?.email || session.user.email,
       })) ?? null,
     );
+  }
+
+  if (primaryBusinessSector(settings.businessSectors) === "tour") {
+    partnerCode = formatTourCode(settings.tourSequentialNumber);
   }
 
   return (

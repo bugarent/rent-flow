@@ -15,11 +15,7 @@ export function PartnerSectorHome({
 }) {
   const { locale } = usePartnerLocale();
   const title =
-    locale === "ka"
-      ? "პარტნიორის კაბინეტი"
-      : locale === "ru"
-        ? "Кабинет партнёра"
-        : "Partner cabinet";
+    locale === "ka" ? "ჩემი ტურები" : locale === "ru" ? "Мои туры" : "My tours";
   const body =
     locale === "ka"
       ? "ეს კაბინეტი განკუთვნილია არჩეული სფეროსთვის და არ ერევა ავტოპარკის პარტნიორების დაფას. სექციები ეტაპობრივად დაემატება."
