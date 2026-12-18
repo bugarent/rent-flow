@@ -56,12 +56,12 @@ export function ToursPromoBanner({ tours }: { tours: HomepageTourCard[] }) {
           </div>
           <h2 className="text-lg font-extrabold leading-snug text-[#0b1f4b] sm:text-xl">{title}</h2>
           <p className="mt-1 max-w-xl text-sm leading-relaxed text-slate-600">{body}</p>
-          <a
-            href="#tours-preview"
+          <Link
+            href="/tours"
             className="mt-3 inline-flex h-10 w-fit max-w-full items-center justify-center rounded-md bg-[#1d6fe8] px-4 text-sm font-bold text-white hover:bg-[#1558c0]"
           >
             {cta}
-          </a>
+          </Link>
         </div>
 
         <div id="tours-preview" className="min-w-0 w-full lg:max-w-xl lg:flex-[1.1]">

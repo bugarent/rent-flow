@@ -12,6 +12,9 @@ export function revalidatePublicData() {
     void import("@/lib/server/homepage-tours")
       .then((m) => m.clearHomepageToursCache())
       .catch(() => undefined);
+    void import("@/lib/server/tours-page")
+      .then((m) => m.clearToursPageCache())
+      .catch(() => undefined);
   } catch {
     /* optional */
   }
@@ -41,6 +44,7 @@ export function revalidatePublishedContent() {
     revalidatePath("/", "layout");
     revalidatePath("/cars");
     revalidatePath("/locations");
+    revalidatePath("/tours");
     revalidatePath("/sitemap.xml");
     revalidatePath("/robots.txt");
     revalidatePath("/terms");

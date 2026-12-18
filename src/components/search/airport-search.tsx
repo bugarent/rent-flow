@@ -12,6 +12,7 @@ import {
   Fragment,
 } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { prefetchFullRoute } from "@/lib/client/prefetch-route";
 import { CalendarDays, ChevronDown, Clock3, Globe, MapPin, Plane, PlaneTakeoff } from "lucide-react";
@@ -844,8 +845,6 @@ export function AirportSearch({
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState(SAME_AS_PICKUP);
   const [differentDropoff, setDifferentDropoff] = useState(false);
-  const [searchMode, setSearchMode] = useState<"cars" | "tours">("cars");
-  const [tourDestination, setTourDestination] = useState("");
   const [minPickupDate, setMinPickupDate] = useState("");
   const [pickupDate, setPickupDate] = useState(() => defaultSearchDateRange().pickupDate);
   const [dropoffDate, setDropoffDate] = useState(() => defaultSearchDateRange().dropoffDate);
@@ -1052,33 +1051,8 @@ export function AirportSearch({
     return `/cars?${params.toString()}`;
   };
 
-  const scrollToTours = () => {
-    const target = document.getElementById("tours");
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" });
-      return;
-    }
-    if (typeof window === "undefined") return;
-    window.location.hash = "tours";
-    let tries = 0;
-    const id = window.setInterval(() => {
-      tries += 1;
-      const node = document.getElementById("tours");
-      if (node) {
-        node.scrollIntoView({ behavior: "smooth", block: "start" });
-        window.clearInterval(id);
-      } else if (tries >= 40) {
-        window.clearInterval(id);
-      }
-    }, 100);
-  };
-
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchMode === "tours") {
-      scrollToTours();
-      return;
-    }
     const href = searchHref();
     if (!href) {
       setSearchAttention(true);
@@ -1111,8 +1085,7 @@ export function AirportSearch({
     "mt-0 text-[10px] font-semibold leading-none text-white/95 [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
 
   return (
-    <form
-      onSubmit={submit}
+    <div
       className={cn(
         "box-border w-full min-w-0 max-w-full overflow-x-clip rounded-2xl border border-white/30 bg-[#0b1f4b]/20 px-2.5 py-1.5 text-white shadow-xl backdrop-blur-[2px] transition-[box-shadow,border-color] sm:px-3 sm:py-1.5",
         searchAttention &&
@@ -1120,41 +1093,25 @@ export function AirportSearch({
       )}
     >
       <div
-        role="tablist"
         aria-label={`${dictionary.home.searchModeCars} / ${dictionary.home.searchModeTours}`}
         className="mb-3.5 flex w-full items-center justify-center gap-3 sm:mb-4 sm:gap-4"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={searchMode === "cars"}
-          onClick={() => setSearchMode("cars")}
-          className={cn(
-            "box-border min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 truncate rounded-lg border border-white px-2.5 py-2.5 text-xs font-extrabold tracking-wide transition sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]",
-            searchMode === "cars"
-              ? "bg-[#15803d] text-white shadow-sm"
-              : "bg-[#0b1f4b]/45 text-white/95 hover:bg-[#0b1f4b]/60",
-          )}
+        <span
+          aria-current="page"
+          className="box-border inline-flex min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 items-center justify-center truncate rounded-lg border border-white bg-[#15803d] px-2.5 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-sm sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]"
         >
           {dictionary.home.searchModeCars}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={searchMode === "tours"}
-          onClick={() => setSearchMode("tours")}
-          className={cn(
-            "box-border min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 truncate rounded-lg border border-white px-2.5 py-2.5 text-xs font-extrabold tracking-wide transition sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]",
-            searchMode === "tours"
-              ? "bg-[#15803d] text-white shadow-sm"
-              : "bg-[#0b1f4b]/45 text-white/95 hover:bg-[#0b1f4b]/60",
-          )}
+        </span>
+        <Link
+          href="/tours"
+          className="box-border inline-flex min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 items-center justify-center truncate rounded-lg border border-white bg-[#0b1f4b]/45 px-2.5 py-2.5 text-xs font-extrabold tracking-wide text-white/95 hover:bg-[#0b1f4b]/60 sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]"
         >
           {dictionary.home.searchModeTours}
-        </button>
+        </Link>
       </div>
 
-      {searchMode === "cars" && categoryHint ? (
+      <form onSubmit={submit}>
+      {categoryHint ? (
         <p
           role="status"
           className={cn(
@@ -1166,42 +1123,7 @@ export function AirportSearch({
         </p>
       ) : null}
 
-      {searchMode === "tours" ? (
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end sm:gap-2">
-          <label className="block min-w-0">
-            <span className={labelClass}>{dictionary.home.tourDestination}</span>
-            <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
-              <LocationPicker
-                options={locationChoices}
-                value={tourDestination}
-                onChange={setTourDestination}
-                placeholder={dictionary.home.selectPickup}
-                ariaLabel={dictionary.home.tourDestination}
-                airportsGroup={useLocationGroups ? dictionary.home.airportsGroup : undefined}
-                citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
-              />
-            </FieldShell>
-          </label>
-          <label className="block min-w-0">
-            <span className={labelClass}>{dictionary.home.tourDate}</span>
-            <DateTimeField
-              dateLabel={formatRangeDay(pickupDate, locale)}
-              timeLabel={`${dictionary.home.tourDate} — ${pickupTime}`}
-              time={pickupTime}
-              onOpenCalendar={() => setCalendarField("pickup")}
-              isTimeDisabled={(value) => !isPickupSlotAllowed(pickupDate, value)}
-              onTimeChange={(value) => {
-                if (!isPickupSlotAllowed(pickupDate, value)) return;
-                setPickupTime(value);
-              }}
-            />
-          </label>
-          <button type="submit" className={`${ctaButtonClass} sm:min-w-[8.5rem]`}>
-            {dictionary.home.tourSearchCta}
-          </button>
-        </div>
-      ) : (
-        <>
+      <>
           <div className="flex flex-col gap-1.5">
             <div
               className={cn(
@@ -1364,8 +1286,7 @@ export function AirportSearch({
               </button>
             ) : null}
           </div>
-        </>
-      )}
+      </>
 
       {calendarField ? (
         <SearchDateRangePicker
@@ -1374,7 +1295,7 @@ export function AirportSearch({
           dropoffDate={dropoffDate}
           minDate={minPickupDate || earliestPickupIsoDate()}
           locale={locale}
-          pickupLabel={searchMode === "tours" ? dictionary.home.tourDate : dictionary.home.pickupDateShort}
+          pickupLabel={dictionary.home.pickupDateShort}
           dropoffLabel={dictionary.home.dropoffDateShort}
           closeLabel={dictionary.common.closeMenu}
           onClose={() => setCalendarField(null)}
@@ -1394,6 +1315,7 @@ export function AirportSearch({
           channels={customBookingChannels}
         />
       ) : null}
-    </form>
+      </form>
+    </div>
   );
 }

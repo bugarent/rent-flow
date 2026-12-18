@@ -1,0 +1,299 @@
+import "server-only";
+
+import { findSearchPlace, isCityLocationCode, normalizeLocationCode } from "@/lib/catalog/search-places";
+import { parseCarDetails } from "@/lib/cars/car-details";
+import { publicListingStatusWhere, publicPartnerWhere } from "@/lib/cars/listing-visibility";
+import type { DeliveryLocationView } from "@/lib/delivery/pricing";
+import { partnerHasSector } from "@/lib/partners/business-sectors";
+import { parseCompanySettings } from "@/lib/partners/company-settings";
+import { parseProfileModeration } from "@/lib/partners/profile-moderation";
+import type { PublicTourOffer, TourPlaceCard, ToursCatalog } from "@/lib/tours/tours-catalog";
+import { readTourStory } from "@/lib/tours/tour-story";
+import { createTtlCache } from "@/lib/server/ttl-cache";
+
+const cache = createTtlCache<ToursCatalog>(15_000);
+const FALLBACK_IMAGE = "/images/tours/tour-hike.webp";
+
+export function clearToursPageCache() {
+  cache.clear();
+}
+
+function partnerKey(raw: string | null | undefined) {
+  return String(raw || "").trim().replace(/^file-partner-/, "");
+}
+
+function partnerAliases(partnerId: string) {
+  const bare = partnerKey(partnerId);
+  return [...new Set([partnerId.trim(), bare, bare ? `file-partner-${bare}` : ""].filter(Boolean))];
+}
+
+function codeKey(raw: string | null | undefined) {
+  return normalizeLocationCode(raw || "").toUpperCase();
+}
+
+function locationKeys(loc: DeliveryLocationView) {
+  const keys = new Set<string>();
+  for (const raw of [loc.id, loc.iata, loc.airportId]) {
+    const key = codeKey(raw);
+    if (key) keys.add(key);
+  }
+  const place = findSearchPlace(loc.iata);
+  if (place?.code) keys.add(codeKey(place.code));
+  return [...keys];
+}
+
+function expandCode(raw: string, locations: DeliveryLocationView[]) {
+  const keys = new Set<string>();
+  const norm = codeKey(raw);
+  if (norm) keys.add(norm);
+  const place = findSearchPlace(raw);
+  if (place?.code) keys.add(codeKey(place.code));
+  for (const loc of locations) {
+    const locKeys = locationKeys(loc);
+    if (locKeys.some((key) => keys.has(key))) {
+      for (const key of locKeys) keys.add(key);
+      break;
+    }
+  }
+  return [...keys];
+}
+
+type TourRow = {
+  id: string;
+  partnerId: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  priceFromEur: number | null;
+  deliveryLocationIds: string[];
+};
+
+function tourFromRow(row: TourRow, placeCodes: string[]): PublicTourOffer | null {
+  const details = parseCarDetails(row.description);
+  const story = readTourStory(details, row.title);
+  if (!story?.title) return null;
+  const price =
+    typeof row.priceFromEur === "number" && Number.isFinite(row.priceFromEur) && row.priceFromEur > 0
+      ? row.priceFromEur
+      : null;
+  return {
+    id: row.id,
+    title: story.title,
+    summary: story.summary,
+    dayCount: story.dayCount,
+    imageUrl: row.imageUrl || FALLBACK_IMAGE,
+    priceFromEur: price,
+    placeCodes,
+  };
+}
+
+async function loadTourRows(): Promise<TourRow[]> {
+  const rows: TourRow[] = [];
+  const seen = new Set<string>();
+  try {
+    const { prisma } = await import("@/lib/prisma");
+    const cars = await prisma.car.findMany({
+      where: {
+        ...publicListingStatusWhere,
+        partner: publicPartnerWhere,
+        OR: [
+          { description: { contains: '"listingKind":"tour"' } },
+          { description: { contains: '"tourTitle":' } },
+        ],
+      },
+      orderBy: { updatedAt: "desc" },
+      select: {
+        id: true,
+        partnerId: true,
+        title: true,
+        description: true,
+        dailyRateEur: true,
+        photos: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
+        deliveryPrices: { select: { deliveryLocationId: true } },
+      },
+    });
+    for (const car of cars) {
+      seen.add(car.id);
+      rows.push({
+        id: car.id,
+        partnerId: car.partnerId,
+        title: car.title,
+        description: car.description,
+        imageUrl: car.photos[0]?.url || "",
+        priceFromEur: Number(car.dailyRateEur),
+        deliveryLocationIds: car.deliveryPrices.map((price) => price.deliveryLocationId),
+      });
+    }
+  } catch (error) {
+    console.warn("[tours-page] database tours unavailable", error);
+  }
+
+  try {
+    const { isPublicFileCar, listFileCars } = await import("@/lib/server/partner-cars-store");
+    for (const car of await listFileCars()) {
+      if (!isPublicFileCar(car) || seen.has(car.id)) continue;
+      rows.push({
+        id: car.id,
+        partnerId: car.partnerId,
+        title: car.title || car.make,
+        description: car.description || "",
+        imageUrl: Array.isArray(car.photos) ? String(car.photos[0] || "") : "",
+        priceFromEur: Number(car.dailyRateEur),
+        deliveryLocationIds: (car.deliveryPrices || []).map((price) => price.deliveryLocationId),
+      });
+    }
+  } catch (error) {
+    console.warn("[tours-page] file tours unavailable", error);
+  }
+  return rows;
+}
+
+async function tourSectorByPartner(partnerIds: string[]) {
+  const flags = new Map<string, boolean>();
+  const wanted = new Set(partnerIds.map(partnerKey));
+  try {
+    const { prisma } = await import("@/lib/prisma");
+    const partners = await prisma.partner.findMany({
+      where: { status: { in: ["APPROVED", "PENDING_REMODERATION"] } },
+      select: { id: true, status: true, companySettings: true, profileModeration: true },
+    });
+    for (const partner of partners) {
+      const key = partnerKey(partner.id);
+      if (!wanted.has(key)) continue;
+      let settings = parseCompanySettings(partner.companySettings);
+      if (partner.status === "PENDING_REMODERATION") {
+        const published = parseProfileModeration(partner.profileModeration).publishedSettings;
+        if (published) settings = published;
+      }
+      flags.set(key, partnerHasSector(settings?.businessSectors, "tour"));
+    }
+  } catch (error) {
+    console.warn("[tours-page] partner sectors unavailable", error);
+  }
+
+  try {
+    const { readCompanySettingsFile } = await import("@/lib/server/partner-company-settings-store");
+    for (const id of partnerIds) {
+      const key = partnerKey(id);
+      if (flags.has(key)) continue;
+      const file = await readCompanySettingsFile(id);
+      flags.set(key, partnerHasSector(file?.businessSectors, "tour"));
+    }
+  } catch (error) {
+    console.warn("[tours-page] file partner sectors unavailable", error);
+  }
+  return flags;
+}
+
+async function loadToursCatalogUncached(): Promise<ToursCatalog> {
+  const { listDeliveryLocations } = await import("@/lib/server/delivery-locations");
+  const { approvedPartnerPlaceGroups } = await import("@/lib/server/partner-search-coverage");
+  const { readPartnerDeliveryPrefsMap } = await import("@/lib/server/partner-delivery-prefs-store");
+  const [locations, groups, rows] = await Promise.all([
+    listDeliveryLocations({ activeOnly: true }),
+    approvedPartnerPlaceGroups(),
+    loadTourRows(),
+  ]);
+
+  const tourRows = rows.filter((row) => Boolean(readTourStory(parseCarDetails(row.description), row.title)?.title));
+  const tourPartners = new Set(tourRows.map((row) => partnerKey(row.partnerId)));
+  const sectors = await tourSectorByPartner(groups.map((group) => group.partnerId));
+  const activeGroups = groups.filter((group) => {
+    const key = partnerKey(group.partnerId);
+    return sectors.get(key) === true || tourPartners.has(key);
+  });
+
+  let prefsByPartner = new Map<string, Array<{ deliveryLocationId: string; enabled: boolean }>>();
+  try {
+    prefsByPartner = await readPartnerDeliveryPrefsMap(
+      activeGroups.flatMap((group) => partnerAliases(group.partnerId)),
+    );
+  } catch (error) {
+    console.warn("[tours-page] delivery prefs unavailable", error);
+  }
+
+  const offeredByPartner = new Map<string, Set<string>>();
+  for (const group of activeGroups) {
+    const key = partnerKey(group.partnerId);
+    const listed = new Set(group.codes.flatMap((code) => expandCode(code, locations)));
+    const prefs =
+      partnerAliases(group.partnerId)
+        .map((id) => prefsByPartner.get(id))
+        .find((list) => list && list.length) ?? [];
+    const offered = new Set<string>();
+    if (prefs.length) {
+      for (const pref of prefs) {
+        if (pref.enabled === false) continue;
+        const keys = expandCode(pref.deliveryLocationId, locations);
+        if (!listed.size || keys.some((item) => listed.has(item))) {
+          for (const item of keys) offered.add(item);
+        }
+      }
+    } else {
+      for (const item of listed) offered.add(item);
+    }
+    offeredByPartner.set(key, offered);
+  }
+
+  const tours: PublicTourOffer[] = [];
+  for (const row of tourRows) {
+    const key = partnerKey(row.partnerId);
+    const codes = new Set<string>(offeredByPartner.get(key) ?? []);
+    for (const id of row.deliveryLocationIds) {
+      for (const item of expandCode(id, locations)) codes.add(item);
+    }
+    const offer = tourFromRow(row, [...codes]);
+    if (offer) tours.push(offer);
+  }
+
+  let covers = new Map<string, string>();
+  try {
+    const { getPublicCountryCovers } = await import("@/lib/server/country-covers-store");
+    const map = await getPublicCountryCovers();
+    covers = new Map(
+      Object.entries(map).map(([iso, cover]) => [iso.toUpperCase(), cover.mobileWebp || cover.webp]),
+    );
+  } catch {
+    covers = new Map();
+  }
+
+  const places: TourPlaceCard[] = [];
+  for (const loc of locations) {
+    if (!loc.isActive) continue;
+    const keys = locationKeys(loc);
+    const offeredHere = [...offeredByPartner.values()].some((set) => keys.some((key) => set.has(key)));
+    const toursHere = tours.filter((tour) => tour.placeCodes.some((code) => keys.includes(code)));
+    if (!offeredHere && toursHere.length === 0) continue;
+    const place = findSearchPlace(loc.iata);
+    const code = codeKey(place?.code || loc.iata || loc.id);
+    if (!code || places.some((item) => item.code === code)) continue;
+    const iso = String(loc.countryIso2 || place?.countryIso2 || "").toUpperCase();
+    const kind = loc.kind ?? place?.kind ?? (isCityLocationCode(code) ? "city" : "airport");
+    places.push({
+      code,
+      label: place?.label || loc.label,
+      country: loc.country,
+      countryIso2: iso,
+      kind: kind === "city" ? "city" : "airport",
+      imageUrl: covers.get(iso) || FALLBACK_IMAGE,
+      tourCount: toursHere.length,
+      keys,
+    });
+  }
+
+  places.sort((a, b) => b.tourCount - a.tourCount || a.label.localeCompare(b.label));
+  return { places, tours };
+}
+
+export async function loadToursCatalog(): Promise<ToursCatalog> {
+  const hit = cache.get();
+  if (hit) return hit;
+  try {
+    const catalog = await loadToursCatalogUncached();
+    cache.set(catalog);
+    return catalog;
+  } catch (error) {
+    console.warn("[tours-page] load failed", error);
+    return cache.peek() ?? { places: [], tours: [] };
+  }
+}

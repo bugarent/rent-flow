@@ -1,0 +1,260 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, MapPin, Search } from "lucide-react";
+import { ToursBanner } from "@/components/tours/tours-banner";
+import { CardImage } from "@/components/ui/site-image";
+import { usePreferences } from "@/components/providers/preferences-context";
+import { placeLabel, regionName } from "@/lib/i18n/place-label";
+import { uiText } from "@/lib/i18n/ui-text";
+import type { PublicTourOffer, TourPlaceCard } from "@/lib/tours/tours-catalog";
+import { tourScheduleDayLabel } from "@/lib/tours/tour-story";
+import { worldCountryName } from "@/lib/catalog/world-countries";
+
+const fieldClass =
+  "w-full min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-base text-slate-900 outline-none focus:border-[#1d6fe8] focus:ring-2 focus:ring-[#1d6fe8]/20";
+
+function tourCountLabel(locale: string, count: number) {
+  if (count <= 0) return uiText(locale, "No tours yet", "ტურები ჯერ არ არის", "Туров пока нет");
+  if (locale === "ka") return count === 1 ? "1 ტური" : `${count} ტური`;
+  if (locale === "ru") {
+    const n = count % 100;
+    const n10 = n % 10;
+    const word = n10 === 1 && n !== 11 ? "тур" : n10 >= 2 && n10 <= 4 && (n < 12 || n > 14) ? "тура" : "туров";
+    return `${count} ${word}`;
+  }
+  return count === 1 ? "1 tour" : `${count} tours`;
+}
+
+export function ToursExplorer({
+  places,
+  activePlace,
+  tours,
+  unknownPlace,
+  date,
+}: {
+  places: TourPlaceCard[];
+  activePlace: TourPlaceCard | null;
+  tours: PublicTourOffer[];
+  unknownPlace: boolean;
+  date: string;
+}) {
+  const router = useRouter();
+  const { dictionary, locale, formatPrice } = usePreferences();
+  const [place, setPlace] = useState(activePlace?.code || "");
+  const [tripDate, setTripDate] = useState(date);
+  const showingOffers = Boolean(activePlace) || unknownPlace;
+
+  const placeName = (card: TourPlaceCard) => placeLabel(locale, card.label);
+  const countryName = (card: TourPlaceCard) =>
+    regionName(locale, card.countryIso2, card.country || worldCountryName(card.countryIso2));
+
+  const hrefFor = (code: string, nextDate = tripDate) => {
+    const params = new URLSearchParams();
+    if (code) params.set("place", code);
+    if (nextDate) params.set("date", nextDate);
+    const query = params.toString();
+    return query ? `/tours?${query}` : "/tours";
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    router.push(hrefFor(place, tripDate));
+  };
+
+  const title = dictionary.home.toursPromoTitle;
+  const otherPlaces = places.filter((card) => card.code !== activePlace?.code);
+
+  return (
+    <div className="min-w-0 bg-[#f4f7fb]">
+      <ToursBanner>
+        <h1 className="max-w-3xl text-2xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(2,6,23,0.65)] sm:text-4xl">
+          {title}
+        </h1>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/95 [text-shadow:0_1px_6px_rgba(2,6,23,0.7)] sm:text-base">
+          {uiText(
+            locale,
+            "Choose a destination and a date, or open a city below.",
+            "აირჩიეთ მიმართულება და თარიღი, ან გახსენით ქალაქი ქვემოთ.",
+            "Выберите направление и дату или откройте город ниже.",
+          )}
+        </p>
+        <form
+          onSubmit={submit}
+          className="mt-5 grid w-full max-w-3xl grid-cols-1 gap-3 rounded-2xl bg-white p-3 shadow-xl sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end sm:p-4"
+        >
+          <label className="block min-w-0">
+            <span className="mb-1 block text-xs font-bold text-slate-600">{dictionary.home.tourDestination}</span>
+            <select
+              value={place}
+              onChange={(event) => setPlace(event.target.value)}
+              className={fieldClass}
+              aria-label={dictionary.home.tourDestination}
+            >
+              <option value="">
+                {uiText(locale, "All destinations", "ყველა მიმართულება", "Все направления")}
+              </option>
+              {places.map((card) => (
+                <option key={card.code} value={card.code}>
+                  {placeName(card)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block min-w-0">
+            <span className="mb-1 block text-xs font-bold text-slate-600">{dictionary.home.tourDate}</span>
+            <input
+              type="date"
+              value={tripDate}
+              onChange={(event) => setTripDate(event.target.value)}
+              className={fieldClass}
+              aria-label={dictionary.home.tourDate}
+            />
+          </label>
+          <button
+            type="submit"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#15803d] px-4 text-sm font-extrabold text-white hover:bg-[#166534]"
+          >
+            <Search className="h-4 w-4" aria-hidden />
+            {dictionary.home.tourSearchCta}
+          </button>
+        </form>
+      </ToursBanner>
+
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
+        {showingOffers ? (
+          <div className="min-w-0">
+            <Link
+              href={tripDate ? `/tours?date=${encodeURIComponent(tripDate)}` : "/tours"}
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#1d6fe8]"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden />
+              {uiText(locale, "All destinations", "ყველა მიმართულება", "Все направления")}
+            </Link>
+            <h2 className="mt-3 text-xl font-extrabold text-[#0b1f4b] sm:text-2xl">
+              {activePlace
+                ? placeName(activePlace)
+                : uiText(locale, "This destination is not available", "ეს მიმართულება ჯერ არ არის გააქტიურებული", "Это направление пока не включено")}
+            </h2>
+            {tripDate ? (
+              <p className="mt-1 text-sm font-semibold text-slate-500">
+                {dictionary.home.tourDate}: {tripDate}
+              </p>
+            ) : null}
+
+            {tours.length === 0 ? (
+              <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center">
+                <p className="text-sm leading-relaxed text-slate-600">
+                  {uiText(
+                    locale,
+                    "No tours are published for this place yet. Open another active destination.",
+                    "ამ ადგილას ტური ჯერ არ გამოქვეყნებულა. გახსენით სხვა აქტიური მიმართულება.",
+                    "Для этого места туры ещё не опубликованы. Откройте другое активное направление.",
+                  )}
+                </p>
+                {otherPlaces.length ? (
+                  <ul className="mt-4 flex flex-wrap justify-center gap-2">
+                    {otherPlaces.map((card) => (
+                      <li key={card.code}>
+                        <Link
+                          href={hrefFor(card.code)}
+                          className="inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-[#0b1f4b]"
+                        >
+                          {placeName(card)}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : (
+              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {tours.map((tour) => {
+                  const price =
+                    typeof tour.priceFromEur === "number" ? formatPrice(tour.priceFromEur) : "";
+                  return (
+                    <li key={tour.id} className="min-w-0">
+                      <Link
+                        href={`/cars/${encodeURIComponent(tour.id)}`}
+                        className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#1d6fe8]/40 hover:shadow-md"
+                      >
+                        <div className="relative aspect-[16/10] bg-slate-100">
+                          <CardImage src={tour.imageUrl} alt={tour.title} />
+                        </div>
+                        <div className="flex min-w-0 flex-1 flex-col p-3">
+                          <p className="line-clamp-2 text-base font-extrabold leading-snug text-[#0b1f4b]">
+                            {tour.title}
+                          </p>
+                          {tour.summary ? (
+                            <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-slate-600">{tour.summary}</p>
+                          ) : null}
+                          <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs font-bold text-slate-500">
+                            <span>{tourScheduleDayLabel(locale, tour.dayCount)}</span>
+                            {price ? (
+                              <span className="text-[#15803d]">
+                                {dictionary.home.toursFromPrice.replace("{price}", price)}
+                              </span>
+                            ) : null}
+                          </p>
+                        </div>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <section>
+            <h2 className="text-xl font-extrabold text-[#0b1f4b] sm:text-2xl">
+              {uiText(locale, "Active destinations", "გააქტიურებული მიმართულებები", "Активные направления")}
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
+              {uiText(
+                locale,
+                "Cities and places tour partners have switched on.",
+                "ქალაქები და ადგილები, რომლებიც ტურის პარტნიორებს ჩართული აქვთ.",
+                "Города и места, которые включили тур-партнёры.",
+              )}
+            </p>
+            {places.length === 0 ? (
+              <p className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm leading-relaxed text-slate-600">
+                {uiText(
+                  locale,
+                  "No tour destination is active yet.",
+                  "ტურის მიმართულება ჯერ არც ერთ პარტნიორს არ აქვს გააქტიურებული.",
+                  "Пока ни один партнёр не включил направление для туров.",
+                )}
+              </p>
+            ) : (
+              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {places.map((card) => (
+                  <li key={card.code} className="min-w-0">
+                    <Link
+                      href={hrefFor(card.code)}
+                      className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#1d6fe8]/40 hover:shadow-md"
+                    >
+                      <div className="relative aspect-[16/10] bg-slate-100">
+                        <CardImage src={card.imageUrl} alt={placeName(card)} />
+                      </div>
+                      <div className="flex min-w-0 flex-col p-3">
+                        <p className="flex items-start gap-1.5 text-base font-extrabold leading-snug text-[#0b1f4b]">
+                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#1d6fe8]" aria-hidden />
+                          <span className="min-w-0 break-words">{placeName(card)}</span>
+                        </p>
+                        <p className="mt-1 text-sm text-slate-500">{countryName(card)}</p>
+                        <p className="mt-2 text-sm font-bold text-[#15803d]">{tourCountLabel(locale, card.tourCount)}</p>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
