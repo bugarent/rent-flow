@@ -1034,6 +1034,29 @@ export function AirportSearch({
   const labelClass =
     "mb-0.5 block text-left text-[11px] font-semibold leading-none text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)]";
 
+  const [searchMode, setSearchMode] = useState<"cars" | "tours">("cars");
+
+  const goToToursSection = () => {
+    setSearchMode("tours");
+    const scroll = () => {
+      const target = document.getElementById("tours");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        return true;
+      }
+      return false;
+    };
+    if (scroll()) return;
+    if (typeof window !== "undefined") {
+      window.location.hash = "tours";
+      let tries = 0;
+      const id = window.setInterval(() => {
+        tries += 1;
+        if (scroll() || tries >= 40) window.clearInterval(id);
+      }, 100);
+    }
+  };
+
   return (
     <form
       onSubmit={submit}
@@ -1043,6 +1066,44 @@ export function AirportSearch({
           "border-emerald-300 shadow-[0_0_0_3px_rgba(52,211,153,0.55),0_8px_28px_rgba(15,23,42,0.35)] animate-[home-search-pulse_1.1s_ease-in-out_3]",
       )}
     >
+      <div
+        role="tablist"
+        aria-label={dictionary.home.searchTitle}
+        className="mb-1.5 grid grid-cols-2 gap-1 rounded-xl border border-white/35 bg-[#061229]/45 p-1 sm:mb-2"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={searchMode === "cars"}
+          onClick={() => {
+            setSearchMode("cars");
+            document.getElementById("home-search")?.scrollIntoView({ behavior: "smooth", block: "center" });
+          }}
+          className={cn(
+            "min-h-10 rounded-lg px-3 text-sm font-extrabold tracking-wide transition sm:min-h-9",
+            searchMode === "cars"
+              ? "bg-white text-[#0b1f4b] shadow-sm"
+              : "bg-transparent text-white/90 hover:bg-white/10",
+          )}
+        >
+          {dictionary.home.searchModeCars}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={searchMode === "tours"}
+          onClick={goToToursSection}
+          className={cn(
+            "min-h-10 rounded-lg px-3 text-sm font-extrabold tracking-wide transition sm:min-h-9",
+            searchMode === "tours"
+              ? "bg-white text-[#0b1f4b] shadow-sm"
+              : "bg-transparent text-white/90 hover:bg-white/10",
+          )}
+        >
+          {dictionary.home.searchModeTours}
+        </button>
+      </div>
+
       {categoryHint ? (
         <p
           role="status"

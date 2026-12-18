@@ -10,6 +10,7 @@ export type HomepageTourCard = {
   summary: string;
   dayCount: number;
   imageUrl: string;
+  priceFromEur?: number | null;
 };
 
 const cache = createTtlCache<HomepageTourCard[]>(15_000);
@@ -23,18 +24,21 @@ function tourFromDescription(
   title: string,
   description: string,
   imageUrl: string,
+  priceFromEur?: number | null,
 ): HomepageTourCard | null {
   const details = parseCarDetails(description);
   const story = readTourStory(details, title);
   if (!story?.title) return null;
   const photo = String(imageUrl || "").trim();
   if (!photo) return null;
+  const price = typeof priceFromEur === "number" && Number.isFinite(priceFromEur) && priceFromEur > 0 ? priceFromEur : null;
   return {
     id,
     title: story.title,
     summary: story.summary,
     dayCount: story.dayCount,
     imageUrl: photo,
+    priceFromEur: price,
   };
 }
 
@@ -58,6 +62,7 @@ async function loadHomepageToursUncached(): Promise<HomepageTourCard[]> {
         id: true,
         title: true,
         description: true,
+        dailyRateEur: true,
         photos: {
           orderBy: { sortOrder: "asc" },
           take: 1,
@@ -71,6 +76,7 @@ async function loadHomepageToursUncached(): Promise<HomepageTourCard[]> {
         row.title,
         row.description,
         row.photos[0]?.url || "",
+        Number(row.dailyRateEur),
       );
       if (!card || seen.has(card.id)) continue;
       seen.add(card.id);
@@ -86,7 +92,13 @@ async function loadHomepageToursUncached(): Promise<HomepageTourCard[]> {
     for (const car of fileCars) {
       if (car.status !== "APPROVED" || seen.has(car.id)) continue;
       const photo = Array.isArray(car.photos) ? String(car.photos[0] || "") : "";
-      const card = tourFromDescription(car.id, car.title || car.make, car.description || "", photo);
+      const card = tourFromDescription(
+        car.id,
+        car.title || car.make,
+        car.description || "",
+        photo,
+        Number(car.dailyRateEur),
+      );
       if (!card) continue;
       seen.add(card.id);
       out.push(card);
