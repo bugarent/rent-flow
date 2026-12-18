@@ -1,5 +1,4 @@
 import { ToursBanner } from "@/components/tours/tours-banner";
-import { ToursThemeGallery } from "@/components/tours/tours-theme-gallery";
 import { uiText } from "@/lib/i18n/ui-text";
 import { toursCatalogHeading, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
 
@@ -52,7 +51,6 @@ export function ToursPageSkeleton({ locale }: { locale: string }) {
       <div className="mx-auto w-full max-w-6xl px-4 pb-6 pt-5 sm:pb-8 sm:pt-6">
         <section>
           <h2 className="text-xl font-extrabold leading-snug text-[#0b1f4b] sm:text-2xl">{toursCatalogHeading(locale)}</h2>
-          <ToursThemeGallery locale={locale} />
           <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
             {Array.from({ length: 3 }, (_, index) => (
               <li key={index} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">

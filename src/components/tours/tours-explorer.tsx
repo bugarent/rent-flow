@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MapPin, Search } from "lucide-react";
 import { ToursBanner } from "@/components/tours/tours-banner";
-import { ToursThemeGallery } from "@/components/tours/tours-theme-gallery";
 import { CardImage } from "@/components/ui/site-image";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { placeLabel, regionName } from "@/lib/i18n/place-label";
@@ -208,8 +207,7 @@ export function ToursExplorer({
             <h2 className="text-xl font-extrabold leading-snug text-[#0b1f4b] sm:text-2xl">
               {toursCatalogHeading(locale)}
             </h2>
-            <ToursThemeGallery locale={locale} />
-            <p className="mt-5 max-w-2xl text-sm leading-relaxed text-slate-600">
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
               {uiText(
                 locale,
                 "Cities and places tour partners have switched on.",
