@@ -65,9 +65,9 @@ const es: DeepPartial<Dictionary> = {
     tours: "Tours",
     toursEmpty: "Elige un destino popular y reserva un tour para tu viaje.",
     differentDropoff: "Devolver en otro lugar",
-    toursPromoTitle: "Tour, Attractions and Activities",
+    toursPromoTitle: "Tours, excursiones y actividades",
     toursPromoBody:
-      "Descubre tours de naturaleza, cañones, cuevas y excursiones guiadas en los mismos destinos donde alquilas un coche.",
+      "Senderismo, rutas 4x4 y excursiones desde los mismos lugares donde alquilas un coche.",
     toursPromoCta: "Ver tours",
     toursPromoBanners: {
       mountain: {
@@ -270,9 +270,9 @@ const it: DeepPartial<Dictionary> = {
     tours: "Tour",
     toursEmpty: "Scegli una destinazione popolare e prenota un tour per il tuo viaggio.",
     differentDropoff: "Riconsegna altrove",
-    toursPromoTitle: "Tour, Attractions and Activities",
+    toursPromoTitle: "Tour, escursioni e attività",
     toursPromoBody:
-      "Scopri tour nella natura, canyon, grotte ed escursioni guidate nelle stesse destinazioni in cui noleggi un'auto.",
+      "Escursioni a piedi, tour in 4x4 e gite dagli stessi luoghi in cui noleggi un'auto.",
     toursPromoCta: "Sfoglia i tour",
     toursPromoBanners: {
       mountain: {
@@ -459,9 +459,9 @@ const nl: DeepPartial<Dictionary> = {
     tours: "Tours",
     toursEmpty: "Kies een populaire bestemming en boek een tour voor je reis.",
     differentDropoff: "Elders inleveren",
-    toursPromoTitle: "Tour, Attractions and Activities",
+    toursPromoTitle: "Tours, excursies en activiteiten",
     toursPromoBody:
-      "Ontdek natuurtours, canyons, grotten en begeleide excursies in dezelfde bestemmingen waar je een auto huurt.",
+      "Wandelen, 4x4-tours en dagtrips vanaf dezelfde plekken waar je een auto huurt.",
     toursPromoCta: "Bekijk tours",
     toursPromoBanners: {
       mountain: {
@@ -648,9 +648,9 @@ const tr: DeepPartial<Dictionary> = {
     tours: "Turlar",
     toursEmpty: "Popüler bir destinasyon seçin ve yolculuğunuza uygun tur rezervasyonu yapın.",
     differentDropoff: "Başka yerde iade",
-    toursPromoTitle: "Tour, Attractions and Activities",
+    toursPromoTitle: "Turlar, geziler ve aktiviteler",
     toursPromoBody:
-      "Araç kiraladığınız aynı destinasyonlarda doğa turları, kanyonlar, mağaralar ve rehberli geziler keşfedin.",
+      "Yürüyüş, cip turları ve günübirlik geziler, aracı kiraladığınız yerlerden.",
     toursPromoCta: "Turları gör",
     toursPromoBanners: {
       mountain: {
@@ -863,8 +863,8 @@ const zh: DeepPartial<Dictionary> = {
     tours: "旅行团",
     toursEmpty: "选择热门目的地，为您的行程预订旅行团。",
     differentDropoff: "异地还车",
-    toursPromoTitle: "Tour, Attractions and Activities",
-    toursPromoBody: "在您租车的同一目的地探索自然之旅、峡谷、洞穴和导览短途行程。",
+    toursPromoTitle: "旅游、短途和活动",
+    toursPromoBody: "从租车的同一地点出发，参加徒步、越野和一日游。",
     toursPromoCta: "浏览旅行团",
     toursPromoBanners: {
       mountain: {
@@ -1082,9 +1082,9 @@ const ko: DeepPartial<Dictionary> = {
     tours: "투어",
     toursEmpty: "인기 목적지를 선택하고 여행에 맞는 투어를 예약하세요.",
     differentDropoff: "다른 곳에서 반납",
-    toursPromoTitle: "Tour, Attractions and Activities",
+    toursPromoTitle: "투어, 당일 여행과 액티비티",
     toursPromoBody:
-      "차량을 렌트하는 같은 목적지에서 자연 투어, 협곡, 동굴, 가이드 익스커션을 만나보세요.",
+      "차를 빌리는 같은 곳에서 떠나는 하이킹, 지프 투어, 당일 여행.",
     toursPromoCta: "투어 둘러보기",
     toursPromoBanners: {
       mountain: {
@@ -1271,9 +1271,9 @@ const th: DeepPartial<Dictionary> = {
     tours: "ทัวร์",
     toursEmpty: "เลือกจุดหมายยอดนิยมแล้วจองทัวร์ให้เหมาะกับการเดินทางของคุณ",
     differentDropoff: "คืนรถที่อื่น",
-    toursPromoTitle: "Tour, Attractions and Activities",
+    toursPromoTitle: "ทัวร์ ทริป และกิจกรรม",
     toursPromoBody:
-      "ค้นพบทัวร์ธรรมชาติ หุบเขา ถ้ำ และทัวร์พร้อมไกด์ในจุดหมายเดียวกับที่คุณเช่ารถ",
+      "เดินป่า ทัวร์รถจี๊ป และทริปวันเดียวจากที่เดียวกับที่คุณเช่ารถ",
     toursPromoCta: "ดูทัวร์",
     toursPromoBanners: {
       mountain: {

@@ -505,9 +505,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "Search tours",
       tours: "Tours",
       toursEmpty: "Browse popular destinations and book a tour that fits your trip.",
-      toursPromoTitle: "Tour, Attractions and Activities",
+      toursPromoTitle: "Tours, excursions and activities",
       toursPromoBody:
-        "Discover nature tours, canyons, caves and guided excursions in the same destinations where you rent a car.",
+        "Hiking, jeep tours and day trips from the same places where you rent a car.",
       toursPromoCta: "Browse tours",
       toursPromoBanners: {
         mountain: {
@@ -912,9 +912,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "ტურების ძებნა",
       tours: "ტურები",
       toursEmpty: "აირჩიე პოპულარული მიმართულება და დაჯავშნე ტური შენი მოგზაურობისთვის.",
-      toursPromoTitle: "Tour, Attractions and Activities",
+      toursPromoTitle: "ტურები, ექსკურსიები და აქტივობები",
       toursPromoBody:
-        "აღმოაჩინეთ ბუნების ტურები, კანიონები, მღვიმეები და გიდიანი ექსკურსიები იმავე მიმართულებებზე, სადაც მანქანას ქირაობთ.",
+        "ლაშქრობა, ჯიპ-ტურები და მოგზაურობა იმავე მიმართულებებიდან, სადაც მანქანას ქირაობთ.",
       toursPromoCta: "ტურების ნახვა",
       toursPromoBanners: {
         mountain: {
@@ -1319,9 +1319,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "Искать туры",
       tours: "Туры",
       toursEmpty: "Выберите популярное направление и забронируйте тур под свою поездку.",
-      toursPromoTitle: "Tour, Attractions and Activities",
+      toursPromoTitle: "Туры, экскурсии и активности",
       toursPromoBody:
-        "Откройте для себя туры на природу, каньоны, пещеры и экскурсии с гидом в тех же направлениях, где арендуете авто.",
+        "Походы, джип-туры и поездки из тех же мест, где вы берёте машину.",
       toursPromoCta: "Смотреть туры",
       toursPromoBanners: {
         mountain: {
@@ -1726,9 +1726,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "Rechercher des circuits",
       tours: "Circuits",
       toursEmpty: "Choisissez une destination populaire et réservez un circuit pour votre voyage.",
-      toursPromoTitle: "Tour, Attractions and Activities",
+      toursPromoTitle: "Circuits, excursions et activités",
       toursPromoBody:
-        "Découvrez des circuits nature, canyons, grottes et excursions guidées dans les mêmes destinations que votre location.",
+        "Randonnées, tours en 4x4 et excursions depuis les mêmes lieux que votre location.",
       toursPromoCta: "Voir les circuits",
       toursPromoBanners: {
         mountain: {
@@ -2133,9 +2133,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "Touren suchen",
       tours: "Touren",
       toursEmpty: "Wählen Sie ein beliebtes Reiseziel und buchen Sie eine Tour für Ihre Reise.",
-      toursPromoTitle: "Tour, Attractions and Activities",
+      toursPromoTitle: "Touren, Ausflüge und Aktivitäten",
       toursPromoBody:
-        "Entdecken Sie Naturtouren, Canyons, Höhlen und geführte Ausflüge in denselben Reisezielen wie Ihre Autovermietung.",
+        "Wanderungen, Jeep-Touren und Tagesausflüge von denselben Orten wie Ihre Autovermietung.",
       toursPromoCta: "Touren ansehen",
       toursPromoBanners: {
         mountain: {
@@ -2540,9 +2540,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "Szukaj wycieczek",
       tours: "Wycieczki",
       toursEmpty: "Wybierz popularny kierunek i zarezerwuj wycieczkę na swoją podróż.",
-      toursPromoTitle: "Tour, Attractions and Activities",
+      toursPromoTitle: "Wycieczki, eskapady i atrakcje",
       toursPromoBody:
-        "Odkryj wycieczki przyrodnicze, kaniony, jaskinie i wycieczki z przewodnikiem w tych samych kierunkach, gdzie wypożyczasz auto.",
+        "Wędrówki, wyprawy 4x4 i jednodniowe wyjazdy z tych samych miejsc, gdzie wypożyczasz auto.",
       toursPromoCta: "Zobacz wycieczki",
       toursPromoBanners: {
         mountain: {
@@ -2946,9 +2946,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "البحث عن جولات",
       tours: "الجولات",
       toursEmpty: "اختر وجهة شهيرة واحجز جولة تناسب رحلتك.",
-      toursPromoTitle: "Tour, Attractions and Activities",
+      toursPromoTitle: "جولات ونزهات وأنشطة",
       toursPromoBody:
-        "اكتشف جولات الطبيعة والوديان والكهوف والجولات المصحوبة بمرشدين في نفس الوجهات التي تستأجر فيها سيارة.",
+        "مشي، جولات دفع رباعي ورحلات يومية من نفس الأماكن التي تستأجر فيها سيارة.",
       toursPromoCta: "تصفح الجولات",
       toursPromoBanners: {
         mountain: {

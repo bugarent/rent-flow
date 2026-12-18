@@ -4,36 +4,56 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { Compass } from "lucide-react";
 import { usePreferences } from "@/components/providers/preferences-context";
-import { SiteImage } from "@/components/ui/site-image";
 
-const TOUR_BANNERS = [
+const PANELS = [
   {
-    key: "mountain" as const,
-    href: "/tours",
-    image: "/images/tours/tour-hike.webp",
+    key: "canyon",
+    webp: "/images/tours/tour-home-canyon.webp",
+    avif: "/images/tours/tour-home-canyon.avif",
   },
   {
-    key: "nature" as const,
-    href: "/tours",
-    image: "/images/tours/tour-cave.webp",
+    key: "jeep",
+    webp: "/images/tours/tour-home-4x4.webp",
+    avif: "/images/tours/tour-home-4x4.avif",
   },
   {
-    key: "guided" as const,
-    href: "/tours",
-    image: "/images/tours/tour-jeep.webp",
+    key: "excursion",
+    webp: "/images/tours/tour-home-excursion.webp",
+    avif: "/images/tours/tour-home-excursion.avif",
   },
   {
-    key: "adventure" as const,
-    href: "/tours",
-    image: "/images/tours/tour-active.webp",
+    key: "relax",
+    webp: "/images/tours/tour-home-relax.webp",
+    avif: "/images/tours/tour-home-relax.avif",
   },
 ] as const;
 
-/** One continuous tours promo strip between hero search and car categories. */
+const PANEL_ALT: Record<string, Record<(typeof PANELS)[number]["key"], string>> = {
+  en: {
+    canyon: "Turquoise river winding through a sunlit red canyon",
+    jeep: "Open-top 4x4 with travelers on a green mountain track",
+    excursion: "Guided hiking group above a turquoise alpine lake",
+    relax: "Hammock between olive trees above a quiet turquoise cove",
+  },
+  ka: {
+    canyon: "ფირუზისფერი მდინარე მზიან წითელ კანიონში",
+    jeep: "ღია 4x4 მოგზაურებით მწვანე მთის გზაზე",
+    excursion: "გიდიანი ლაშქრობა ფირუზისფერ ალპურ ტბასთან",
+    relax: "ჰამაკი ზეთისხილებს შორის მშვიდ ყურესთან",
+  },
+  ru: {
+    canyon: "Бирюзовая река в солнечном красном каньоне",
+    jeep: "Открытый внедорожник с путешественниками на горной дороге",
+    excursion: "Группа на пешей экскурсии над бирюзовым озером",
+    relax: "Гамак между оливами над тихой бирюзовой бухтой",
+  },
+};
+
+/** One tours strip between the hero search and the car categories. */
 export function ToursPromoBanner() {
-  const { dictionary } = usePreferences();
+  const { dictionary, locale } = usePreferences();
   const title = dictionary.home.toursPromoTitle;
-  const banners = dictionary.home.toursPromoBanners;
+  const alts = PANEL_ALT[locale] ?? PANEL_ALT.en;
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -48,49 +68,37 @@ export function ToursPromoBanner() {
       className="relative w-full min-w-0 scroll-mt-24 overflow-x-clip bg-gradient-to-b from-slate-50 to-white px-4 py-5 sm:py-6"
     >
       <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-3 sm:mb-4">
+        <div className="mb-3 max-w-3xl sm:mb-4">
           <div className="mb-1.5 inline-flex items-center gap-2 text-[#1d6fe8]">
             <Compass className="h-4 w-4 shrink-0" aria-hidden />
-            <span className="text-[11px] font-bold uppercase tracking-wide">{dictionary.home.tours}</span>
+            <span className="text-xs font-bold uppercase tracking-wide">{dictionary.home.tours}</span>
           </div>
-          <h2 className="max-w-4xl text-lg font-extrabold leading-snug text-[#0b1f4b] sm:text-xl">
-            {title}
-          </h2>
+          <h2 className="text-xl font-extrabold leading-snug text-[#0b1f4b] sm:text-2xl">{title}</h2>
+          <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-700 sm:text-base">
+            {dictionary.home.toursPromoBody}
+          </p>
         </div>
 
-        <ul className="grid grid-cols-1 overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/5 sm:grid-cols-2 lg:grid-cols-4">
-          {TOUR_BANNERS.map((banner) => {
-            const copy = banners[banner.key];
-            return (
-              <li key={banner.key} className="min-w-0">
-                <Link
-                  href={banner.href}
-                  className="group relative block aspect-[4/5] w-full overflow-hidden focus-visible:z-10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#1d6fe8] sm:aspect-[3/4]"
-                >
-                  <SiteImage
-                    src={banner.image}
-                    alt={copy.alt}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    className="object-cover transition duration-500 group-hover:scale-[1.03]"
-                  />
-                  <div
-                    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/15"
-                    aria-hidden
-                  />
-                  <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 p-3.5 sm:p-4">
-                    <h3 className="text-base font-extrabold leading-snug text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.55)] sm:text-[1.05rem]">
-                      {copy.title}
-                    </h3>
-                    <p className="text-xs font-medium leading-snug text-white/90 [text-shadow:0_1px_2px_rgba(0,0,0,0.45)] sm:text-[13px]">
-                      {copy.subtitle}
-                    </p>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <Link
+          href="/tours"
+          className="group grid grid-cols-2 overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d6fe8] lg:grid-cols-4"
+        >
+          {PANELS.map((panel) => (
+            <span key={panel.key} className="relative block aspect-[3/4] min-w-0 overflow-hidden">
+              <picture>
+                <source srcSet={panel.avif} type="image/avif" />
+                <img
+                  src={panel.webp}
+                  alt={alts[panel.key]}
+                  width={800}
+                  height={1067}
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              </picture>
+            </span>
+          ))}
+        </Link>
       </div>
     </section>
   );
