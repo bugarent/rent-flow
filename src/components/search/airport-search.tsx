@@ -1069,7 +1069,7 @@ export function AirportSearch({
       <div
         role="tablist"
         aria-label={`${dictionary.home.searchModeCars} / ${dictionary.home.searchModeTours}`}
-        className="mb-1.5 flex w-full gap-1.5 rounded-md bg-[#061229]/55 p-0.5 ring-1 ring-white/20"
+        className="mb-2 flex w-full items-center justify-center gap-3 sm:mb-2.5 sm:gap-4"
       >
         <button
           type="button"
@@ -1077,10 +1077,10 @@ export function AirportSearch({
           aria-selected={searchMode === "cars"}
           onClick={() => setSearchMode("cars")}
           className={cn(
-            "min-h-8 min-w-0 flex-1 truncate rounded px-2 text-xs font-bold tracking-wide transition sm:text-[13px]",
+            "box-border min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 truncate rounded-lg px-2.5 py-2.5 text-xs font-extrabold tracking-wide transition sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]",
             searchMode === "cars"
-              ? "bg-[#15803d] text-white shadow-sm"
-              : "bg-transparent text-white/70 hover:text-white",
+              ? "bg-[#15803d] text-white shadow-sm ring-1 ring-emerald-200/50"
+              : "bg-amber-300 text-amber-950 shadow-sm ring-1 ring-amber-500/40 hover:bg-amber-200",
           )}
         >
           {dictionary.home.searchModeCars}
@@ -1091,10 +1091,10 @@ export function AirportSearch({
           aria-selected={searchMode === "tours"}
           onClick={() => setSearchMode("tours")}
           className={cn(
-            "min-h-8 min-w-0 flex-1 truncate rounded px-2 text-xs font-bold tracking-wide transition sm:text-[13px]",
+            "box-border min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 truncate rounded-lg px-2.5 py-2.5 text-xs font-extrabold tracking-wide transition sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]",
             searchMode === "tours"
-              ? "bg-[#15803d] text-white shadow-sm"
-              : "bg-transparent text-white/70 hover:text-white",
+              ? "bg-[#15803d] text-white shadow-sm ring-1 ring-emerald-200/50"
+              : "bg-amber-300 text-amber-950 shadow-sm ring-1 ring-amber-500/40 hover:bg-amber-200",
           )}
         >
           {dictionary.home.searchModeTours}
