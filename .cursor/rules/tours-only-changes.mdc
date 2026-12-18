@@ -1,20 +1,31 @@
 ---
-description: Future edits stay on tours and tour partners; never change car rental pages or fleet partners
+description: Future edits stay on the tours page and tour partners only. Never change the cars page or fleet partners.
 alwaysApply: true
 ---
 
-# Tours-only changes
+# Tours only
 
-Work in this project stays on tours. Do not change the car rental pages, the car search, car listings, or fleet (car) partners.
+Every change in this project touches the tours page or tour partners. The cars page and car (fleet) partners get no change at all: no layout, copy, fields, validation, API, or data.
 
 ## Allowed
 
-- The public tours page and its pieces: `src/app/tours/**`, `src/components/tours/**`, `src/lib/tours/**`, `src/lib/server/tours-page.ts`
-- Tour partner cabinet only: screens and saves that run when the partner sector is `tour`
-- The homepage **Tours** control and the tours promo, and only so they open `/tours`
+- Public tours page: `src/app/tours/**`, `src/components/tours/**`, `src/lib/tours/**`, `src/lib/server/tours-page.ts`, `public/images/tours/**`
+- Tour partner cabinet only, and only when `primaryBusinessSector` is `tour`
+- The homepage Tours control and tours promo, only so they open `/tours`
 
 ## Not allowed
 
-- Do not edit car search behavior, `/cars`, car cards, car checkout, fleet partner forms, or car APIs
-- In a shared file (`airport-search`, `partner-create-car-form`, cars API), change only the tour branch. Leave car fields, validation, layout, and endpoints as they are
-- Do not restyle or restructure the homepage car search to serve a tour task
+- Do not edit `/cars`, car search, car cards, car checkout, fleet listing forms, or car APIs
+- Do not edit fleet personal info, fleet calendar, or any partner screen that car partners see
+- In a shared file, add a tour-only branch. Leave the car path byte-for-byte as it is
+- Do not “fix” a car or fleet file to unblock a tour deploy. Stop and leave that file untouched
+
+```tsx
+// ❌ BAD — a tour task edits the shared listing form, so car partners change too
+<Section id="pricing" />
+
+// ✅ GOOD — tour-only branch; the fleet path is not edited
+if (primaryBusinessSector(settings.businessSectors) === "tour") {
+  return <TourPaymentMethods />
+}
+```
