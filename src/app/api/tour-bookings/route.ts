@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCatalogTour, createTourBooking } from "@/lib/server/tour-listings-store";
 import { clearToursPageCache } from "@/lib/server/tours-page";
+import { markTourBookingUnread } from "@/lib/server/tour-booking-unread-store";
+import { notifyTourPartnerOfBooking } from "@/lib/server/notify-tour-booking";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -35,6 +37,12 @@ export async function POST(request: Request) {
       specialRequirements: String((body as { specialRequirements?: string }).specialRequirements || "").trim(),
     });
     clearToursPageCache();
+    try {
+      await markTourBookingUnread(saved.id);
+      await notifyTourPartnerOfBooking(saved.id);
+    } catch (noticeError) {
+      console.warn("[tour-bookings] partner notice failed", noticeError);
+    }
     return NextResponse.json(saved);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Booking failed";

@@ -1,4 +1,6 @@
 import { displayBookingCharges } from "@/lib/bookings/booking-money";
+import { tourPartnerBookingsForSession } from "@/lib/server/tour-partner-bookings";
+import { PartnerTourBookingsDashboard } from "@/components/partner/partner-tour-bookings-dashboard";
 import { prisma } from "@/lib/prisma";
 import { fullName, toNumber } from "@/lib/utils";
 import { requirePartner } from "@/lib/auth/guards";
@@ -17,6 +19,14 @@ import {
 
 export default async function PartnerBookingsPage() {
   const session = await requirePartner();
+  const tourBookings = await tourPartnerBookingsForSession(session.user.id, session.user.email);
+  if (tourBookings) {
+    return (
+      <div className="min-h-screen bg-[#eef2f7]">
+        <PartnerTourBookingsDashboard initial={tourBookings} />
+      </div>
+    );
+  }
 
   let rows: PartnerBookingDashRow[] = [];
 

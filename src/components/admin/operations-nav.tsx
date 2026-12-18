@@ -52,6 +52,7 @@ export function AdminOperationsNav({
   const [businessPartnerUnread, setBusinessPartnerUnread] = useState(
     () => Number(initialUnread?.businessPartners) || 0,
   );
+  const [tourBookingUnread, setTourBookingUnread] = useState(0);
   const prevUnreadRef = useRef<number | null>(
     (() => {
       const seed =
@@ -76,18 +77,20 @@ export function AdminOperationsNav({
     let cancelled = false;
     const load = async () => {
       try {
-        const [chatRes, moderationRes, bookingRes, refundRes, bpRes] = await Promise.all([
+        const [chatRes, moderationRes, bookingRes, refundRes, bpRes, tourBookingRes] = await Promise.all([
           fetch("/api/admin/custom-booking/unread", { cache: "no-store" }),
           fetch("/api/admin/moderation/unread", { cache: "no-store" }),
           fetch("/api/admin/bookings/unread", { cache: "no-store" }),
           fetch("/api/admin/bookings/refunds?status=PENDING", { cache: "no-store" }),
           fetch("/api/admin/business-partners/unread", { cache: "no-store" }),
+          fetch("/api/admin/tour-bookings/unread", { cache: "no-store" }),
         ]);
         const chatData = await chatRes.json().catch(() => ({}));
         const moderationData = await moderationRes.json().catch(() => ({}));
         const bookingData = await bookingRes.json().catch(() => ({}));
         const refundData = await refundRes.json().catch(() => ({}));
         const bpData = await bpRes.json().catch(() => ({}));
+        const tourBookingData = await tourBookingRes.json().catch(() => ({}));
         if (cancelled) return;
         const nextChat = chatRes.ok ? Number(chatData.unreadTotal) || 0 : 0;
         const nextModeration = moderationRes.ok ? Number(moderationData.unreadTotal) || 0 : 0;
@@ -102,9 +105,10 @@ export function AdminOperationsNav({
               : 0)
           : 0;
         const nextBp = bpRes.ok ? Number(bpData.unreadTotal) || 0 : 0;
+        const nextTourBookings = tourBookingRes.ok ? Number(tourBookingData.unreadTotal) || 0 : 0;
         const prev = prevUnreadRef.current;
         const combined =
-          nextChat + nextModeration + nextPartners + nextBookings + nextRefunds + nextBp;
+          nextChat + nextModeration + nextPartners + nextBookings + nextRefunds + nextBp + nextTourBookings;
         if (soundReadyRef.current && prev != null && combined > prev) {
           playChatSound(getAdminChatSoundId());
         }
@@ -116,6 +120,7 @@ export function AdminOperationsNav({
         setModerationUnread(nextModeration);
         setPartnersUnread(nextPartners);
         setBusinessPartnerUnread(nextBp);
+        setTourBookingUnread(nextTourBookings);
       } catch {
         /* ignore */
       }
@@ -153,6 +158,7 @@ export function AdminOperationsNav({
       href: `${ADMIN_BASE}/tour-bookings`,
       label: uiText(locale, "Tour bookings", "ტურების ჯავშნები", "Брони туров"),
       exact: false,
+      badge: tourBookingUnread,
     },
     {
       href: `${ADMIN_BASE}/tour-covers`,
@@ -174,7 +180,13 @@ export function AdminOperationsNav({
   ] as const;
 
   const totalBadge =
-    bookingUnread + unread + refundUnread + moderationUnread + partnersUnread + businessPartnerUnread;
+    bookingUnread +
+    unread +
+    refundUnread +
+    moderationUnread +
+    partnersUnread +
+    businessPartnerUnread +
+    tourBookingUnread;
 
   const renderLink = (l: (typeof links)[number], opts?: { stacked?: boolean }) => {
     const active = isLinkActive(pathname, l.href, l.exact);

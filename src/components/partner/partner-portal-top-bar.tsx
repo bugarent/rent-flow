@@ -57,6 +57,7 @@ export function PartnerPortalTopBar({
   const [primarySector, setPrimarySector] = useState<PartnerBusinessSector | null>(
     initialPrimarySector,
   );
+  const [tourUnread, setTourUnread] = useState(0);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const addLabel =
     primarySector === "tour" ? t.addTour : primarySector === "fleet" ? t.addCar : "";
@@ -87,6 +88,24 @@ export function PartnerPortalTopBar({
       cancelled = true;
     };
   }, [initialPrimarySector]);
+
+  useEffect(() => {
+    if (primarySector !== "tour") return;
+    let cancelled = false;
+    const load = async () => {
+      const res = await fetch("/api/partner/tour-bookings/unread", { cache: "no-store" });
+      const data = (await res.json().catch(() => ({}))) as { unreadTotal?: number };
+      if (!cancelled && res.ok) setTourUnread(Number(data.unreadTotal) || 0);
+    };
+    void load();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, 8000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [primarySector, pathname]);
 
   const onCurrencyChange = useCallback(
     (next: PartnerPricingCurrency) => {
@@ -257,12 +276,21 @@ export function PartnerPortalTopBar({
                   itemClass(item.href, active, { addCar: item.addCar }),
                   item.truncate ? "min-w-0 shrink" : "shrink-0",
                   blocked && "cursor-not-allowed opacity-60",
+                  tourCabinet &&
+                    tourUnread > 0 &&
+                    item.href === `${PARTNER_BASE}/bookings` &&
+                    "bg-amber-400 font-extrabold text-[#0b1f4b] ring-2 ring-amber-200 hover:bg-amber-300",
                 )}
               >
                 {Icon ? (
                   <Icon className={item.addCar ? "h-3 w-3 shrink-0" : iconClass} />
                 ) : null}
                 {item.truncate ? <span className="truncate">{item.label}</span> : item.label}
+                {tourCabinet && tourUnread > 0 && item.href === `${PARTNER_BASE}/bookings` ? (
+                  <span className="rounded-full bg-[#0b1f4b] px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300">
+                    {tourUnread > 99 ? "99+" : tourUnread}
+                  </span>
+                ) : null}
               </Link>
             </span>
           );
@@ -320,10 +348,19 @@ export function PartnerPortalTopBar({
                 className={cn(
                   itemClass(item.href, active, { addCar: item.addCar, stacked: true }),
                   blocked && "cursor-not-allowed opacity-60",
+                  tourCabinet &&
+                    tourUnread > 0 &&
+                    item.href === `${PARTNER_BASE}/bookings` &&
+                    "bg-amber-400 font-extrabold text-[#0b1f4b] ring-2 ring-amber-200 hover:bg-amber-300",
                 )}
               >
                 {Icon ? <Icon className="h-4 w-4 shrink-0" /> : null}
                 {item.label}
+                {tourCabinet && tourUnread > 0 && item.href === `${PARTNER_BASE}/bookings` ? (
+                  <span className="rounded-full bg-[#0b1f4b] px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300">
+                    {tourUnread > 99 ? "99+" : tourUnread}
+                  </span>
+                ) : null}
               </Link>
             );
           })}

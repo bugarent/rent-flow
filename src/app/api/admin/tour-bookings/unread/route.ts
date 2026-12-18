@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import { requireAdminApi } from "@/lib/auth/sessions";
+import { listTourBookingIds } from "@/lib/server/tour-listings-store";
+import {
+  listTourBookingUnread,
+  markTourBookingRead,
+  pruneTourBookingUnread,
+} from "@/lib/server/tour-booking-unread-store";
+
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const session = await requireAdminApi();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  try {
+    const ids = await listTourBookingIds();
+    await pruneTourBookingUnread(ids);
+    const keep = new Set(ids);
+    const unreadIds = (await listTourBookingUnread("admin")).filter((id) => keep.has(id));
+    return NextResponse.json({ unreadTotal: unreadIds.length, unreadIds });
+  } catch {
+    const unreadIds = await listTourBookingUnread("admin");
+    return NextResponse.json({ unreadTotal: unreadIds.length, unreadIds });
+  }
+}
+
+export async function POST(request: Request) {
+  const session = await requireAdminApi();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const body = await request.json().catch(() => null);
+  const id = String(body && typeof body === "object" ? (body as { id?: string }).id || "" : "");
+  if (!id) return NextResponse.json({ error: "Missing booking" }, { status: 400 });
+  await markTourBookingRead(id, "admin");
+  const unreadIds = await listTourBookingUnread("admin");
+  return NextResponse.json({ ok: true, unreadTotal: unreadIds.length, unreadIds });
+}

@@ -12,6 +12,7 @@ import {
   type DedicatedTour,
   type TourTicketOption,
 } from "@/lib/tours/dedicated-catalog";
+import type { TourBookingView } from "@/lib/tours/tour-booking-view";
 
 function asStringList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -316,14 +317,44 @@ export async function createTourBooking(input: TourBookingInput) {
   };
 }
 
-export async function listTourBookings(partnerId?: string) {
-  await ensureTourTables();
-  const rows = await prisma.tourBooking.findMany({
-    where: partnerId ? { partnerId } : undefined,
-    orderBy: { createdAt: "desc" },
-    take: 200,
-  });
-  return rows.map((row) => ({
+async function tourImageMap() {
+  const images = new Map<string, string>();
+  try {
+    for (const tour of await listCatalogTours()) {
+      const url = tour.imageUrls[0] || "";
+      if (tour.id) images.set(tour.id, url);
+      if (tour.slug) images.set(tour.slug, url);
+    }
+  } catch {
+    /* cards still render without a photo */
+  }
+  return images;
+}
+
+function mapTourBooking(row: {
+  id: string;
+  reference: string;
+  tourId: string;
+  tourTitle: string;
+  locationName: string;
+  tourDate: string;
+  timeslot: string;
+  language: string;
+  ticketTitle: string;
+  guests: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  travelerNames: string;
+  specialRequirements: string;
+  totalEur: unknown;
+  partnerCode: string;
+  partnerId: string;
+  status: string;
+  createdAt: Date;
+}, images: Map<string, string>): TourBookingView {
+  return {
     id: row.id,
     reference: row.reference,
     tourTitle: row.tourTitle,
@@ -338,14 +369,54 @@ export async function listTourBookings(partnerId?: string) {
     email: row.email,
     phone: row.phone,
     travelerNames: row.travelerNames,
+    specialRequirements: row.specialRequirements,
     totalEur: Number(row.totalEur) || 0,
     partnerCode: row.partnerCode,
     status: row.status,
-  }));
+    imageUrl: images.get(row.tourId) || "",
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+export async function listTourBookings(partnerId?: string, partnerCode?: string): Promise<TourBookingView[]> {
+  await ensureTourTables();
+  const or = [
+    ...(partnerId ? [{ partnerId }] : []),
+    ...(partnerCode ? [{ partnerCode }] : []),
+  ];
+  const rows = await prisma.tourBooking.findMany({
+    where: or.length ? { OR: or } : undefined,
+    orderBy: { createdAt: "desc" },
+    take: 200,
+  });
+  const images = await tourImageMap();
+  return rows.map((row) => mapTourBooking(row, images));
+}
+
+export async function listTourBookingIds(partnerId?: string, partnerCode?: string) {
+  await ensureTourTables();
+  const or = [
+    ...(partnerId ? [{ partnerId }] : []),
+    ...(partnerCode ? [{ partnerCode }] : []),
+  ];
+  const rows = await prisma.tourBooking.findMany({
+    where: or.length ? { OR: or } : undefined,
+    select: { id: true },
+    take: 500,
+  });
+  return rows.map((row) => row.id);
+}
+
+export async function getTourBookingOwner(id: string) {
+  await ensureTourTables();
+  return prisma.tourBooking.findUnique({
+    where: { id },
+    select: { id: true, partnerId: true, partnerCode: true },
+  });
 }
 
 export async function setTourBookingStatus(id: string, status: string) {
-  if (!["PENDING", "CONFIRMED", "CANCELLED"].includes(status)) throw new Error("Unknown status");
+  if (!["PENDING", "CONFIRMED", "CANCELLED", "UNFULFILLED"].includes(status)) throw new Error("Unknown status");
   await ensureTourTables();
   const row = await prisma.tourBooking.update({ where: { id }, data: { status } });
   return { id: row.id, status: row.status };
