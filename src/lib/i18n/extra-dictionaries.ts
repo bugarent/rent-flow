@@ -65,9 +65,32 @@ const es: DeepPartial<Dictionary> = {
     tours: "Tours",
     toursEmpty: "Elige un destino popular y reserva un tour para tu viaje.",
     differentDropoff: "Devolver en otro lugar",
-    toursPromoTitle: "Encuentra tours y actividades",
-    toursPromoBody: "Descubre tours guiados y experiencias en los mismos destinos donde alquilas un coche.",
+    toursPromoTitle: "Tours, excursiones y actividades – salidas de un día y rutas",
+    toursPromoBody:
+      "Descubre tours de naturaleza, cañones, cuevas y excursiones guiadas en los mismos destinos donde alquilas un coche.",
     toursPromoCta: "Ver tours",
+    toursPromoBanners: {
+      mountain: {
+        title: "Tours de montaña y panorámicas",
+        subtitle: "Rutas de alta montaña y vistas",
+        alt: "Sendero con mochila con vistas a un valle de montaña",
+      },
+      nature: {
+        title: "Cañones, cuevas y naturaleza",
+        subtitle: "Salidas de un día a monumentos naturales",
+        alt: "Cueva iluminada con pasarela y lago subterráneo",
+      },
+      guided: {
+        title: "Excursiones guiadas y ciudades",
+        subtitle: "Sitios históricos y tours culturales",
+        alt: "Excursión guiada en jeep por una carretera de cañón",
+      },
+      adventure: {
+        title: "Actividades y aventuras",
+        subtitle: "Senderismo, actividades acuáticas y deportivas",
+        alt: "Kayak amarillo en un lago de montaña transparente",
+      },
+    },
     toursFromPrice: "desde {price}",
     viewTour: "Ver tour",
     popularAirports: "Aeropuertos y lugares populares",
@@ -247,9 +270,32 @@ const it: DeepPartial<Dictionary> = {
     tours: "Tour",
     toursEmpty: "Scegli una destinazione popolare e prenota un tour per il tuo viaggio.",
     differentDropoff: "Riconsegna altrove",
-    toursPromoTitle: "Trova tour e attività",
-    toursPromoBody: "Scopri tour guidati ed esperienze nelle stesse destinazioni in cui noleggi un'auto.",
+    toursPromoTitle: "Tour, escursioni e attività – gite di un giorno e itinerari",
+    toursPromoBody:
+      "Scopri tour nella natura, canyon, grotte ed escursioni guidate nelle stesse destinazioni in cui noleggi un'auto.",
     toursPromoCta: "Sfoglia i tour",
+    toursPromoBanners: {
+      mountain: {
+        title: "Tour di montagna e panorami",
+        subtitle: "Itinerari d'alta montagna e viste",
+        alt: "Sentiero con zaino affacciato su una valle di montagna",
+      },
+      nature: {
+        title: "Canyon, grotte e natura",
+        subtitle: "Gite di un giorno ai monumenti naturali",
+        alt: "Grotta illuminata con passerella e lago sotterraneo",
+      },
+      guided: {
+        title: "Escursioni guidate e città",
+        subtitle: "Siti storici e tour culturali",
+        alt: "Escursione guidata in jeep lungo una strada di canyon",
+      },
+      adventure: {
+        title: "Attività e avventure",
+        subtitle: "Trekking, attività acquatiche e sportive",
+        alt: "Kayak giallo su un lago di montagna cristallino",
+      },
+    },
     toursFromPrice: "da {price}",
     viewTour: "Vedi tour",
     popularAirports: "Aeroporti e luoghi popolari",
@@ -413,9 +459,32 @@ const nl: DeepPartial<Dictionary> = {
     tours: "Tours",
     toursEmpty: "Kies een populaire bestemming en boek een tour voor je reis.",
     differentDropoff: "Elders inleveren",
-    toursPromoTitle: "Vind tours en activiteiten",
-    toursPromoBody: "Ontdek begeleide tours en ervaringen in dezelfde bestemmingen waar je een auto huurt.",
+    toursPromoTitle: "Tours, excursies en activiteiten – dagtrips en routes",
+    toursPromoBody:
+      "Ontdek natuurtours, canyons, grotten en begeleide excursies in dezelfde bestemmingen waar je een auto huurt.",
     toursPromoCta: "Bekijk tours",
+    toursPromoBanners: {
+      mountain: {
+        title: "Bergtours en panorama's",
+        subtitle: "Hooggebergteroutes en uitzichten",
+        alt: "Wandepad met rugzak uitkijkend over een bergdal",
+      },
+      nature: {
+        title: "Canyons, grotten en natuur",
+        subtitle: "Dagtrips naar natuurmonumenten",
+        alt: "Verlichte grot met pad en ondergronds meer",
+      },
+      guided: {
+        title: "Begeleide excursies en steden",
+        subtitle: "Historische plaatsen en culturele tours",
+        alt: "Begeleide jeep-excursie langs een canyonweg",
+      },
+      adventure: {
+        title: "Activiteiten en avonturen",
+        subtitle: "Wandelen, water- en sportactiviteiten",
+        alt: "Gele kajak op een helder bergmeer",
+      },
+    },
     toursFromPrice: "vanaf {price}",
     viewTour: "Tour bekijken",
     popularAirports: "Populaire luchthavens en plaatsen",
@@ -579,9 +648,32 @@ const tr: DeepPartial<Dictionary> = {
     tours: "Turlar",
     toursEmpty: "Popüler bir destinasyon seçin ve yolculuğunuza uygun tur rezervasyonu yapın.",
     differentDropoff: "Başka yerde iade",
-    toursPromoTitle: "Turlar ve aktiviteler bulun",
-    toursPromoBody: "Araç kiraladığınız aynı destinasyonlarda rehberli turlar ve deneyimler keşfedin.",
+    toursPromoTitle: "Turlar, geziler ve aktiviteler – günlük çıkışlar ve rotalar",
+    toursPromoBody:
+      "Araç kiraladığınız aynı destinasyonlarda doğa turları, kanyonlar, mağaralar ve rehberli geziler keşfedin.",
     toursPromoCta: "Turları gör",
+    toursPromoBanners: {
+      mountain: {
+        title: "Dağ turları ve panoramalar",
+        subtitle: "Yüksek dağ rotaları ve manzaralar",
+        alt: "Dağ vadisine bakan sırt çantalı yürüyüş yolu",
+      },
+      nature: {
+        title: "Kanyonlar, mağaralar ve doğa",
+        subtitle: "Doğa anıtlarına günlük geziler",
+        alt: "Yürüyüş yolu ve yeraltı gölü olan aydınlatılmış mağara",
+      },
+      guided: {
+        title: "Rehberli geziler ve şehirler",
+        subtitle: "Tarihi yerler ve kültür turları",
+        alt: "Kanyon yolu boyunca rehberli jeep turu",
+      },
+      adventure: {
+        title: "Aktiviteler ve maceralar",
+        subtitle: "Yürüyüş, su ve spor aktiviteleri",
+        alt: "Berrak dağ gölünde sarı kayak",
+      },
+    },
     toursFromPrice: "{price} itibarıyla",
     viewTour: "Turu gör",
     popularAirports: "Popüler havalimanları ve yerler",
@@ -771,9 +863,31 @@ const zh: DeepPartial<Dictionary> = {
     tours: "旅行团",
     toursEmpty: "选择热门目的地，为您的行程预订旅行团。",
     differentDropoff: "异地还车",
-    toursPromoTitle: "查找旅行团和活动",
-    toursPromoBody: "在您租车的同一目的地发现导览旅行团和体验活动。",
+    toursPromoTitle: "旅游、短途行程与活动 – 一日游与路线",
+    toursPromoBody: "在您租车的同一目的地探索自然之旅、峡谷、洞穴和导览短途行程。",
     toursPromoCta: "浏览旅行团",
+    toursPromoBanners: {
+      mountain: {
+        title: "山地旅游与全景",
+        subtitle: "高山路线与风景",
+        alt: "背着背包俯瞰山谷的徒步小径",
+      },
+      nature: {
+        title: "峡谷、洞穴与自然",
+        subtitle: "前往自然地标的一日游",
+        alt: "带步道和地下湖的照明洞穴",
+      },
+      guided: {
+        title: "导览短途与城市",
+        subtitle: "历史景点与文化之旅",
+        alt: "沿着峡谷公路的吉普车导览",
+      },
+      adventure: {
+        title: "活动与冒险",
+        subtitle: "徒步、水上与体育活动",
+        alt: "清澈山湖上的黄色皮划艇",
+      },
+    },
     toursFromPrice: "{price} 起",
     viewTour: "查看旅行团",
     popularAirports: "热门机场和地点",
@@ -968,9 +1082,32 @@ const ko: DeepPartial<Dictionary> = {
     tours: "투어",
     toursEmpty: "인기 목적지를 선택하고 여행에 맞는 투어를 예약하세요.",
     differentDropoff: "다른 곳에서 반납",
-    toursPromoTitle: "투어와 액티비티 찾기",
-    toursPromoBody: "차량을 렌트하는 같은 목적지에서 가이드 투어와 체험을 만나보세요.",
+    toursPromoTitle: "투어, 익스커션, 액티비티 – 당일 여행과 코스",
+    toursPromoBody:
+      "차량을 렌트하는 같은 목적지에서 자연 투어, 협곡, 동굴, 가이드 익스커션을 만나보세요.",
     toursPromoCta: "투어 둘러보기",
+    toursPromoBanners: {
+      mountain: {
+        title: "산악 투어와 파노라마",
+        subtitle: "고산 코스와 전망",
+        alt: "산골짜기를 내려다보는 배낭 하이킹 트레일",
+      },
+      nature: {
+        title: "협곡, 동굴과 자연",
+        subtitle: "자연 명소로의 당일 여행",
+        alt: "산책로와 지하 호수가 있는 조명 동굴",
+      },
+      guided: {
+        title: "가이드 익스커션과 도시",
+        subtitle: "역사 유적과 문화 투어",
+        alt: "협곡 도로를 따라가는 가이드 지프 투어",
+      },
+      adventure: {
+        title: "액티비티와 어드벤처",
+        subtitle: "하이킹, 수상·스포츠 액티비티",
+        alt: "맑은 산악 호수의 노란 카약",
+      },
+    },
     toursFromPrice: "{price}부터",
     viewTour: "투어 보기",
     popularAirports: "인기 공항 및 장소",
@@ -1134,9 +1271,32 @@ const th: DeepPartial<Dictionary> = {
     tours: "ทัวร์",
     toursEmpty: "เลือกจุดหมายยอดนิยมแล้วจองทัวร์ให้เหมาะกับการเดินทางของคุณ",
     differentDropoff: "คืนรถที่อื่น",
-    toursPromoTitle: "ค้นหาทัวร์และกิจกรรม",
-    toursPromoBody: "ค้นพบทัวร์พร้อมไกด์และประสบการณ์ในจุดหมายเดียวกับที่คุณเช่ารถ",
+    toursPromoTitle: "ทัวร์ ทัวร์รายวัน และกิจกรรม – ทริปวันเดียวและเส้นทาง",
+    toursPromoBody:
+      "ค้นพบทัวร์ธรรมชาติ หุบเขา ถ้ำ และทัวร์พร้อมไกด์ในจุดหมายเดียวกับที่คุณเช่ารถ",
     toursPromoCta: "ดูทัวร์",
+    toursPromoBanners: {
+      mountain: {
+        title: "ทัวร์ภูเขาและพาโนรามา",
+        subtitle: "เส้นทางภูเขาสูงและวิว",
+        alt: "เส้นทางเดินป่าพร้อมเป้สะพายหลังมองหุบเขา",
+      },
+      nature: {
+        title: "หุบเขา ถ้ำ และธรรมชาติ",
+        subtitle: "ทริปวันเดียวสู่สถานที่ธรรมชาติ",
+        alt: "ถ้ำที่มีแสงไฟพร้อมทางเดินและทะเลสาบใต้ดิน",
+      },
+      guided: {
+        title: "ทัวร์พร้อมไกด์และเมือง",
+        subtitle: "สถานที่ประวัติศาสตร์และทัวร์วัฒนธรรม",
+        alt: "ทัวร์จี๊ปพร้อมไกด์ตามถนนหุบเขา",
+      },
+      adventure: {
+        title: "กิจกรรมและการผจญภัย",
+        subtitle: "เดินป่า กิจกรรมทางน้ำและกีฬา",
+        alt: "คายักสีเหลืองบนทะเลสาบภูเขาใส",
+      },
+    },
     toursFromPrice: "เริ่มต้น {price}",
     viewTour: "ดูทัวร์",
     popularAirports: "สนามบินและสถานที่ยอดนิยม",

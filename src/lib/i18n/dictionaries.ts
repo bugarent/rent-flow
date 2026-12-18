@@ -124,6 +124,12 @@ export type Dictionary = {
     toursPromoTitle: string;
     toursPromoBody: string;
     toursPromoCta: string;
+    toursPromoBanners: {
+      mountain: { title: string; subtitle: string; alt: string };
+      nature: { title: string; subtitle: string; alt: string };
+      guided: { title: string; subtitle: string; alt: string };
+      adventure: { title: string; subtitle: string; alt: string };
+    };
     toursFromPrice: string;
     viewTour: string;
     popularAirports: string;
@@ -499,9 +505,32 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "Search tours",
       tours: "Tours",
       toursEmpty: "Browse popular destinations and book a tour that fits your trip.",
-      toursPromoTitle: "Find tours and activities",
-      toursPromoBody: "Discover guided tours and experiences in the same destinations where you rent a car.",
+      toursPromoTitle: "Tours, excursions and activities – day trips and routes",
+      toursPromoBody:
+        "Discover nature tours, canyons, caves and guided excursions in the same destinations where you rent a car.",
       toursPromoCta: "Browse tours",
+      toursPromoBanners: {
+        mountain: {
+          title: "Mountain tours and panoramas",
+          subtitle: "High-mountain routes and views",
+          alt: "Hiking trail with backpack overlooking a mountain valley",
+        },
+        nature: {
+          title: "Canyons, caves and nature",
+          subtitle: "Day trips to natural landmarks",
+          alt: "Illuminated cave with walkway and underground lake",
+        },
+        guided: {
+          title: "Guided excursions and cities",
+          subtitle: "Historic sites and cultural tours",
+          alt: "Guided off-road excursion along a canyon road",
+        },
+        adventure: {
+          title: "Activities and adventures",
+          subtitle: "Hiking, water and sports activities",
+          alt: "Yellow kayak on a clear mountain lake",
+        },
+      },
       toursFromPrice: "from {price}",
       viewTour: "View tour",
       popularAirports: "Popular Airports and Places",
@@ -883,9 +912,32 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "ტურების ძებნა",
       tours: "ტურები",
       toursEmpty: "აირჩიე პოპულარული მიმართულება და დაჯავშნე ტური შენი მოგზაურობისთვის.",
-      toursPromoTitle: "იპოვე ტურები და აქტივობები",
-      toursPromoBody: "აღმოაჩინე გიდირებული ტურები და გამოცდილებები იმავე მიმართულებებში, სადაც მანქანას ქირაობ.",
+      toursPromoTitle: "ტურები, ექსკურსიები და აქტივობები – ერთდღიანი გასვლები და მარშრუტები",
+      toursPromoBody:
+        "აღმოაჩინეთ ბუნების ტურები, კანიონები, მღვიმეები და გიდიანი ექსკურსიები იმავე მიმართულებებზე, სადაც მანქანას ქირაობთ.",
       toursPromoCta: "ტურების ნახვა",
+      toursPromoBanners: {
+        mountain: {
+          title: "მთის ტურები და პანორამები",
+          subtitle: "მაღალმთიანი მარშრუტები და ხედები",
+          alt: "სალაშქრო ბილიკი ზურგჩანთით მთის ხეობის ხედით",
+        },
+        nature: {
+          title: "კანიონები, მღვიმეები და ბუნება",
+          subtitle: "ერთდღიანი გასვლები ბუნების ძეგლებზე",
+          alt: "განათებული მღვიმე ბილიკითა და მიწისქვეშა ტბით",
+        },
+        guided: {
+          title: "გიდიანი ექსკურსიები და ქალაქები",
+          subtitle: "ისტორიული ადგილები და კულტურული ტურები",
+          alt: "გიდიანი ჯიპ-ტური კანიონის გზაზე",
+        },
+        adventure: {
+          title: "აქტივობები და თავგადასავლები",
+          subtitle: "ლაშქრობა, წყლისა და სპორტული აქტივობები",
+          alt: "ყვითელი კაიაკი მთის გამჭვირვალე ტბაზე",
+        },
+      },
       toursFromPrice: "{price}-დან",
       viewTour: "ტურის ნახვა",
       popularAirports: "პოპულარული აეროპორტები და ადგილები",
@@ -1267,9 +1319,32 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "Искать туры",
       tours: "Туры",
       toursEmpty: "Выберите популярное направление и забронируйте тур под свою поездку.",
-      toursPromoTitle: "Найдите туры и активности",
-      toursPromoBody: "Откройте гид-туры и впечатления в тех же направлениях, где арендуете авто.",
+      toursPromoTitle: "Туры, экскурсии и активности – однодневные поездки и маршруты",
+      toursPromoBody:
+        "Откройте для себя туры на природу, каньоны, пещеры и экскурсии с гидом в тех же направлениях, где арендуете авто.",
       toursPromoCta: "Смотреть туры",
+      toursPromoBanners: {
+        mountain: {
+          title: "Горные туры и панорамы",
+          subtitle: "Высокогорные маршруты и виды",
+          alt: "Тропа с рюкзаком и видом на горную долину",
+        },
+        nature: {
+          title: "Каньоны, пещеры и природа",
+          subtitle: "Однодневные поездки к природным достопримечательностям",
+          alt: "Освещённая пещера с дорожкой и подземным озером",
+        },
+        guided: {
+          title: "Экскурсии с гидом и города",
+          subtitle: "Исторические места и культурные туры",
+          alt: "Джип-тур с гидом по дороге вдоль каньона",
+        },
+        adventure: {
+          title: "Активности и приключения",
+          subtitle: "Походы, водные и спортивные активности",
+          alt: "Жёлтый каяк на прозрачном горном озере",
+        },
+      },
       toursFromPrice: "от {price}",
       viewTour: "Смотреть тур",
       popularAirports: "Популярные аэропорты и места",
@@ -1651,9 +1726,32 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "Rechercher des circuits",
       tours: "Circuits",
       toursEmpty: "Choisissez une destination populaire et réservez un circuit pour votre voyage.",
-      toursPromoTitle: "Trouvez des circuits et activités",
-      toursPromoBody: "Découvrez des circuits guidés et des expériences dans les mêmes destinations que votre location.",
+      toursPromoTitle: "Circuits, excursions et activités – sorties d'une journée et itinéraires",
+      toursPromoBody:
+        "Découvrez des circuits nature, canyons, grottes et excursions guidées dans les mêmes destinations que votre location.",
       toursPromoCta: "Voir les circuits",
+      toursPromoBanners: {
+        mountain: {
+          title: "Circuits de montagne et panoramas",
+          subtitle: "Itinéraires en haute montagne et points de vue",
+          alt: "Sentier de randonnée avec sac à dos surplombant une vallée",
+        },
+        nature: {
+          title: "Canyons, grottes et nature",
+          subtitle: "Sorties d'une journée vers des sites naturels",
+          alt: "Grotte éclairée avec passerelle et lac souterrain",
+        },
+        guided: {
+          title: "Excursions guidées et villes",
+          subtitle: "Sites historiques et circuits culturels",
+          alt: "Excursion guidée en jeep le long d'un canyon",
+        },
+        adventure: {
+          title: "Activités et aventures",
+          subtitle: "Randonnée, activités nautiques et sportives",
+          alt: "Kayak jaune sur un lac de montagne transparent",
+        },
+      },
       toursFromPrice: "à partir de {price}",
       viewTour: "Voir le circuit",
       popularAirports: "Aéroports et lieux populaires",
@@ -2035,9 +2133,32 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "Touren suchen",
       tours: "Touren",
       toursEmpty: "Wählen Sie ein beliebtes Reiseziel und buchen Sie eine Tour für Ihre Reise.",
-      toursPromoTitle: "Touren und Aktivitäten finden",
-      toursPromoBody: "Entdecken Sie geführte Touren und Erlebnisse in denselben Reisezielen wie Ihre Autovermietung.",
+      toursPromoTitle: "Touren, Ausflüge und Aktivitäten – Tagesfahrten und Routen",
+      toursPromoBody:
+        "Entdecken Sie Naturtouren, Canyons, Höhlen und geführte Ausflüge in denselben Reisezielen wie Ihre Autovermietung.",
       toursPromoCta: "Touren ansehen",
+      toursPromoBanners: {
+        mountain: {
+          title: "Bergtouren und Panoramen",
+          subtitle: "Hochgebirgsrouten und Aussichten",
+          alt: "Wanderweg mit Rucksack über einem Bergtal",
+        },
+        nature: {
+          title: "Canyons, Höhlen und Natur",
+          subtitle: "Tagesausflüge zu Naturdenkmälern",
+          alt: "Beleuchtete Höhle mit Steg und unterirdischem See",
+        },
+        guided: {
+          title: "Geführte Ausflüge und Städte",
+          subtitle: "Historische Orte und Kulturtouren",
+          alt: "Geführte Jeepsafari entlang einer Canyonstraße",
+        },
+        adventure: {
+          title: "Aktivitäten und Abenteuer",
+          subtitle: "Wandern, Wasser- und Sportaktivitäten",
+          alt: "Gelbes Kajak auf einem klaren Bergsee",
+        },
+      },
       toursFromPrice: "ab {price}",
       viewTour: "Tour ansehen",
       popularAirports: "Beliebte Flughäfen und Orte",
@@ -2419,9 +2540,32 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "Szukaj wycieczek",
       tours: "Wycieczki",
       toursEmpty: "Wybierz popularny kierunek i zarezerwuj wycieczkę na swoją podróż.",
-      toursPromoTitle: "Znajdź wycieczki i atrakcje",
-      toursPromoBody: "Odkryj wycieczki z przewodnikiem i atrakcje w tych samych kierunkach, gdzie wypożyczasz auto.",
+      toursPromoTitle: "Wycieczki, wycieczki jednodniowe i aktywności – trasy i wyjazdy",
+      toursPromoBody:
+        "Odkryj wycieczki przyrodnicze, kaniony, jaskinie i wycieczki z przewodnikiem w tych samych kierunkach, gdzie wypożyczasz auto.",
       toursPromoCta: "Zobacz wycieczki",
+      toursPromoBanners: {
+        mountain: {
+          title: "Wycieczki górskie i panoramy",
+          subtitle: "Trasy wysokogórskie i widoki",
+          alt: "Szlak z plecakiem z widokiem na dolinę górską",
+        },
+        nature: {
+          title: "Kaniony, jaskinie i przyroda",
+          subtitle: "Jednodniowe wyjazdy do zabytków przyrody",
+          alt: "Oświetlona jaskinia ze ścieżką i podziemnym jeziorem",
+        },
+        guided: {
+          title: "Wycieczki z przewodnikiem i miasta",
+          subtitle: "Miejsca historyczne i wycieczki kulturowe",
+          alt: "Wycieczka jeepem z przewodnikiem wzdłuż kanionu",
+        },
+        adventure: {
+          title: "Aktywności i przygody",
+          subtitle: "Wędrówki, aktywności wodne i sportowe",
+          alt: "Żółty kajak na przejrzystym jeziorze górskim",
+        },
+      },
       toursFromPrice: "od {price}",
       viewTour: "Zobacz wycieczkę",
       popularAirports: "Popularne lotniska i miejsca",
@@ -2802,9 +2946,32 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       tourSearchCta: "البحث عن جولات",
       tours: "الجولات",
       toursEmpty: "اختر وجهة شهيرة واحجز جولة تناسب رحلتك.",
-      toursPromoTitle: "اعثر على الجولات والأنشطة",
-      toursPromoBody: "اكتشف الجولات المصحوبة بمرشدين والتجارب في نفس الوجهات التي تستأجر فيها سيارة.",
+      toursPromoTitle: "جولات ورحلات وأنشطة – خرجات يومية ومسارات",
+      toursPromoBody:
+        "اكتشف جولات الطبيعة والوديان والكهوف والجولات المصحوبة بمرشدين في نفس الوجهات التي تستأجر فيها سيارة.",
       toursPromoCta: "تصفح الجولات",
+      toursPromoBanners: {
+        mountain: {
+          title: "جولات جبلية وإطلالات بانورامية",
+          subtitle: "مسارات جبلية عالية ومناظر",
+          alt: "مسار مشي مع حقيبة تطل على وادٍ جبلي",
+        },
+        nature: {
+          title: "وديان وكهوف وطبيعة",
+          subtitle: "خرجات يومية إلى معالم طبيعية",
+          alt: "كهف مضاء مع ممر وبحيرة تحت الأرض",
+        },
+        guided: {
+          title: "رحلات مرشدة ومدن",
+          subtitle: "مواقع تاريخية وجولات ثقافية",
+          alt: "رحلة جيب مرشدة على طريق وادٍ",
+        },
+        adventure: {
+          title: "أنشطة ومغامرات",
+          subtitle: "مشي وأنشطة مائية ورياضية",
+          alt: "زورق أصفر على بحيرة جبلية صافية",
+        },
+      },
       toursFromPrice: "من {price}",
       viewTour: "عرض الجولة",
       popularAirports: "المطارات والأماكن الشائعة",
