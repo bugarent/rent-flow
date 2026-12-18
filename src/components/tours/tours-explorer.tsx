@@ -4,13 +4,14 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MapPin, Search } from "lucide-react";
+import { TourReviewCountLine, tourReviewPageLine } from "@/components/tours/tour-review-counts";
 import { ToursBanner } from "@/components/tours/tours-banner";
 import { CardImage } from "@/components/ui/site-image";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { placeLabel, regionName } from "@/lib/i18n/place-label";
 import { uiText } from "@/lib/i18n/ui-text";
 import { toursCatalogHeading, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
-import type { PublicTourOffer, TourPlaceCard } from "@/lib/tours/tours-catalog";
+import type { PublicTourOffer, TourPlaceCard, TourReviewCounts } from "@/lib/tours/tours-catalog";
 import { tourPlacePath } from "@/lib/tours/tour-public-paths";
 import { tourPerPersonPriceLabel, tourScheduleDayLabel } from "@/lib/tours/tour-story";
 import { worldCountryName } from "@/lib/catalog/world-countries";
@@ -37,6 +38,7 @@ export function ToursExplorer({
   unknownPlace,
   date,
   documentHeading,
+  reviewTotals,
 }: {
   places: TourPlaceCard[];
   activePlace: TourPlaceCard | null;
@@ -45,6 +47,7 @@ export function ToursExplorer({
   date: string;
   /** Unique H1 for destination landing pages (`/tours/place/[code]`). */
   documentHeading?: string;
+  reviewTotals?: TourReviewCounts;
 }) {
   const router = useRouter();
   const { dictionary, locale, formatPrice } = usePreferences();
@@ -138,6 +141,7 @@ export function ToursExplorer({
                 ? placeName(activePlace)
                 : uiText(locale, "This destination is not available", "ეს მიმართულება ჯერ არ არის გააქტიურებული", "Это направление пока не включено")}
             </h2>
+            <TourReviewCountLine locale={locale} reviews={activePlace?.reviews} className="mt-1 text-sm" />
             {tripDate ? (
               <p className="mt-1 text-sm font-semibold text-slate-500">
                 {dictionary.home.tourDate}: {tripDate}
@@ -204,6 +208,7 @@ export function ToursExplorer({
                           {tour.summary ? (
                             <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-slate-600">{tour.summary}</p>
                           ) : null}
+                          <TourReviewCountLine locale={locale} reviews={tour.reviews} className="mt-2" />
                           <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs font-bold text-slate-500">
                             <span>{tour.durationLabel || tourScheduleDayLabel(locale, tour.dayCount)}</span>
                             {priceLabel ? <span className="text-[#15803d]">{priceLabel}</span> : null}
@@ -221,6 +226,9 @@ export function ToursExplorer({
             <h2 className="text-xl font-extrabold leading-snug text-[#0b1f4b] sm:text-2xl">
               {toursCatalogHeading(locale)}
             </h2>
+            {tourReviewPageLine(locale, reviewTotals) ? (
+              <p className="mt-2 text-sm font-bold text-[#0b1f4b]">{tourReviewPageLine(locale, reviewTotals)}</p>
+            ) : null}
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
               {uiText(
                 locale,
@@ -256,6 +264,7 @@ export function ToursExplorer({
                         </p>
                         <p className="mt-1 text-sm text-slate-500">{countryName(card)}</p>
                         <p className="mt-2 text-sm font-bold text-[#15803d]">{tourCountLabel(locale, card.tourCount)}</p>
+                        <TourReviewCountLine locale={locale} reviews={card.reviews} className="mt-1" />
                       </div>
                     </Link>
                   </li>

@@ -781,6 +781,43 @@ model TourBooking {
   @@map("tour_bookings")
 }
 
+/// Guest and admin ratings for a tour. Keyed by slug so static catalog tours work without a listing row.
+model TourReview {
+  id                String   @id @default(cuid())
+  tourSlug          String
+  tourTitle         String   @default("")
+  authorName        String   @default("")
+  locale            String   @default("en")
+  comment           String   @default("")
+  scorePrice        Int
+  scoreService      Int
+  scoreOrganization Int
+  scoreAccess       Int
+  scoreOverall      Float
+  status            String   @default("PENDING")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([tourSlug, status, createdAt])
+  @@map("tour_reviews")
+}
+
+/// Stored averages for one tour. Recomputed whenever a review is published, hidden, or removed.
+model TourReviewStat {
+  tourSlug        String   @id
+  tourTitle       String   @default("")
+  averageScore    Float    @default(0)
+  ratingCount     Int      @default(0)
+  commentCount    Int      @default(0)
+  avgPrice        Float    @default(0)
+  avgService      Float    @default(0)
+  avgOrganization Float    @default(0)
+  avgAccess       Float    @default(0)
+  updatedAt       DateTime @updatedAt
+
+  @@map("tour_review_stats")
+}
+
 /// Durable JSON documents for file-backed stores (Vercel /var/task is read-only).
 model JsonStore {
   key       String   @id

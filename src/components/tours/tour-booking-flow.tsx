@@ -2,15 +2,30 @@
 
 import { useMemo, useState } from "react";
 import { CardImage } from "@/components/ui/site-image";
+import { TourReviewSummaryLine } from "@/components/tours/tour-review-counts";
+import { TourReviewsPanel } from "@/components/tours/tour-reviews-panel";
 import { uiText } from "@/lib/i18n/ui-text";
 import type { DedicatedTour } from "@/lib/tours/dedicated-catalog";
+import { EMPTY_REVIEW_SUMMARY, type PublicTourReview, type TourReviewSummary } from "@/lib/tours/tour-review-types";
 
 function euro(amount: number) {
   const rounded = Math.round(amount * 100) / 100;
   return Number.isInteger(rounded) ? `€${rounded}` : `€${rounded.toFixed(2)}`;
 }
 
-export function TourBookingFlow({ tour, locale, initialDate }: { tour: DedicatedTour; locale: string; initialDate: string }) {
+export function TourBookingFlow({
+  tour,
+  locale,
+  initialDate,
+  reviewSummary = EMPTY_REVIEW_SUMMARY,
+  reviews = [],
+}: {
+  tour: DedicatedTour;
+  locale: string;
+  initialDate: string;
+  reviewSummary?: TourReviewSummary;
+  reviews?: PublicTourReview[];
+}) {
   const [step, setStep] = useState<"choose" | "travelers" | "done">("choose");
   const [date, setDate] = useState(initialDate);
   const [timeslot, setTimeslot] = useState(tour.timeslots[0] || "");
@@ -88,6 +103,7 @@ export function TourBookingFlow({ tour, locale, initialDate }: { tour: Dedicated
             </ul>
           ) : null}
           <h1 className="mt-4 text-2xl font-extrabold leading-tight text-[#0b1f4b] sm:text-3xl">{tour.title}</h1>
+          <TourReviewSummaryLine locale={locale} summary={reviewSummary} />
           <p className="mt-2 text-sm font-bold text-slate-500">
             {tour.locationName}, {tour.countryName} · {tour.durationLabel} · {euro(tour.priceEur)}{" "}
             {uiText(locale, "per person", "ერთ ადამიანზე", "за человека")}
@@ -229,6 +245,7 @@ export function TourBookingFlow({ tour, locale, initialDate }: { tour: Dedicated
           )}
         </aside>
       </div>
+      <TourReviewsPanel slug={tour.slug} locale={locale} summary={reviewSummary} reviews={reviews} />
     </article>
   );
 }

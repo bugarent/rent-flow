@@ -12,6 +12,7 @@ import { readTourStory } from "@/lib/tours/tour-story";
 import { toursToPublicCatalog } from "@/lib/tours/dedicated-catalog";
 import { tourPlaceCoverUrl } from "@/lib/tours/tour-place-covers";
 import { listCatalogTours } from "@/lib/server/tour-listings-store";
+import { attachTourReviewStats } from "@/lib/server/tour-reviews-store";
 import { readTourPlaceCovers } from "@/lib/server/tour-place-covers-store";
 import { createTtlCache } from "@/lib/server/ttl-cache";
 
@@ -306,7 +307,7 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
     }
     mergedPlaces.push(place);
   }
-  return { places: mergedPlaces, tours: [...dedicated.tours, ...tours] };
+  return attachTourReviewStats({ places: mergedPlaces, tours: [...dedicated.tours, ...tours] });
 }
 
 /** Saved photos included. A stock stand-in would leave the cards on the old picture. */

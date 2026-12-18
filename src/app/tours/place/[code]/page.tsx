@@ -70,6 +70,7 @@ export default async function TourPlacePage({
       unknownPlace={false}
       date={date}
       documentHeading={tourPlaceHeading(locale, loaded.place.label)}
+      reviewTotals={loaded.place.reviews}
     />
   );
 }

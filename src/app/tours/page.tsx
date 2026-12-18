@@ -43,6 +43,7 @@ async function ToursHub({ date }: { date: string }) {
       tours={[]}
       unknownPlace={false}
       date={date}
+      reviewTotals={catalog.reviewTotals}
     />
   );
 }

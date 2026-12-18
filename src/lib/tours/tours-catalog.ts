@@ -1,4 +1,8 @@
+import type { TourReviewCounts } from "@/lib/tours/tour-review-types";
+
 /** Public tours page shapes. Safe to import from client components. */
+export type { TourReviewCounts };
+
 export type TourPlaceCard = {
   code: string;
   label: string;
@@ -9,6 +13,7 @@ export type TourPlaceCard = {
   tourCount: number;
   /** Location id, IATA and city code, used only to match offers. */
   keys: string[];
+  reviews?: TourReviewCounts;
 };
 
 export type PublicTourOffer = {
@@ -27,9 +32,11 @@ export type PublicTourOffer = {
   groupSize: number | null;
   minPeople: number | null;
   placeCodes: string[];
+  reviews?: TourReviewCounts;
 };
 
 export type ToursCatalog = {
   places: TourPlaceCard[];
   tours: PublicTourOffer[];
+  reviewTotals?: TourReviewCounts;
 };

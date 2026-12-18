@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { TourBookingFlow } from "@/components/tours/tour-booking-flow";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 import { getCatalogTour } from "@/lib/server/tour-listings-store";
+import { getTourReviewSummary, listPublishedTourReviews } from "@/lib/server/tour-reviews-store";
 import { readPreferences } from "@/lib/server/preferences";
 
 export const dynamic = "force-dynamic";
@@ -41,5 +42,17 @@ export default async function TourDetailPage({
   const tour = await getCatalogTour(slug);
   if (!tour) notFound();
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(query.date || "")) ? String(query.date) : "";
-  return <TourBookingFlow tour={tour} locale={locale} initialDate={date} />;
+  const [reviewSummary, reviews] = await Promise.all([
+    getTourReviewSummary(tour.slug),
+    listPublishedTourReviews(tour.slug),
+  ]);
+  return (
+    <TourBookingFlow
+      tour={tour}
+      locale={locale}
+      initialDate={date}
+      reviewSummary={reviewSummary}
+      reviews={reviews}
+    />
+  );
 }

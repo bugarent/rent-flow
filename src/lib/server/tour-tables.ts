@@ -71,6 +71,40 @@ const STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS "tour_bookings_partnerId_idx" ON "tour_bookings"("partnerId")`,
 ];
 
+const REVIEW_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS "tour_reviews" (
+    "id" TEXT NOT NULL,
+    "tourSlug" TEXT NOT NULL,
+    "tourTitle" TEXT NOT NULL DEFAULT '',
+    "authorName" TEXT NOT NULL DEFAULT '',
+    "locale" TEXT NOT NULL DEFAULT 'en',
+    "comment" TEXT NOT NULL DEFAULT '',
+    "scorePrice" INTEGER NOT NULL,
+    "scoreService" INTEGER NOT NULL,
+    "scoreOrganization" INTEGER NOT NULL,
+    "scoreAccess" INTEGER NOT NULL,
+    "scoreOverall" DOUBLE PRECISION NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'PENDING',
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "tour_reviews_pkey" PRIMARY KEY ("id")
+  )`,
+  `CREATE INDEX IF NOT EXISTS "tour_reviews_tourSlug_status_createdAt_idx" ON "tour_reviews"("tourSlug", "status", "createdAt")`,
+  `CREATE TABLE IF NOT EXISTS "tour_review_stats" (
+    "tourSlug" TEXT NOT NULL,
+    "tourTitle" TEXT NOT NULL DEFAULT '',
+    "averageScore" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "ratingCount" INTEGER NOT NULL DEFAULT 0,
+    "commentCount" INTEGER NOT NULL DEFAULT 0,
+    "avgPrice" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "avgService" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "avgOrganization" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "avgAccess" DOUBLE PRECISION NOT NULL DEFAULT 0,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "tour_review_stats_pkey" PRIMARY KEY ("tourSlug")
+  )`,
+];
+
 let ready: Promise<void> | null = null;
 
 /** Create tour tables without `prisma db push`, which would drop the raw HostedFile table. */
@@ -89,6 +123,7 @@ export function ensureTourTables(): Promise<void> {
       await prisma.$executeRawUnsafe(
         `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "cancelReason" TEXT NOT NULL DEFAULT ''`,
       );
+      await Promise.all(REVIEW_STATEMENTS.map((sql) => prisma.$executeRawUnsafe(sql)));
     })().catch((error: unknown) => {
       ready = null;
       throw error;
