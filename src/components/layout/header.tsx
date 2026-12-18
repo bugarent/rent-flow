@@ -131,6 +131,12 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
     </button>
   );
 
+  const locationsButton = (
+    <Link href="/locations" className={helpButtonClass} onClick={() => setOpen(false)}>
+      {dictionary.nav.locations}
+    </Link>
+  );
+
   const helpButton = (
     <Link href="/help" className={helpButtonClass} onClick={() => setOpen(false)}>
       {dictionary.nav.help}
@@ -183,7 +189,10 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
           <div className="flex h-9 w-full min-w-0 items-center justify-end gap-1.5 sm:ms-auto sm:h-11 sm:w-auto sm:gap-4 lg:gap-5">
             {!hideCustomerNav ? (
               <>
-                <span className="hidden md:inline-flex">{helpButton}</span>
+                <span className="hidden md:inline-flex items-center gap-2 lg:gap-3">
+                  {locationsButton}
+                  {helpButton}
+                </span>
                 <nav className="hidden h-11 items-center lg:flex">{myBookingButton}</nav>
               </>
             ) : null}
@@ -224,6 +233,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
                 : "hidden flex-col gap-2 border-t border-slate-100 bg-white px-4 py-3 md:flex lg:hidden"
             }
           >
+            {locationsButton}
             {myBookingButton}
           </nav>
         ) : null}

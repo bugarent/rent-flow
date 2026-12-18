@@ -779,11 +779,8 @@ export function AirportSearch({
     };
   }, []);
 
+  // All places in one picker (no separate country field); country follows the chosen pickup.
   const locations = useMemo(() => {
-    const preferred = countryIso2?.toUpperCase() || "";
-    const filtered = preferred
-      ? options.filter((o) => o.countryIso2?.toUpperCase() === preferred)
-      : options;
     const rankOf = (o: SearchAirportOption) =>
       popularRank.get(String(o.iata || "").toUpperCase()) ?? Number.POSITIVE_INFINITY;
     const place = (o: SearchAirportOption) => ({
@@ -792,12 +789,14 @@ export function AirportSearch({
       rank: rankOf(o),
       carCount: o.carCount,
     });
-    return [...filtered].sort((a, b) => compareSearchPlaces(place(a), place(b)));
-  }, [options, countryIso2, popularRank]);
+    return [...options].sort((a, b) => compareSearchPlaces(place(a), place(b)));
+  }, [options, popularRank]);
 
   const [pickup, setPickup] = useState("");
   const [dropoff, setDropoff] = useState(SAME_AS_PICKUP);
   const [differentDropoff, setDifferentDropoff] = useState(false);
+  const [searchMode, setSearchMode] = useState<"cars" | "tours">("cars");
+  const [tourDestination, setTourDestination] = useState("");
   const [minPickupDate, setMinPickupDate] = useState("");
   const [pickupDate, setPickupDate] = useState(() => defaultSearchDateRange().pickupDate);
   const [dropoffDate, setDropoffDate] = useState(() => defaultSearchDateRange().dropoffDate);
@@ -862,14 +861,15 @@ export function AirportSearch({
       setPickupAddress("");
     }
     if (
+      dropoff &&
       dropoff !== SAME_AS_PICKUP &&
       !codes.has(dropoff.toUpperCase()) &&
       !crossBorderCodes.has(dropoff.toUpperCase())
     ) {
-      setDropoff(SAME_AS_PICKUP);
+      setDropoff(differentDropoff ? "" : SAME_AS_PICKUP);
       setDropoffAddress("");
     }
-  }, [locations, pickup, dropoff, crossBorderCodes]);
+  }, [locations, pickup, dropoff, crossBorderCodes, differentDropoff]);
 
   const pickupOption = locations.find((o) => o.iata === pickup);
   const dropoffCode = dropoff === SAME_AS_PICKUP ? pickup : dropoff;
@@ -970,12 +970,8 @@ export function AirportSearch({
     });
   }, [options, locationChoices, crossBorderCodes, locale, pickup, returnFees, formatPrice]);
   const dropoffChoices = useMemo<LocationChoice[]>(
-    () => [
-      { value: SAME_AS_PICKUP, label: dictionary.home.sameAsPickup, kind: "special" },
-      ...locationChoices,
-      ...crossBorderChoices,
-    ],
-    [dictionary.home.sameAsPickup, locationChoices, crossBorderChoices],
+    () => [...locationChoices, ...crossBorderChoices],
+    [locationChoices, crossBorderChoices],
   );
   const showIndividualBooking = Boolean(
     pickup && customBookingChannels && pickupOption?.individualBookingEnabled === true,
@@ -995,19 +991,45 @@ export function AirportSearch({
     const safeDropoffDate = clampDateToMin(dropoffDate, safePickupDate);
     const safePickupTime = safeSlot.time;
     if (safeDropoffDate === safePickupDate && dropoffTime <= safePickupTime) return null;
-    const drop = dropoff === SAME_AS_PICKUP ? pickup : dropoff;
+    if (differentDropoff && (!dropoff || dropoff === SAME_AS_PICKUP)) return null;
+    const drop = differentDropoff ? dropoff : pickup;
     const startDate = `${safePickupDate}T${safePickupTime}`;
     const endDate = `${safeDropoffDate}T${dropoffTime}`;
     const params = new URLSearchParams({ pickup, dropoff: drop, startDate, endDate, time: safePickupTime });
     if (pickupIsCity && pickupAddress.trim()) params.set("pickupAddress", pickupAddress.trim());
-    if (dropoffIsCity && dropoffAddress.trim()) params.set("dropoffAddress", dropoffAddress.trim());
+    if (differentDropoff && dropoffIsCity && dropoffAddress.trim()) params.set("dropoffAddress", dropoffAddress.trim());
     const category = peekPendingHomeCategory().slug || pendingCategorySlug;
     if (category) params.set("category", category);
     return `/cars?${params.toString()}`;
   };
 
+  const scrollToTours = () => {
+    const target = document.getElementById("tours");
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    if (typeof window === "undefined") return;
+    window.location.hash = "tours";
+    let tries = 0;
+    const id = window.setInterval(() => {
+      tries += 1;
+      const node = document.getElementById("tours");
+      if (node) {
+        node.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.clearInterval(id);
+      } else if (tries >= 40) {
+        window.clearInterval(id);
+      }
+    }, 100);
+  };
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (searchMode === "tours") {
+      scrollToTours();
+      return;
+    }
     const href = searchHref();
     if (!href) {
       setSearchAttention(true);
@@ -1035,29 +1057,6 @@ export function AirportSearch({
   const labelClass =
     "mb-0.5 block text-left text-[10px] font-semibold leading-none text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
 
-  const [searchMode, setSearchMode] = useState<"cars" | "tours">("cars");
-
-  const goToToursSection = () => {
-    setSearchMode("tours");
-    const scroll = () => {
-      const target = document.getElementById("tours");
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-        return true;
-      }
-      return false;
-    };
-    if (scroll()) return;
-    if (typeof window !== "undefined") {
-      window.location.hash = "tours";
-      let tries = 0;
-      const id = window.setInterval(() => {
-        tries += 1;
-        if (scroll() || tries >= 40) window.clearInterval(id);
-      }, 100);
-    }
-  };
-
   return (
     <form
       onSubmit={submit}
@@ -1070,16 +1069,13 @@ export function AirportSearch({
       <div
         role="tablist"
         aria-label={`${dictionary.home.searchModeCars} / ${dictionary.home.searchModeTours}`}
-        className="mb-1.5 flex w-full max-w-xs overflow-hidden rounded-md bg-[#061229]/55 p-0.5 ring-1 ring-white/20 sm:mb-1.5"
+        className="mb-1.5 flex w-full max-w-xs overflow-hidden rounded-md bg-[#061229]/55 p-0.5 ring-1 ring-white/20"
       >
         <button
           type="button"
           role="tab"
           aria-selected={searchMode === "cars"}
-          onClick={() => {
-            setSearchMode("cars");
-            document.getElementById("home-search")?.scrollIntoView({ behavior: "smooth", block: "center" });
-          }}
+          onClick={() => setSearchMode("cars")}
           className={cn(
             "min-h-8 flex-1 rounded px-2 text-xs font-bold tracking-wide transition sm:text-[13px]",
             searchMode === "cars"
@@ -1093,7 +1089,7 @@ export function AirportSearch({
           type="button"
           role="tab"
           aria-selected={searchMode === "tours"}
-          onClick={goToToursSection}
+          onClick={() => setSearchMode("tours")}
           className={cn(
             "min-h-8 flex-1 rounded px-2 text-xs font-bold tracking-wide transition sm:text-[13px]",
             searchMode === "tours"
@@ -1105,7 +1101,7 @@ export function AirportSearch({
         </button>
       </div>
 
-      {categoryHint ? (
+      {searchMode === "cars" && categoryHint ? (
         <p
           role="status"
           className={cn(
@@ -1117,133 +1113,189 @@ export function AirportSearch({
         </p>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-x-2 sm:gap-y-1.5">
-        {/* While places are still loading the row keeps its space, so the form does not jump. */}
-        {countries.length > 0 || options.length === 0 ? (
-          <label className="block sm:col-span-2">
-            <span className={labelClass}>{dictionary.home.searchCountry}</span>
-            <div className="min-h-9 rounded-lg border border-white/60 bg-white/75 px-2 py-1 text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-colors focus-within:bg-white sm:min-h-8">
-              <CountryPicker
-                countries={countries}
-                value={countryIso2}
-                onChange={setCountryIso2}
-                locked={locked}
-              />
-            </div>
-          </label>
-        ) : null}
-
-        <label className="block sm:col-span-2">
-          <span className={labelClass}>{dictionary.home.pickupLocation}</span>
-          <FieldShell icon={<PlaneTakeoff className="h-3.5 w-3.5" />}>
-            <LocationPicker
-              options={locationChoices}
-              value={pickup}
-              onChange={setPickup}
-              placeholder={dictionary.home.selectPickup}
-              ariaLabel={dictionary.home.pickupLocation}
-              required
-              airportsGroup={useLocationGroups ? dictionary.home.airportsGroup : undefined}
-              citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
-            />
-          </FieldShell>
-        </label>
-
-        <label className="flex min-h-8 cursor-pointer items-center gap-2 sm:col-span-2">
-          <input
-            type="checkbox"
-            checked={differentDropoff}
-            onChange={(e) => {
-              const on = e.target.checked;
-              setDifferentDropoff(on);
-              if (!on) {
-                setDropoff(SAME_AS_PICKUP);
-                setDropoffAddress("");
-              }
-            }}
-            className="h-4 w-4 shrink-0 rounded border-white/50 bg-white/80 text-[#15803d] accent-[#15803d]"
-          />
-          <span className="text-[11px] font-semibold text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-xs">
-            {dictionary.home.differentDropoff}
-          </span>
-        </label>
-
-        {differentDropoff ? (
-          <label className="block sm:col-span-2">
-            <span className={labelClass}>{dictionary.home.dropoffLocation}</span>
+      {searchMode === "tours" ? (
+        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end sm:gap-2">
+          <label className="block min-w-0">
+            <span className={labelClass}>{dictionary.home.tourDestination}</span>
             <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
               <LocationPicker
-                options={dropoffChoices}
-                value={dropoff}
-                onChange={setDropoff}
-                placeholder={dictionary.home.sameAsPickup}
-                ariaLabel={dictionary.home.dropoffLocation}
-                required
-                restoreOnClear={SAME_AS_PICKUP}
+                options={locationChoices}
+                value={tourDestination}
+                onChange={setTourDestination}
+                placeholder={dictionary.home.selectPickup}
+                ariaLabel={dictionary.home.tourDestination}
                 airportsGroup={useLocationGroups ? dictionary.home.airportsGroup : undefined}
                 citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
               />
             </FieldShell>
           </label>
-        ) : null}
-
-        {pickupIsCity ? (
-          <label className="block sm:col-span-2">
-            <span className={labelClass}>{dictionary.home.pickupAddress}</span>
-            <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
-              <input
-                type="text"
-                value={pickupAddress}
-                onChange={(e) => setPickupAddress(e.target.value)}
-                placeholder={dictionary.home.cityAddressHint}
-                className={fieldClass}
-              />
-            </FieldShell>
+          <label className="block min-w-0">
+            <span className={labelClass}>{dictionary.home.tourDate}</span>
+            <DateTimeField
+              dateLabel={formatRangeDay(pickupDate, locale)}
+              timeLabel={`${dictionary.home.tourDate} — ${pickupTime}`}
+              time={pickupTime}
+              onOpenCalendar={() => setCalendarField("pickup")}
+              isTimeDisabled={(value) => !isPickupSlotAllowed(pickupDate, value)}
+              onTimeChange={(value) => {
+                if (!isPickupSlotAllowed(pickupDate, value)) return;
+                setPickupTime(value);
+              }}
+            />
           </label>
-        ) : null}
+          <button type="submit" className={`${ctaButtonClass} sm:min-w-[8.5rem]`}>
+            {dictionary.home.tourSearchCta}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-col gap-1.5">
+            <div
+              className={cn(
+                "grid min-w-0 gap-1.5",
+                differentDropoff ? "sm:grid-cols-2 sm:gap-2" : "grid-cols-1",
+              )}
+            >
+              <label className="block min-w-0">
+                <span className={labelClass}>{dictionary.home.pickupLocation}</span>
+                <FieldShell icon={<PlaneTakeoff className="h-3.5 w-3.5" />}>
+                  <LocationPicker
+                    options={locationChoices}
+                    value={pickup}
+                    onChange={setPickup}
+                    placeholder={dictionary.home.selectPickup}
+                    ariaLabel={dictionary.home.pickupLocation}
+                    required
+                    airportsGroup={useLocationGroups ? dictionary.home.airportsGroup : undefined}
+                    citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
+                  />
+                </FieldShell>
+              </label>
+              {differentDropoff ? (
+                <label className="block min-w-0">
+                  <span className={labelClass}>{dictionary.home.dropoffLocation}</span>
+                  <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
+                    <LocationPicker
+                      options={dropoffChoices}
+                      value={dropoff === SAME_AS_PICKUP ? "" : dropoff}
+                      onChange={setDropoff}
+                      placeholder={dictionary.home.selectPickup}
+                      ariaLabel={dictionary.home.dropoffLocation}
+                      required
+                      airportsGroup={useLocationGroups ? dictionary.home.airportsGroup : undefined}
+                      citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
+                    />
+                  </FieldShell>
+                </label>
+              ) : null}
+            </div>
 
-        {differentDropoff && dropoffIsCity ? (
-          <label className="block sm:col-span-2">
-            <span className={labelClass}>{dictionary.home.dropoffAddress}</span>
-            <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
+            <label className="flex min-h-7 w-fit cursor-pointer items-center gap-2">
               <input
-                type="text"
-                value={dropoffAddress}
-                onChange={(e) => setDropoffAddress(e.target.value)}
-                placeholder={dictionary.home.cityAddressHint}
-                className={fieldClass}
+                type="checkbox"
+                checked={differentDropoff}
+                onChange={(e) => {
+                  const on = e.target.checked;
+                  setDifferentDropoff(on);
+                  if (!on) {
+                    setDropoff(SAME_AS_PICKUP);
+                    setDropoffAddress("");
+                  } else if (dropoff === SAME_AS_PICKUP) {
+                    setDropoff("");
+                  }
+                }}
+                className="h-4 w-4 shrink-0 rounded border-white/50 bg-white/80 text-[#15803d] accent-[#15803d]"
               />
-            </FieldShell>
-          </label>
-        ) : null}
+              <span className="text-[11px] font-semibold text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-xs">
+                {dictionary.home.differentDropoff}
+              </span>
+            </label>
 
-        <label className="block">
-          <span className={labelClass}>{dictionary.home.pickupDateShort}</span>
-          <DateTimeField
-            dateLabel={formatRangeDay(pickupDate, locale)}
-            timeLabel={`${dictionary.home.pickupDateShort} — ${pickupTime}`}
-            time={pickupTime}
-            onOpenCalendar={() => setCalendarField("pickup")}
-            isTimeDisabled={(value) => !isPickupSlotAllowed(pickupDate, value)}
-            onTimeChange={(value) => {
-              if (!isPickupSlotAllowed(pickupDate, value)) return;
-              setPickupTime(value);
-            }}
-          />
-        </label>
+            {pickupIsCity ? (
+              <label className="block min-w-0">
+                <span className={labelClass}>{dictionary.home.pickupAddress}</span>
+                <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
+                  <input
+                    type="text"
+                    value={pickupAddress}
+                    onChange={(e) => setPickupAddress(e.target.value)}
+                    placeholder={dictionary.home.cityAddressHint}
+                    className={fieldClass}
+                  />
+                </FieldShell>
+              </label>
+            ) : null}
 
-        <label className="block">
-          <span className={labelClass}>{dictionary.home.dropoffDateShort}</span>
-          <DateTimeField
-            dateLabel={formatRangeDay(dropoffDate, locale)}
-            timeLabel={`${dictionary.home.dropoffDateShort} — ${dropoffTime}`}
-            time={dropoffTime}
-            onOpenCalendar={() => setCalendarField("dropoff")}
-            isTimeDisabled={(value) => dropoffDate === pickupDate && value <= pickupTime}
-            onTimeChange={setDropoffTime}
-          />
-        </label>
-      </div>
+            {differentDropoff && dropoffIsCity ? (
+              <label className="block min-w-0">
+                <span className={labelClass}>{dictionary.home.dropoffAddress}</span>
+                <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
+                  <input
+                    type="text"
+                    value={dropoffAddress}
+                    onChange={(e) => setDropoffAddress(e.target.value)}
+                    placeholder={dictionary.home.cityAddressHint}
+                    className={fieldClass}
+                  />
+                </FieldShell>
+              </label>
+            ) : null}
+
+            <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2">
+              <label className="block min-w-0">
+                <span className={labelClass}>{dictionary.home.pickupDateShort}</span>
+                <DateTimeField
+                  dateLabel={formatRangeDay(pickupDate, locale)}
+                  timeLabel={`${dictionary.home.pickupDateShort} — ${pickupTime}`}
+                  time={pickupTime}
+                  onOpenCalendar={() => setCalendarField("pickup")}
+                  isTimeDisabled={(value) => !isPickupSlotAllowed(pickupDate, value)}
+                  onTimeChange={(value) => {
+                    if (!isPickupSlotAllowed(pickupDate, value)) return;
+                    setPickupTime(value);
+                  }}
+                />
+              </label>
+              <label className="block min-w-0">
+                <span className={labelClass}>{dictionary.home.dropoffDateShort}</span>
+                <DateTimeField
+                  dateLabel={formatRangeDay(dropoffDate, locale)}
+                  timeLabel={`${dictionary.home.dropoffDateShort} — ${dropoffTime}`}
+                  time={dropoffTime}
+                  onOpenCalendar={() => setCalendarField("dropoff")}
+                  isTimeDisabled={(value) => dropoffDate === pickupDate && value <= pickupTime}
+                  onTimeChange={setDropoffTime}
+                />
+              </label>
+            </div>
+          </div>
+
+          <div className="mt-1.5 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
+            <button
+              type="submit"
+              onPointerEnter={prefetchSearch}
+              onFocus={prefetchSearch}
+              onTouchStart={prefetchSearch}
+              className={`${ctaButtonClass} ${showIndividualBooking ? "sm:flex-1" : "sm:max-w-[50%]"}`}
+            >
+              {dictionary.home.searchCta}
+            </button>
+            {showIndividualBooking ? (
+              <button
+                type="button"
+                {...preloadProps(loadCustomBookingStartModal)}
+                onClick={() => {
+                  setCustomBookingMounted(true);
+                  setCustomBookingOpen(true);
+                }}
+                className={`${ctaButtonClass} sm:flex-1`}
+              >
+                {dictionary.home.customCta}
+              </button>
+            ) : null}
+          </div>
+        </>
+      )}
 
       {calendarField ? (
         <SearchDateRangePicker
@@ -1252,7 +1304,7 @@ export function AirportSearch({
           dropoffDate={dropoffDate}
           minDate={minPickupDate || earliestPickupIsoDate()}
           locale={locale}
-          pickupLabel={dictionary.home.pickupDateShort}
+          pickupLabel={searchMode === "tours" ? dictionary.home.tourDate : dictionary.home.pickupDateShort}
           dropoffLabel={dictionary.home.dropoffDateShort}
           closeLabel={dictionary.common.closeMenu}
           onClose={() => setCalendarField(null)}
@@ -1265,31 +1317,6 @@ export function AirportSearch({
           }}
         />
       ) : null}
-
-      <div className="mt-1.5 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
-        <button
-          type="submit"
-          onPointerEnter={prefetchSearch}
-          onFocus={prefetchSearch}
-          onTouchStart={prefetchSearch}
-          className={`${ctaButtonClass} ${showIndividualBooking ? "sm:flex-1" : "sm:max-w-[50%]"}`}
-        >
-          {dictionary.home.searchCta}
-        </button>
-        {showIndividualBooking ? (
-          <button
-            type="button"
-            {...preloadProps(loadCustomBookingStartModal)}
-            onClick={() => {
-              setCustomBookingMounted(true);
-              setCustomBookingOpen(true);
-            }}
-            className={`${ctaButtonClass} sm:flex-1`}
-          >
-            {dictionary.home.customCta}
-          </button>
-        ) : null}
-      </div>
       {customBookingChannels && customBookingMounted ? (
         <CustomBookingStartModal
           open={customBookingOpen}

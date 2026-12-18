@@ -116,6 +116,9 @@ export type Dictionary = {
     carCategories: string;
     searchModeCars: string;
     searchModeTours: string;
+    tourDestination: string;
+    tourDate: string;
+    tourSearchCta: string;
     tours: string;
     toursEmpty: string;
     toursPromoTitle: string;
@@ -491,6 +494,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       carCategories: "Car Categories",
       searchModeCars: "Cars",
       searchModeTours: "Tours",
+      tourDestination: "Destination",
+      tourDate: "Date",
+      tourSearchCta: "Search tours",
       tours: "Tours",
       toursEmpty: "Browse popular destinations and book a tour that fits your trip.",
       toursPromoTitle: "Find tours and activities",
@@ -872,6 +878,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       carCategories: "მანქანის კატეგორიები",
       searchModeCars: "მანქანები",
       searchModeTours: "ტურები",
+      tourDestination: "მიმართულება",
+      tourDate: "თარიღი",
+      tourSearchCta: "ტურების ძებნა",
       tours: "ტურები",
       toursEmpty: "აირჩიე პოპულარული მიმართულება და დაჯავშნე ტური შენი მოგზაურობისთვის.",
       toursPromoTitle: "იპოვე ტურები და აქტივობები",
@@ -1253,6 +1262,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       carCategories: "Категории авто",
       searchModeCars: "Авто",
       searchModeTours: "Туры",
+      tourDestination: "Направление",
+      tourDate: "Дата",
+      tourSearchCta: "Искать туры",
       tours: "Туры",
       toursEmpty: "Выберите популярное направление и забронируйте тур под свою поездку.",
       toursPromoTitle: "Найдите туры и активности",
@@ -1634,6 +1646,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       carCategories: "Catégories de voitures",
       searchModeCars: "Voitures",
       searchModeTours: "Circuits",
+      tourDestination: "Destination",
+      tourDate: "Date",
+      tourSearchCta: "Rechercher des circuits",
       tours: "Circuits",
       toursEmpty: "Choisissez une destination populaire et réservez un circuit pour votre voyage.",
       toursPromoTitle: "Trouvez des circuits et activités",
@@ -2015,6 +2030,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       carCategories: "Fahrzeugkategorien",
       searchModeCars: "Autos",
       searchModeTours: "Touren",
+      tourDestination: "Reiseziel",
+      tourDate: "Datum",
+      tourSearchCta: "Touren suchen",
       tours: "Touren",
       toursEmpty: "Wählen Sie ein beliebtes Reiseziel und buchen Sie eine Tour für Ihre Reise.",
       toursPromoTitle: "Touren und Aktivitäten finden",
@@ -2396,6 +2414,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       carCategories: "Kategorie aut",
       searchModeCars: "Auta",
       searchModeTours: "Wycieczki",
+      tourDestination: "Kierunek",
+      tourDate: "Data",
+      tourSearchCta: "Szukaj wycieczek",
       tours: "Wycieczki",
       toursEmpty: "Wybierz popularny kierunek i zarezerwuj wycieczkę na swoją podróż.",
       toursPromoTitle: "Znajdź wycieczki i atrakcje",
@@ -2776,6 +2797,9 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       carCategories: "فئات السيارات",
       searchModeCars: "السيارات",
       searchModeTours: "الجولات",
+      tourDestination: "الوجهة",
+      tourDate: "التاريخ",
+      tourSearchCta: "البحث عن جولات",
       tours: "الجولات",
       toursEmpty: "اختر وجهة شهيرة واحجز جولة تناسب رحلتك.",
       toursPromoTitle: "اعثر على الجولات والأنشطة",
