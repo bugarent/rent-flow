@@ -77,9 +77,10 @@ let ready: Promise<void> | null = null;
 export function ensureTourTables(): Promise<void> {
   if (!ready) {
     ready = (async () => {
-      for (const sql of STATEMENTS) {
-        await prisma.$executeRawUnsafe(sql);
-      }
+      const tables = [STATEMENTS[0], STATEMENTS[4]];
+      const indexes = STATEMENTS.filter((_, index) => index !== 0 && index !== 4);
+      await Promise.all(tables.map((sql) => prisma.$executeRawUnsafe(sql)));
+      await Promise.all(indexes.map((sql) => prisma.$executeRawUnsafe(sql)));
     })().catch((error: unknown) => {
       ready = null;
       throw error;

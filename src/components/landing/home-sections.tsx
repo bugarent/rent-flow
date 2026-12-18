@@ -1,5 +1,4 @@
 import { HomeHeroWithIndividualBooking } from "@/components/landing/home-hero-with-individual-booking";
-import { ToursPromoBanner } from "@/components/landing/tours-promo-banner";
 import { CategorySlider } from "@/components/landing/category-slider";
 import { PopularAirports } from "@/components/landing/popular-airports";
 import { GoogleReviewsCarousel } from "@/components/landing/google-reviews-carousel";
@@ -155,7 +154,6 @@ export async function HomeBelowFold() {
   return (
     <>
       {popularAirports.length ? <JsonLd data={placesJsonLd} /> : null}
-      <ToursPromoBanner />
       <CategorySlider
         categories={categories.map((c) => ({
           id: c.id,

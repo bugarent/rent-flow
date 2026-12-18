@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { ToursPromoBanner } from "@/components/landing/tours-promo-banner";
 import {
   HomeBelowFold,
   HomeBelowFoldPlaceholder,
@@ -54,6 +55,7 @@ export default function Home() {
       <Suspense fallback={<HomeHeroPlaceholder />}>
         <HomeHeroSection />
       </Suspense>
+      <ToursPromoBanner />
       <Suspense fallback={<HomeBelowFoldPlaceholder />}>
         <HomeBelowFold />
       </Suspense>
