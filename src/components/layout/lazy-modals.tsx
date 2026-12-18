@@ -6,7 +6,6 @@ import { ModalSkeleton, PanelSkeleton } from "@/components/ui/skeleton";
 export const loadManageBookingModal = () => import("@/components/layout/manage-booking-modal");
 export const loadContactOptionsModal = () => import("@/components/contact/contact-options-modal");
 export const loadPartnerApplicationForm = () => import("@/components/partner/partner-application-form");
-export const loadPartnerDirectionModal = () => import("@/components/partner/partner-direction-modal");
 export const loadLiveChatPanel = () => import("@/components/live-chat/live-chat-panel");
 export const loadBookingInfoModal = () => import("@/components/bookings/booking-info-modal");
 export const loadCustomBookingStartModal = () => import("@/components/landing/custom-booking-start-modal");
@@ -18,11 +17,6 @@ export const ManageBookingModal = dynamic(
 
 export const ContactOptionsModal = dynamic(
   () => loadContactOptionsModal().then((m) => m.ContactOptionsModal),
-  { ssr: false, loading: () => <ModalSkeleton size="sm" /> },
-);
-
-export const PartnerDirectionModal = dynamic(
-  () => loadPartnerDirectionModal().then((m) => m.PartnerDirectionModal),
   { ssr: false, loading: () => <ModalSkeleton size="sm" /> },
 );
 
