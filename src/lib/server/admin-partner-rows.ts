@@ -1,6 +1,6 @@
 import { prisma, reopenDbCircuit } from "@/lib/prisma";
 import { partnerDisplayName, partnerStatusLabel, formatPartnerCode, parseIso2List } from "@/lib/partner";
-import { formatHotelCode, formatTourCode } from "@/lib/ids";
+import { formatTourCode } from "@/lib/ids";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 import { dbOfflineMessage, isDbOfflineError, shortPrismaError } from "@/lib/server/db-errors";
 import { listFilePartnerApplications } from "@/lib/server/partner-applications-store";
@@ -29,7 +29,6 @@ export type AdminPartnerRow = {
   sequentialNumber: number | null;
   partnerCode: string | null;
   tourCode: string | null;
-  hotelCode: string | null;
   businessSectors: PartnerBusinessSector[];
   personalId: string;
   fleetSize: number;
@@ -140,7 +139,6 @@ export async function loadAdminPartnerRows(): Promise<{
         : p.sequentialNumber;
       const partnerCode = formatPartnerCode(displaySeq);
       const tourCode = formatTourCode(settings.tourSequentialNumber);
-      const hotelCode = formatHotelCode(settings.hotelSequentialNumber);
       const businessSectors = effectiveBusinessSectors(settings.businessSectors);
       return {
         id: p.id,
@@ -160,7 +158,6 @@ export async function loadAdminPartnerRows(): Promise<{
           p.personalId,
           partnerCode,
           tourCode,
-          hotelCode,
           ...businessSectors,
         ]),
         displayName: partnerDisplayName(p),
@@ -170,7 +167,6 @@ export async function loadAdminPartnerRows(): Promise<{
         sequentialNumber: displaySeq,
         partnerCode,
         tourCode,
-        hotelCode,
         businessSectors,
         personalId: p.personalId || "",
         fleetSize: p.fleetSize,
@@ -207,7 +203,6 @@ export async function loadAdminPartnerRows(): Promise<{
       );
       const partnerCode = p.sequentialNumber ? formatPartnerCode(p.sequentialNumber) : null;
       const tourCode = formatTourCode(settings.tourSequentialNumber);
-      const hotelCode = formatHotelCode(settings.hotelSequentialNumber);
       const businessSectors = effectiveBusinessSectors(settings.businessSectors);
       return {
         id: p.id,
@@ -220,7 +215,6 @@ export async function loadAdminPartnerRows(): Promise<{
           p.personalId,
           partnerCode,
           tourCode,
-          hotelCode,
           ...businessSectors,
         ]),
         displayName: p.companyName || p.contactName,
@@ -230,7 +224,6 @@ export async function loadAdminPartnerRows(): Promise<{
         sequentialNumber: p.sequentialNumber,
         partnerCode,
         tourCode,
-        hotelCode,
         businessSectors,
         personalId: p.personalId || "",
         fleetSize: p.fleetSize,
@@ -300,7 +293,6 @@ export async function loadAdminPartnerRows(): Promise<{
       const parsedSettings = parseCompanySettings(settings);
       const partnerCode = formatPartnerCode(sequentialNumber);
       const tourCode = formatTourCode(parsedSettings.tourSequentialNumber);
-      const hotelCode = formatHotelCode(parsedSettings.hotelSequentialNumber);
       const businessSectors = effectiveBusinessSectors(parsedSettings.businessSectors);
       initialPartners.push({
         id: row.partnerId,
@@ -314,7 +306,6 @@ export async function loadAdminPartnerRows(): Promise<{
           settings?.secondaryPhone,
           partnerCode,
           tourCode,
-          hotelCode,
           ...businessSectors,
         ]),
         displayName:
@@ -327,7 +318,6 @@ export async function loadAdminPartnerRows(): Promise<{
         sequentialNumber,
         partnerCode,
         tourCode,
-        hotelCode,
         businessSectors,
         personalId: "",
         fleetSize: 0,

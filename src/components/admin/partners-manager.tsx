@@ -45,7 +45,6 @@ type PartnerRow = {
   sequentialNumber: number | null;
   partnerCode?: string | null;
   tourCode?: string | null;
-  hotelCode?: string | null;
   businessSectors?: Array<"fleet" | "tour">;
   personalId?: string;
   fleetSize: number;
@@ -108,7 +107,7 @@ function displayCodeForTab(p: PartnerRow, tabs: DirectoryPartnerTab[]): string |
   if (tabs.includes("TOUR") && !tabs.includes("CARS")) {
     return p.tourCode || null;
   }
-  return p.partnerCode || p.tourCode || p.hotelCode || null;
+  return p.partnerCode || p.tourCode || null;
 }
 
 /** Unread messages, or applications still waiting on admin action. */
@@ -154,7 +153,7 @@ function partnersInFilter(list: PartnerRow[], filter: Filter) {
 }
 
 function partnersInDirectoryTabs(list: PartnerRow[], tabs: DirectoryPartnerTab[]) {
-  const want = new Set(tabs.filter((tab) => tab !== "CUSTOMERS" && tab !== "HOTEL"));
+  const want = new Set(tabs.filter((tab) => tab !== "CUSTOMERS"));
   const seen = new Set<string>();
   const out: PartnerRow[] = [];
   for (const tab of ["CARS", "TOUR", "REJECTED"] as const) {
@@ -442,7 +441,7 @@ export function PartnersManager({
       partnerCodeLabel:
         mode === "directory"
           ? displayCodeForTab(p, tabs)
-          : p.partnerCode || p.tourCode || p.hotelCode || null,
+          : p.partnerCode || p.tourCode || null,
       statusLabel: p.statusLabel ?? partnerStatusLabel(p.status),
       fleet: fleetDisplay(p),
       sectorBadges: partnerSectors(p),

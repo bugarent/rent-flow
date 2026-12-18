@@ -1,24 +1,21 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { BOOKING_REF_START, HOTEL_ID_START, PORTAL_ID_START, TOUR_ID_START } from "@/lib/ids";
+import { BOOKING_REF_START, PORTAL_ID_START, TOUR_ID_START } from "@/lib/ids";
 
 export {
   PORTAL_ID_START,
   PARTNER_CODE_PREFIX,
   TOUR_ID_START,
-  HOTEL_ID_START,
   TOUR_CODE_PREFIX,
-  HOTEL_CODE_PREFIX,
   BOOKING_REF_PREFIX,
   BOOKING_REF_START,
   formatPartnerCode,
   formatTourCode,
-  formatHotelCode,
   formatCustomerId,
   formatBookingRef,
 } from "@/lib/ids";
 
-export type SequentialIdKey = "partner" | "customer" | "booking" | "tour-partner" | "hotel-partner";
+export type SequentialIdKey = "partner" | "customer" | "booking" | "tour-partner";
 
 type SqlClient = {
   $queryRaw: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<Array<{ value: number | bigint }>>;
@@ -51,7 +48,6 @@ const SEQUENCE_START: Record<SequentialIdKey, number> = {
   customer: PORTAL_ID_START,
   booking: BOOKING_REF_START,
   "tour-partner": TOUR_ID_START,
-  "hotel-partner": HOTEL_ID_START,
 };
 
 async function nextSequentialValue(key: SequentialIdKey): Promise<number> {
@@ -189,22 +185,12 @@ export async function nextTourSequentialNumber(): Promise<number> {
   }
 }
 
-export async function nextHotelSequentialNumber(): Promise<number> {
-  try {
-    return await nextSequentialValue("hotel-partner");
-  } catch (error) {
-    console.error("[nextHotelSequentialNumber] IdSequence failed", error);
-    return HOTEL_ID_START;
-  }
-}
-
 /** Allocate PRT / TOUR numbers for the selected business sectors. */
 export async function allocatePartnerSectorNumbers(
   sectors: Array<"fleet" | "tour">,
 ): Promise<{
   sequentialNumber: number | null;
   tourSequentialNumber: number | null;
-  hotelSequentialNumber: number | null;
 }> {
   const wantsFleet = sectors.includes("fleet");
   const wantsTour = sectors.includes("tour");
@@ -212,7 +198,7 @@ export async function allocatePartnerSectorNumbers(
     wantsFleet ? nextPartnerSequentialNumber() : Promise.resolve(null),
     wantsTour ? nextTourSequentialNumber() : Promise.resolve(null),
   ]);
-  return { sequentialNumber, tourSequentialNumber, hotelSequentialNumber: null };
+  return { sequentialNumber, tourSequentialNumber };
 }
 
 export async function nextCustomerNumber(): Promise<number> {

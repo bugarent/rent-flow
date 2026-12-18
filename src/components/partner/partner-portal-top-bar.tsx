@@ -43,7 +43,7 @@ export function PartnerPortalTopBar({
 }: {
   variant?: Variant;
   className?: string;
-  /** From layout SSR — avoids flashing “Add car” on tour/hotel cabinets. */
+  /** From layout SSR — avoids flashing “Add car” on tour cabinets. */
   initialPrimarySector?: PartnerBusinessSector | null;
 }) {
   const pathname = usePathname();

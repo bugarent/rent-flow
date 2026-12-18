@@ -9,7 +9,7 @@ export function isPartnerBusinessSector(value: unknown): value is PartnerBusines
   return typeof value === "string" && SECTOR_SET.has(value);
 }
 
-/** Unique valid sectors; empty when none selected. Legacy `"hotel"` values are ignored. */
+/** Unique valid sectors; empty when none selected. */
 export function parseBusinessSectors(raw: unknown): PartnerBusinessSector[] {
   if (!Array.isArray(raw)) return [];
   const out: PartnerBusinessSector[] = [];
@@ -27,7 +27,7 @@ export function parseBusinessSectors(raw: unknown): PartnerBusinessSector[] {
 
 /**
  * Effective sectors for admin filters. Legacy partners with an empty list
- * (including former hotel-only rows) are treated as car/fleet partners.
+ * are treated as car/fleet partners.
  */
 export function effectiveBusinessSectors(raw: unknown): PartnerBusinessSector[] {
   const sectors = parseBusinessSectors(raw);

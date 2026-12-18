@@ -108,7 +108,6 @@ function buildSectorSettings(input: {
   sector: PartnerBusinessSector;
   multiSectorGroupId: string | null;
   tourSequentialNumber: number | null;
-  hotelSequentialNumber: number | null;
 }): PartnerCompanySettings {
   return {
     ...applicationCompanySettings({
@@ -132,7 +131,6 @@ function buildSectorSettings(input: {
     }),
     multiSectorGroupId: input.multiSectorGroupId,
     tourSequentialNumber: input.tourSequentialNumber,
-    hotelSequentialNumber: input.hotelSequentialNumber,
   };
 }
 
@@ -178,7 +176,6 @@ async function saveViaFile(input: {
           sector,
           multiSectorGroupId: input.multiSectorGroupId,
           tourSequentialNumber: numbers.tourSequentialNumber,
-          hotelSequentialNumber: numbers.hotelSequentialNumber,
         });
       },
     });
@@ -413,7 +410,6 @@ export async function POST(req: Request) {
           sector,
           multiSectorGroupId,
           tourSequentialNumber: numbers.tourSequentialNumber,
-          hotelSequentialNumber: numbers.hotelSequentialNumber,
         });
         const sectorSnapshot: PartnerApplicationMessageSnapshot = {
           ...snapshot,
