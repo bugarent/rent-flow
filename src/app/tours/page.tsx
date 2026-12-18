@@ -26,7 +26,7 @@ export async function generateMetadata({
     description: toursPageDescription(locale),
     path: "/tours",
     locale,
-    image: "/images/tours/tour-cover.webp?v=5",
+    image: "/images/tours/tour-cover.webp?v=7",
     imageAlt: title,
     // Date-only query variants stay noindex; place= is redirected in middleware.
     noIndex: Boolean(cleanDate(date)),
