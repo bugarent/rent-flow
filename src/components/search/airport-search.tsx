@@ -1069,7 +1069,7 @@ export function AirportSearch({
       <div
         role="tablist"
         aria-label={`${dictionary.home.searchModeCars} / ${dictionary.home.searchModeTours}`}
-        className="mb-1.5 mx-auto flex w-[80%] max-w-md justify-center gap-1.5 rounded-md bg-[#061229]/55 p-0.5 ring-1 ring-white/20"
+        className="mb-1.5 flex w-full gap-1.5 rounded-md bg-[#061229]/55 p-0.5 ring-1 ring-white/20"
       >
         <button
           type="button"
