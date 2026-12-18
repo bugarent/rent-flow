@@ -15,7 +15,7 @@ const SHOTS = [
 /** Collage of rest, travel, hiking, jeep and active trips behind the tours search. */
 export function ToursBanner({ children }: { children: ReactNode }) {
   return (
-    <section className="relative isolate min-h-[34rem] overflow-hidden bg-[#06142f] sm:min-h-[32rem]">
+    <section className="relative isolate overflow-hidden bg-[#06142f]">
       <div aria-hidden className="absolute inset-0 grid grid-cols-2 grid-rows-[1.15fr_1fr] gap-0.5 sm:grid-cols-4 sm:grid-rows-2">
         {SHOTS.map((shot) => (
           <div key={shot.webp} className={cn("relative min-h-0 overflow-hidden", shot.className)}>
@@ -30,7 +30,7 @@ export function ToursBanner({ children }: { children: ReactNode }) {
         aria-hidden
         className="absolute inset-0 bg-gradient-to-t from-[#06142f]/92 via-[#06142f]/62 to-[#06142f]/35"
       />
-      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col px-4 pb-8 pt-8 sm:pb-10 sm:pt-12">
+      <div className="relative z-10 mx-auto flex w-full max-w-6xl flex-col px-4 pb-24 pt-8 md:pb-20 md:pt-12">
         {children}
       </div>
     </section>

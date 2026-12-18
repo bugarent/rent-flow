@@ -64,27 +64,41 @@ export function ToursExplorer({
     router.push(hrefFor(place, tripDate));
   };
 
-  const title = dictionary.home.toursPromoTitle;
+  const title = uiText(
+    locale,
+    "Tours, Day Trips & Activities – Book Top Local Experiences",
+    "ტურები, ექსკურსიები და აქტივობები – დაჯავშნეთ საუკეთესო მარშრუტები ონლაინ",
+    "Туры, экскурсии и активности — бронируйте лучшие маршруты онлайн",
+  );
+  const subtitle = uiText(
+    locale,
+    "Choose a destination and a date, or browse popular tours and local activities.",
+    "აირჩიეთ მიმართულება და თარიღი, ან გაეცანით პოპულარულ ტურებსა და ადგილობრივ აქტივობებს.",
+    "Выберите направление и дату или посмотрите популярные туры и местные активности.",
+  );
+  const placesHeading = uiText(
+    locale,
+    "Popular destinations and tours — day trips, nature and activities",
+    "პოპულარული მიმართულებები და ტურები – ერთდღიანი გასვლები, ბუნება და აქტივობები",
+    "Популярные направления и туры — однодневные выезды, природа и активности",
+  );
   const otherPlaces = places.filter((card) => card.code !== activePlace?.code);
 
   return (
     <div className="min-w-0 bg-[#f4f7fb]">
       <ToursBanner>
-        <h1 className="max-w-3xl text-2xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(2,6,23,0.65)] sm:text-4xl">
+        <h1 className="max-w-3xl text-2xl font-extrabold leading-tight text-white [text-shadow:0_2px_10px_rgba(2,6,23,0.65)] sm:text-3xl md:text-4xl">
           {title}
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/95 [text-shadow:0_1px_6px_rgba(2,6,23,0.7)] sm:text-base">
-          {uiText(
-            locale,
-            "Choose a destination and a date, or open a city below.",
-            "აირჩიეთ მიმართულება და თარიღი, ან გახსენით ქალაქი ქვემოთ.",
-            "Выберите направление и дату или откройте город ниже.",
-          )}
+          {subtitle}
         </p>
-        <form
-          onSubmit={submit}
-          className="mt-5 grid w-full max-w-3xl grid-cols-1 gap-3 rounded-2xl bg-white p-3 shadow-xl sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-end sm:p-4"
-        >
+      </ToursBanner>
+
+      <form
+        onSubmit={submit}
+        className="relative z-10 -mt-16 mx-auto grid w-[calc(100%-2rem)] max-w-3xl grid-cols-1 gap-3 rounded-2xl bg-white p-3 shadow-xl md:-mt-14 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-end md:p-4"
+      >
           <label className="block min-w-0">
             <span className="mb-1 block text-xs font-bold text-slate-600">{dictionary.home.tourDestination}</span>
             <select
@@ -120,10 +134,9 @@ export function ToursExplorer({
             <Search className="h-4 w-4" aria-hidden />
             {dictionary.home.tourSearchCta}
           </button>
-        </form>
-      </ToursBanner>
+      </form>
 
-      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8">
+      <div className="mx-auto w-full max-w-6xl px-4 pb-6 pt-5 sm:pb-8 sm:pt-6">
         {showingOffers ? (
           <div className="min-w-0">
             <Link
@@ -208,8 +221,8 @@ export function ToursExplorer({
           </div>
         ) : (
           <section>
-            <h2 className="text-xl font-extrabold text-[#0b1f4b] sm:text-2xl">
-              {uiText(locale, "Active destinations", "გააქტიურებული მიმართულებები", "Активные направления")}
+            <h2 className="text-xl font-extrabold leading-snug text-[#0b1f4b] sm:text-2xl">
+              {placesHeading}
             </h2>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
               {uiText(

@@ -16,12 +16,17 @@ function cleanDate(raw: string | undefined) {
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await readPreferences();
   return buildPageMetadata({
-    title: uiText(locale, "Tours and activities", "ტურები და აქტივობები", "Туры и активности"),
+    title: uiText(
+      locale,
+      "Tours, Day Trips & Activities – Book Top Local Experiences",
+      "ტურები, ექსკურსიები და აქტივობები – დაჯავშნეთ საუკეთესო მარშრუტები ონლაინ",
+      "Туры, экскурсии и активности — бронируйте лучшие маршруты онлайн",
+    ),
     description: uiText(
       locale,
-      "Browse tour destinations partners have activated and open the tours offered in each city.",
-      "იხილეთ პარტნიორების გააქტიურებული მიმართულებები და გახსენით თითოეულ ქალაქში შეთავაზებული ტურები.",
-      "Смотрите направления, которые включили партнёры, и открывайте туры в каждом городе.",
+      "Choose a destination and a date, or browse popular tours and local activities.",
+      "აირჩიეთ მიმართულება და თარიღი, ან გაეცანით პოპულარულ ტურებსა და ადგილობრივ აქტივობებს.",
+      "Выберите направление и дату или посмотрите популярные туры и местные активности.",
     ),
     path: "/tours",
     locale,
