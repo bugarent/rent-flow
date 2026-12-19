@@ -59,6 +59,7 @@ export default async function TourDetailPage({
       locale={locale}
       initialDate={date}
       startPriceEur={startPriceEur}
+      startPlace={place}
       depositPercent={tourBookingSettings.depositPercent}
       siteDiscountPercent={tourBookingSettings.siteDiscountPercent}
       partnerDiscountPercent={partnerTourDiscountPercent(tourBookingSettings, [tour.partnerCode])}

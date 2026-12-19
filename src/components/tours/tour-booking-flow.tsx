@@ -20,6 +20,7 @@ export function TourBookingFlow({
   locale,
   initialDate,
   startPriceEur = 0,
+  startPlace = "",
   depositPercent = 0,
   siteDiscountPercent = 0,
   partnerDiscountPercent = 0,
@@ -30,6 +31,7 @@ export function TourBookingFlow({
   locale: string;
   initialDate: string;
   startPriceEur?: number;
+  startPlace?: string;
   depositPercent?: number;
   siteDiscountPercent?: number;
   partnerDiscountPercent?: number;
@@ -125,6 +127,7 @@ export function TourBookingFlow({
           phone: phone.trim(),
           travelerNames: travelerNames.trim(),
           specialRequirements: notes.trim(),
+          place: startPlace,
         }),
       });
       const data = await res.json().catch(() => ({}));

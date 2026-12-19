@@ -35,6 +35,7 @@ export async function POST(request: Request) {
       phone: String((body as { phone?: string }).phone || "").trim(),
       travelerNames: String((body as { travelerNames?: string }).travelerNames || "").trim(),
       specialRequirements: String((body as { specialRequirements?: string }).specialRequirements || "").trim(),
+      place: String((body as { place?: string }).place || "").trim(),
     });
     clearToursPageCache();
     if (!saved.paymentRequired) {

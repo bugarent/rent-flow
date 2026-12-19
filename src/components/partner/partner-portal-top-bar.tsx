@@ -214,6 +214,9 @@ export function PartnerPortalTopBar({
             return { ...item, href: `${PARTNER_BASE}/tours`, label: myToursLabel, mode: "exact" as const };
           }
           if (item.href === `${PARTNER_BASE}/cars/new`) return { ...item, href: `${PARTNER_BASE}/tours/new` };
+          if (item.href === `${PARTNER_BASE}/delivery`) {
+            return { ...item, label: uiText(locale, "Transfer", "ტრანსფერი", "Трансфер") };
+          }
           return item;
         });
 

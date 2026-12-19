@@ -1313,8 +1313,32 @@ export function PartnerPersonalInfoForm({
                   highlighted={isChanged("deliveryCountries") || isChanged("deliveryCountryIso2s")}
                   readOnly={isAdminReview}
                   selectClassName={inputClass}
-                  copy={pi}
-                  deliveryLinkLabel={locale === "ka" ? "მიწოდება →" : locale === "ru" ? "Доставка →" : "Delivery →"}
+                  copy={
+                    isTourCabinet
+                      ? {
+                          ...pi,
+                          deliveryHelp:
+                            locale === "ka"
+                              ? "აირჩიეთ ქვეყნები, სადაც მუშაობთ. ქვეყნის დამატებისას „ტრანსფერის“ გვერდზე გამოჩნდება ამ ქვეყნის აეროპორტები და დიდი ქალაქები, საიდანაც ტურისტები იწყებენ ტურს."
+                              : locale === "ru"
+                                ? "Выберите страны, где вы работаете. После добавления страны на странице «Трансфер» появятся её аэропорты и крупные города, откуда туристы начинают тур."
+                                : "Select the countries where you operate. After you add a country, the Transfer page shows its airports and major cities where tourists start a tour.",
+                        }
+                      : pi
+                  }
+                  deliveryLinkLabel={
+                    isTourCabinet
+                      ? locale === "ka"
+                        ? "ტრანსფერი →"
+                        : locale === "ru"
+                          ? "Трансфер →"
+                          : "Transfer →"
+                      : locale === "ka"
+                        ? "მიწოდება →"
+                        : locale === "ru"
+                          ? "Доставка →"
+                          : "Delivery →"
+                  }
                   saveLabel={common.save}
                   removeLabel={common.remove}
                   cancelLabel={common.cancel}

@@ -7,6 +7,7 @@ import { worldCountryName } from "@/lib/catalog/world-countries";
 import { cn } from "@/lib/utils";
 import type { DeliveryCopy } from "./delivery-copy";
 import { DeliveryRowsTable } from "./delivery-rows-table";
+import { TourTransferRowsTable } from "./tour-transfer-rows-table";
 import { placeLabel } from "@/lib/i18n/place-label";
 import { optionMatchesRow, type DeliveryAddOption, type DeliveryRowState } from "./delivery-types";
 
@@ -18,6 +19,7 @@ export function DeliveryCountrySection({
   rows,
   options,
   defaultOpen = false,
+  tourMode = false,
   adding,
   locale,
   t,
@@ -28,13 +30,14 @@ export function DeliveryCountrySection({
   rows: DeliveryRowState[];
   options: DeliveryAddOption[];
   defaultOpen?: boolean;
+  tourMode?: boolean;
   adding: boolean;
   locale: string;
   t: DeliveryCopy;
   onAdd: (ids: string[]) => Promise<boolean>;
 } & TableHandlers) {
   const [open, setOpen] = useState(defaultOpen);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(tourMode && defaultOpen);
   const [picked, setPicked] = useState<string[]>([]);
 
   const available = options.filter((opt) => !rows.some((row) => optionMatchesRow(opt, row)));
@@ -48,6 +51,7 @@ export function DeliveryCountrySection({
       return;
     }
     setOpen(true);
+    if (tourMode) setPickerOpen(true);
   };
 
   const openPicker = () => {
@@ -175,7 +179,19 @@ export function DeliveryCountrySection({
 
           {rows.length ? (
             <>
-              <DeliveryRowsTable rows={rows} locale={locale} t={t} {...table} />
+              {tourMode ? (
+                <TourTransferRowsTable
+                  rows={rows}
+                  locale={locale}
+                  t={t}
+                  togglingId={table.togglingId}
+                  onToggle={table.onToggle}
+                  onUpdate={table.onUpdate}
+                  onPriceCapped={table.onPriceCapped}
+                />
+              ) : (
+                <DeliveryRowsTable rows={rows} locale={locale} t={t} {...table} />
+              )}
               <p className="px-3 pb-3 pt-1 text-xs text-slate-500 sm:px-4">{t.offHint}</p>
             </>
           ) : pickerOpen ? null : (

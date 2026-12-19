@@ -14,6 +14,12 @@ import { toursCatalogHeading, toursHeroImageAlt, toursHeroSubtitle, toursHeroTit
 import type { PublicTourOffer, TourPlaceCard, TourReviewCounts } from "@/lib/tours/tours-catalog";
 import { tourPlacePath } from "@/lib/tours/tour-public-paths";
 import { tourPerPersonPriceLabel, tourScheduleDayLabel } from "@/lib/tours/tour-story";
+import {
+  formatTourEuro,
+  tourPeopleForStartPrice,
+  tourPerPersonWithStart,
+  tourStartShareEur,
+} from "@/lib/tours/tour-start-price";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 
 const fieldClass =
@@ -176,21 +182,49 @@ export function ToursExplorer({
             ) : (
               <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {tours.map((tour) => {
+                  const startPrice =
+                    activePlace && tour.startPricesEur
+                      ? tour.startPricesEur[activePlace.code] ||
+                        activePlace.keys.map((key) => tour.startPricesEur?.[key]).find((value) => value && value > 0) ||
+                        0
+                      : 0;
+                  const people = tourPeopleForStartPrice(tour.minPeople);
+                  const baseEur =
+                    typeof tour.priceEur === "number" && tour.priceEur > 0
+                      ? tour.priceEur
+                      : typeof tour.priceFromEur === "number" && tour.priceFromEur > 0
+                        ? tour.priceFromEur
+                        : 0;
+                  const shownEur = startPrice > 0 && baseEur > 0 ? tourPerPersonWithStart(baseEur, startPrice, people) : baseEur;
                   const euro =
                     typeof tour.priceEur === "number" && tour.priceEur > 0
-                      ? `€${Number.isInteger(tour.priceEur) ? tour.priceEur : tour.priceEur.toFixed(2)}`
+                      ? formatTourEuro(shownEur || tour.priceEur)
                       : "";
                   const price =
-                    !euro && typeof tour.priceFromEur === "number" && tour.priceFromEur > 0
-                      ? formatPrice(tour.priceFromEur)
+                    !euro && shownEur > 0
+                      ? formatPrice(shownEur)
                       : "";
                   const priceLabel = euro
                     ? tourPerPersonPriceLabel(locale, euro)
                     : price
-                      ? dictionary.home.toursFromPrice.replace("{price}", price)
+                      ? tour.pricePerPerson
+                        ? tourPerPersonPriceLabel(locale, price)
+                        : dictionary.home.toursFromPrice.replace("{price}", price)
                       : "";
+                  const startLabel =
+                    startPrice > 0
+                      ? uiText(
+                          locale,
+                          `Transfer ${formatTourEuro(startPrice)} · +${formatTourEuro(tourStartShareEur(startPrice, people))} per person for ${people}`,
+                          `ტრანსფერი ${formatTourEuro(startPrice)} · +${formatTourEuro(tourStartShareEur(startPrice, people))} ერთ ადამიანზე ${people}-ზე`,
+                          `Трансфер ${formatTourEuro(startPrice)} · +${formatTourEuro(tourStartShareEur(startPrice, people))} за человека при ${people}`,
+                        )
+                      : "";
+                  const dateQuery = tripDate ? `date=${encodeURIComponent(tripDate)}` : "";
+                  const placeQuery = activePlace ? `place=${encodeURIComponent(activePlace.code)}` : "";
+                  const query = [dateQuery, placeQuery].filter(Boolean).join("&");
                   const href = tour.slug
-                    ? `/tours/${tour.slug}${tripDate ? `?date=${encodeURIComponent(tripDate)}` : ""}`
+                    ? `/tours/${tour.slug}${query ? `?${query}` : ""}`
                     : `/cars/${encodeURIComponent(tour.id)}`;
                   return (
                     <li key={tour.id} className="min-w-0">
@@ -213,6 +247,9 @@ export function ToursExplorer({
                             <span>{tour.durationLabel || tourScheduleDayLabel(locale, tour.dayCount)}</span>
                             {priceLabel ? <span className="text-[#15803d]">{priceLabel}</span> : null}
                           </p>
+                          {startLabel ? (
+                            <p className="pt-1 text-xs font-bold leading-snug text-[#0b1f4b]">{startLabel}</p>
+                          ) : null}
                         </div>
                       </Link>
                     </li>

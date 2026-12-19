@@ -32,6 +32,8 @@ export type PublicTourOffer = {
   groupSize: number | null;
   minPeople: number | null;
   placeCodes: string[];
+  /** Start/transfer fee in EUR for each place code this tour can begin from. */
+  startPricesEur?: Record<string, number>;
   reviews?: TourReviewCounts;
 };
 

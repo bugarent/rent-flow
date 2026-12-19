@@ -7,6 +7,7 @@ import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { PARTNER_BASE } from "@/lib/routes";
 import { capFreeAfterDays } from "@/lib/delivery/pricing";
 import { deliveryCopyFor } from "@/components/partner/delivery/delivery-copy";
+import { tourStartFromPlaceText, tourTransferCopyFor } from "@/components/partner/delivery/tour-transfer-copy";
 import { DeliveryCountrySection } from "@/components/partner/delivery/delivery-country-section";
 import { DeliveryStatusSwitch } from "@/components/partner/delivery/delivery-status-switch";
 import {
@@ -22,9 +23,9 @@ import {
 } from "@/components/partner/delivery/cross-border-routes-editor";
 import type { CrossBorderRoute } from "@/lib/delivery/cross-border-routes";
 
-export function PartnerDeliveryPanel() {
+export function PartnerDeliveryPanel({ tourCabinet = false }: { tourCabinet?: boolean }) {
   const { locale } = usePartnerLocale();
-  const t = useMemo(() => deliveryCopyFor(locale), [locale]);
+  const t = useMemo(() => (tourCabinet ? tourTransferCopyFor(locale) : deliveryCopyFor(locale)), [locale, tourCabinet]);
 
   const [rows, setRows] = useState<DeliveryRowState[]>([]);
   const [countries, setCountries] = useState<string[]>([]);
@@ -219,37 +220,45 @@ export function PartnerDeliveryPanel() {
         ) : null}
         {capNotice ? <p className="mb-3 text-sm font-medium text-amber-700">{capNotice}</p> : null}
 
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
-          <div className="min-w-0 flex-1 pe-3">
-            <p className="text-sm font-extrabold text-[#0b1f4b]">{t.crossBorderTitle}</p>
-            <p className="mt-0.5 text-xs text-slate-500">{t.crossBorderHelp}</p>
-          </div>
-          <DeliveryStatusSwitch
-            checked={crossBorderEnabled}
-            onLabel={t.crossBorderOn}
-            offLabel={t.crossBorderOff}
-            onChange={() => void toggleCrossBorder()}
-          />
-        </div>
+        {tourCabinet ? (
+          <p className="mb-4 rounded-xl border border-slate-200 bg-white px-4 py-3.5 text-sm font-semibold text-[#0b1f4b] shadow-sm">
+            {tourStartFromPlaceText(locale)}
+          </p>
+        ) : (
+          <>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-sm">
+              <div className="min-w-0 flex-1 pe-3">
+                <p className="text-sm font-extrabold text-[#0b1f4b]">{t.crossBorderTitle}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{t.crossBorderHelp}</p>
+              </div>
+              <DeliveryStatusSwitch
+                checked={crossBorderEnabled}
+                onLabel={t.crossBorderOn}
+                offLabel={t.crossBorderOff}
+                onChange={() => void toggleCrossBorder()}
+              />
+            </div>
 
-        {sectionCountries.length >= 2 ? (
-          <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-sm font-extrabold text-[#0b1f4b]">{t.routeSectionTitle}</p>
-            <p className="mt-0.5 mb-3 text-xs text-slate-500">{t.routeSectionHelp}</p>
-            <CrossBorderRoutesEditor
-              places={enabledRows.map((row) => ({
-                id: row.location.id,
-                countryIso2: (row.location.countryIso2 || "").toUpperCase(),
-                country: row.location.country,
-                label: placeLabel(row.location, locale),
-              }))}
-              countryCount={sectionCountries.length}
-              routes={routes}
-              t={t}
-              onSave={saveRoutes}
-            />
-          </div>
-        ) : null}
+            {sectionCountries.length >= 2 ? (
+              <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p className="text-sm font-extrabold text-[#0b1f4b]">{t.routeSectionTitle}</p>
+                <p className="mt-0.5 mb-3 text-xs text-slate-500">{t.routeSectionHelp}</p>
+                <CrossBorderRoutesEditor
+                  places={enabledRows.map((row) => ({
+                    id: row.location.id,
+                    countryIso2: (row.location.countryIso2 || "").toUpperCase(),
+                    country: row.location.country,
+                    label: placeLabel(row.location, locale),
+                  }))}
+                  countryCount={sectionCountries.length}
+                  routes={routes}
+                  t={t}
+                  onSave={saveRoutes}
+                />
+              </div>
+            ) : null}
+          </>
+        )}
 
         {!sectionCountries.length ? (
           <div className="rounded-xl border border-dashed border-amber-300 bg-amber-50 px-4 py-8 text-center">
@@ -270,6 +279,7 @@ export function PartnerDeliveryPanel() {
                 rows={enabledRows.filter((row) => (row.location.countryIso2 || "").toUpperCase() === iso2)}
                 options={options[iso2] || []}
                 defaultOpen={index === 0}
+                tourMode={tourCabinet}
                 adding={addingCountry === iso2}
                 locale={locale}
                 t={t}

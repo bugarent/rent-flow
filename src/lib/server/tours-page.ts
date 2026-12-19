@@ -244,6 +244,7 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
   }
 
   const tours: PublicTourOffer[] = [];
+  const listingPartnerByOffer = new Map<string, string>();
   for (const row of tourRows) {
     const key = partnerKey(row.partnerId);
     const codes = new Set<string>(offeredByPartner.get(key) ?? []);
@@ -251,7 +252,10 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
       for (const item of expandCode(id, locations)) codes.add(item);
     }
     const offer = tourFromRow(row, [...codes]);
-    if (offer) tours.push(offer);
+    if (offer) {
+      listingPartnerByOffer.set(offer.id, row.partnerId);
+      tours.push(offer);
+    }
   }
 
   let covers = new Map<string, string>();
@@ -307,7 +311,80 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
     }
     mergedPlaces.push(place);
   }
-  return attachTourReviewStats({ places: mergedPlaces, tours: [...dedicated.tours, ...tours] });
+  const catalogTours = [...dedicated.tours, ...tours];
+  try {
+    await Promise.race([
+      attachTourStartPrices(catalogTours, mergedPlaces, locations, listingPartnerByOffer),
+      new Promise((_, reject) => {
+        setTimeout(() => reject(new Error("start price timeout")), 4000);
+      }),
+    ]);
+  } catch (error) {
+    console.warn("[tours-page] start prices skipped", error);
+  }
+  return attachTourReviewStats({ places: mergedPlaces, tours: catalogTours });
+}
+
+async function attachTourStartPrices(
+  offers: PublicTourOffer[],
+  places: TourPlaceCard[],
+  locations: DeliveryLocationView[],
+  listingPartnerByOffer: Map<string, string>,
+) {
+  const { startPriceEurForPlace, dedicatedTourPlaceKeys, partnerIdsForTours } = await import(
+    "@/lib/server/tour-start-prices"
+  );
+  const { readPartnerDeliveryPrefsMap } = await import("@/lib/server/partner-delivery-prefs-store");
+  const { listCatalogTours } = await import("@/lib/server/tour-listings-store");
+
+  const dedicated = await listCatalogTours().catch(() => []);
+  const dedicatedBySlug = new Map(dedicated.map((tour) => [tour.slug, tour]));
+  const partnerBySlug = await partnerIdsForTours(dedicated);
+  const partnerByOffer = new Map<string, string>();
+
+  for (const offer of offers) {
+    if (offer.slug) {
+      const partnerId = partnerBySlug.get(offer.slug) || "";
+      if (partnerId) partnerByOffer.set(offer.id, partnerId);
+      continue;
+    }
+    const rowPartner = listingPartnerByOffer.get(offer.id);
+    if (rowPartner) partnerByOffer.set(offer.id, rowPartner);
+  }
+
+  const partnerIds = [...new Set([...partnerByOffer.values()].filter(Boolean))];
+  let prefsByPartner = new Map<string, Array<{ deliveryLocationId: string; enabled: boolean; priceEur: number }>>();
+  try {
+    prefsByPartner = await readPartnerDeliveryPrefsMap(partnerIds);
+  } catch (error) {
+    console.warn("[tours-page] start prices unavailable", error);
+    return;
+  }
+
+  for (const offer of offers) {
+    const partnerId = partnerByOffer.get(offer.id);
+    if (!partnerId) continue;
+    const prefs = prefsByPartner.get(partnerId) ?? [];
+    if (!prefs.length) continue;
+    const prices: Record<string, number> = {};
+    const dedicatedTour = offer.slug ? dedicatedBySlug.get(offer.slug) : null;
+    for (const place of places) {
+      const matchesTour = offer.placeCodes.some((code) => place.keys.includes(code) || place.code === code);
+      if (!matchesTour) continue;
+      const keys = [
+        ...place.keys,
+        place.code,
+        place.label,
+        ...(dedicatedTour ? dedicatedTourPlaceKeys(dedicatedTour) : []),
+      ];
+      const price = startPriceEurForPlace(prefs, locations, keys);
+      if (price > 0) {
+        prices[place.code] = price;
+        for (const key of place.keys) prices[key] = price;
+      }
+    }
+    if (Object.keys(prices).length) offer.startPricesEur = prices;
+  }
 }
 
 /** Saved photos included. A stock stand-in would leave the cards on the old picture. */

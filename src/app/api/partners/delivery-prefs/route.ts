@@ -236,6 +236,22 @@ export async function PUT(req: Request) {
         console.error("[partners/delivery-prefs PUT] publish", error);
       }
       try {
+        const partner = await prisma.partner.findUnique({
+          where: { id: partnerId },
+          select: { id: true, companySettings: true },
+        });
+        if (partner) {
+          const settings = await resolveCompanySettings(partner);
+          const { parseBusinessSectors, primaryBusinessSector } = await import("@/lib/partners/business-sectors");
+          if (primaryBusinessSector(parseBusinessSectors(settings.businessSectors)) === "tour") {
+            const { clearToursPageCache } = await import("@/lib/server/tours-page");
+            clearToursPageCache();
+          }
+        }
+      } catch (error) {
+        console.error("[partners/delivery-prefs PUT] tours cache", error);
+      }
+      try {
         await syncPartnerDeliveryPricesToListings(partnerId, saved, responseCatalog.locations);
       } catch (error) {
         console.error("[partners/delivery-prefs PUT] listing sync", error);
