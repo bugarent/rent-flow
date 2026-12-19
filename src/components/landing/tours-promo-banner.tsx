@@ -5,18 +5,13 @@ import { useEffect } from "react";
 import { usePreferences } from "@/components/providers/preferences-context";
 
 const ALT: Record<string, string> = {
-  en: "Hikers on a rocky mountain trail above a green alpine valley",
-  ka: "მოლაშქრეები კლდოვან მთის ბილიკზე, მწვანე ალპური ხეობის თავზე",
-  ru: "Туристы на каменистой горной тропе над зелёной альпийской долиной",
+  en: "Jeep tour in the mountains beside a river rafting adventure",
+  ka: "ჯიპ-ტური მთებში და მდინარეზე რაფტინგი",
+  ru: "Джип-тур в горах рядом с рафтингом на реке",
 };
 
-/**
- * Category cards use a 16/10 photo plus title and CTA chrome.
- * These heights follow that card so the tours banner stays the same size
- * on phone, tablet and desktop without extra vertical space.
- */
-const BANNER_HEIGHT =
-  "h-[calc((100vw-2rem)*10/16+7.625rem)] sm:h-[calc(((min(100vw-2rem,72rem)-1.25rem)/2)*10/16+8rem)] lg:h-[calc(((min(100vw-2rem,72rem)-4.5rem)/4)*10/16+8.0625rem)]";
+/** Compact strip: shorter than the category cards, tall enough for copy + CTA. */
+const BANNER_HEIGHT = "h-[13.25rem] sm:h-[14.25rem] lg:h-[16rem]";
 
 /** One tours strip between the hero search and the car categories. */
 export function ToursPromoBanner() {
@@ -45,22 +40,22 @@ export function ToursPromoBanner() {
         >
           <span className={`relative block w-full overflow-hidden ${BANNER_HEIGHT}`}>
             <picture>
-              <source srcSet="/images/tours/tour-hike.avif" type="image/avif" />
+              <source srcSet="/images/tours/tour-home-adventure.avif" type="image/avif" />
               <img
-                src="/images/tours/tour-hike.webp"
+                src="/images/tours/tour-home-adventure.webp"
                 alt={ALT[locale] ?? ALT.en}
-                width={960}
-                height={720}
+                width={1280}
+                height={427}
                 decoding="async"
-                className="absolute inset-0 h-full w-full object-cover object-[center_42%]"
+                className="absolute inset-0 h-full w-full object-cover object-[center_48%] lg:object-[center_28%]"
               />
             </picture>
             <span
               aria-hidden
               className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071426]/62 via-[#071426]/28 to-[#071426]/8"
             />
-            <span className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:p-5">
-              <span className="max-w-2xl text-sm font-medium leading-relaxed text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)] sm:text-base">
+            <span className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:p-4">
+              <span className="max-w-2xl text-sm font-medium leading-snug text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)] sm:leading-relaxed sm:text-base">
                 {dictionary.home.toursPromoBody}
               </span>
               <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-[#1d6fe8] px-4 text-sm font-extrabold text-white shadow-sm group-hover:bg-[#1558c0]">

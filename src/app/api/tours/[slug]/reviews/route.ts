@@ -26,7 +26,7 @@ export async function POST(
     scoreAccess: clampReviewScore(row.scoreAccess),
   };
   if (!scores.scorePrice || !scores.scoreService || !scores.scoreOrganization || !scores.scoreAccess) {
-    return NextResponse.json({ error: "Choose a score from 1 to 5 for each part." }, { status: 400 });
+    return NextResponse.json({ error: "Choose a score from 1 to 10 for each part." }, { status: 400 });
   }
   const locale = row.locale === "ka" || row.locale === "ru" ? row.locale : "en";
   try {

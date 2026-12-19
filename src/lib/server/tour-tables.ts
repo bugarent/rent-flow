@@ -107,6 +107,48 @@ const REVIEW_STATEMENTS = [
 
 let ready: Promise<void> | null = null;
 
+/** Double stored 1–5 tour scores once so a former 5 stays a perfect rating on the 10-point scale. */
+async function migrateTourReviewScoresToTen() {
+  await prisma.$executeRawUnsafe(
+    `CREATE TABLE IF NOT EXISTS "tour_schema_flags" (
+      "key" TEXT NOT NULL,
+      "value" TEXT NOT NULL,
+      CONSTRAINT "tour_schema_flags_pkey" PRIMARY KEY ("key")
+    )`,
+  );
+  await prisma.$transaction(async (tx) => {
+    await tx.$executeRawUnsafe(
+      `INSERT INTO "tour_schema_flags" ("key", "value") VALUES ('tourReviewScoreScale', 'pending') ON CONFLICT ("key") DO NOTHING`,
+    );
+    const rows = await tx.$queryRawUnsafe<{ value: string }[]>(
+      `SELECT "value" FROM "tour_schema_flags" WHERE "key" = 'tourReviewScoreScale' FOR UPDATE`,
+    );
+    if (rows[0]?.value === "10") return;
+    await tx.$executeRawUnsafe(
+      `UPDATE "tour_reviews"
+       SET
+         "scorePrice" = "scorePrice" * 2,
+         "scoreService" = "scoreService" * 2,
+         "scoreOrganization" = "scoreOrganization" * 2,
+         "scoreAccess" = "scoreAccess" * 2,
+         "scoreOverall" = "scoreOverall" * 2`,
+    );
+    await tx.$executeRawUnsafe(
+      `UPDATE "tour_review_stats"
+       SET
+         "averageScore" = "averageScore" * 2,
+         "avgPrice" = "avgPrice" * 2,
+         "avgService" = "avgService" * 2,
+         "avgOrganization" = "avgOrganization" * 2,
+         "avgAccess" = "avgAccess" * 2`,
+    );
+    await tx.$executeRawUnsafe(
+      `INSERT INTO "tour_schema_flags" ("key", "value") VALUES ('tourReviewScoreScale', '10')
+       ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value"`,
+    );
+  });
+}
+
 /** Create tour tables without `prisma db push`, which would drop the raw HostedFile table. */
 export function ensureTourTables(): Promise<void> {
   if (!ready) {
@@ -151,6 +193,7 @@ export function ensureTourTables(): Promise<void> {
         `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "paymentOrderId" TEXT NOT NULL DEFAULT ''`,
       );
       await Promise.all(REVIEW_STATEMENTS.map((sql) => prisma.$executeRawUnsafe(sql)));
+      await migrateTourReviewScoresToTen();
     })().catch((error: unknown) => {
       ready = null;
       throw error;

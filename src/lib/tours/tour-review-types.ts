@@ -58,9 +58,14 @@ export const EMPTY_REVIEW_SUMMARY: TourReviewSummary = {
   avgAccess: 0,
 };
 
+export const TOUR_REVIEW_SCORE_MIN = 1;
+export const TOUR_REVIEW_SCORE_MAX = 10;
+export const TOUR_REVIEW_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+export const TOUR_REVIEW_SCORES_DESC = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1] as const;
+
 export function clampReviewScore(value: unknown): number | null {
   const score = Number(value);
-  if (!Number.isInteger(score) || score < 1 || score > 5) return null;
+  if (!Number.isInteger(score) || score < TOUR_REVIEW_SCORE_MIN || score > TOUR_REVIEW_SCORE_MAX) return null;
   return score;
 }
 
@@ -78,10 +83,10 @@ export function reviewLevelLabel(locale: string, average: number, count: number)
   if (count <= 0 || average <= 0) {
     return uiText(locale, "No ratings yet", "შეფასება ჯერ არ არის", "Оценок пока нет");
   }
-  if (average >= 4.5) return uiText(locale, "Excellent", "შესანიშნავი", "Отлично");
-  if (average >= 4) return uiText(locale, "Very good", "ძალიან კარგი", "Очень хорошо");
-  if (average >= 3.5) return uiText(locale, "Good", "კარგი", "Хорошо");
-  if (average >= 3) return uiText(locale, "Fair", "დამაკმაყოფილებელი", "Удовлетворительно");
+  if (average >= 9) return uiText(locale, "Excellent", "შესანიშნავი", "Отлично");
+  if (average >= 8) return uiText(locale, "Very good", "ძალიან კარგი", "Очень хорошо");
+  if (average >= 7) return uiText(locale, "Good", "კარგი", "Хорошо");
+  if (average >= 6) return uiText(locale, "Fair", "დამაკმაყოფილებელი", "Удовлетворительно");
   return uiText(locale, "Poor", "სუსტი", "Слабо");
 }
 

@@ -6,6 +6,9 @@ import {
   commentCountLabel,
   ratingCountLabel,
   reviewCriterionLabel,
+  TOUR_REVIEW_SCORE_MAX,
+  TOUR_REVIEW_SCORES,
+  TOUR_REVIEW_SCORES_DESC,
   type PublicTourReview,
   type TourReviewScores,
   type TourReviewSummary,
@@ -28,7 +31,7 @@ function ScorePicker({
     <div className="min-w-0">
       <p className="mb-1 text-xs font-bold text-slate-600">{label}</p>
       <div className="flex flex-wrap gap-1" role="group" aria-label={label}>
-        {[1, 2, 3, 4, 5].map((score) => (
+        {TOUR_REVIEW_SCORES.map((score) => (
           <button
             key={score}
             type="button"
@@ -47,7 +50,7 @@ function ScorePicker({
 }
 
 function CriterionBar({ label, value }: { label: string; value: number }) {
-  const width = Math.max(0, Math.min(100, (value / 5) * 100));
+  const width = Math.max(0, Math.min(100, (value / TOUR_REVIEW_SCORE_MAX) * 100));
   return (
     <div className="min-w-0">
       <div className="mb-1 flex items-center justify-between gap-2 text-xs font-bold text-slate-600">
@@ -121,7 +124,7 @@ export function TourReviewsPanel({
     setError("");
     setNotice("");
     if (CRITERIA.some((key) => scores[key] < 1)) {
-      setError(tx("Score each part from 1 to 5.", "თითოეულ ნაწილს 1-დან 5-მდე ქულა მიეცით.", "Поставьте оценку от 1 до 5 по каждому пункту."));
+      setError(tx("Score each part from 1 to 10.", "თითოეულ ნაწილს 1-დან 10-მდე ქულა მიეცით.", "Поставьте оценку от 1 до 10 по каждому пункту."));
       return;
     }
     setBusy(true);
@@ -168,7 +171,7 @@ export function TourReviewsPanel({
           <span className="mb-1 block text-xs font-bold text-slate-600">{tx("Score", "ქულა", "Оценка")}</span>
           <select className={fieldClass} value={score} onChange={(event) => setScore(event.target.value)}>
             <option value="all">{tx("All scores", "ყველა ქულა", "Все оценки")}</option>
-            {[5, 4, 3, 2, 1].map((item) => (
+            {TOUR_REVIEW_SCORES_DESC.map((item) => (
               <option key={item} value={item}>{item}</option>
             ))}
           </select>

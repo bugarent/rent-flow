@@ -5,6 +5,8 @@ import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { uiLocaleTag, uiText } from "@/lib/i18n/ui-text";
 import {
   reviewCriterionLabel,
+  TOUR_REVIEW_SCORE_MAX,
+  TOUR_REVIEW_SCORES_DESC,
   type TourReviewAdminRow,
   type TourReviewOverview,
   type TourReviewScores,
@@ -46,10 +48,10 @@ export function TourReviewsManager({
   const [authorName, setAuthorName] = useState("");
   const [comment, setComment] = useState("");
   const [scores, setScores] = useState<TourReviewScores>({
-    scorePrice: 5,
-    scoreService: 5,
-    scoreOrganization: 5,
-    scoreAccess: 5,
+    scorePrice: TOUR_REVIEW_SCORE_MAX,
+    scoreService: TOUR_REVIEW_SCORE_MAX,
+    scoreOrganization: TOUR_REVIEW_SCORE_MAX,
+    scoreAccess: TOUR_REVIEW_SCORE_MAX,
   });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -171,7 +173,7 @@ export function TourReviewsManager({
             <label key={key} className="block min-w-0">
               <span className="mb-1 block text-xs font-bold text-slate-600">{reviewCriterionLabel(locale, key)}</span>
               <select className={fieldClass} value={scores[key]} onChange={(event) => setScores((prev) => ({ ...prev, [key]: Number(event.target.value) }))}>
-                {[5, 4, 3, 2, 1].map((score) => (
+                {TOUR_REVIEW_SCORES_DESC.map((score) => (
                   <option key={score} value={score}>{score}</option>
                 ))}
               </select>
