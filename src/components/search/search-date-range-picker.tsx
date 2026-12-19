@@ -55,21 +55,6 @@ function weekdayLabels(locale: string) {
   });
 }
 
-const HINTS: Record<string, { start: string; end: string }> = {
-  en: {
-    start: "Tap pick-up — return is set +3 days (you can change it)",
-    end: "Tap to change your drop-off date",
-  },
-  ka: {
-    start: "აირჩიეთ აღება — დაბრუნება +3 დღე (შეგიძლიათ შეცვალოთ)",
-    end: "შეცვალეთ დაბრუნების თარიღი",
-  },
-  ru: {
-    start: "Выберите получение — возврат +3 дня (можно изменить)",
-    end: "Измените дату возврата",
-  },
-};
-
 export function SearchDateRangePicker({
   initialField,
   pickupDate,
@@ -93,10 +78,11 @@ export function SearchDateRangePicker({
   onApply: (range: { pickupDate: string; dropoffDate: string }) => void;
   onClose: () => void;
 }) {
-  const [phase, setPhase] = useState<"start" | "end">(initialField === "pickup" ? "start" : "end");
+  const [awaitingEnd, setAwaitingEnd] = useState(false);
   const [start, setStart] = useState(pickupDate);
   const [end, setEnd] = useState<string | null>(dropoffDate || null);
   const [hoverIso, setHoverIso] = useState<string | null>(null);
+  const phase = awaitingEnd ? "end" : "start";
   const [viewMonth, setViewMonth] = useState(() =>
     monthStart(
       parseIso(initialField === "pickup" ? pickupDate : dropoffDate) ||
@@ -105,7 +91,6 @@ export function SearchDateRangePicker({
     ),
   );
   const weekdays = useMemo(() => weekdayLabels(locale), [locale]);
-  const hints = HINTS[locale] || HINTS.en;
   const minMonth = monthStart(parseIso(minDate) || new Date());
   const canGoPrev = viewMonth > minMonth;
 
@@ -129,26 +114,20 @@ export function SearchDateRangePicker({
     return out;
   }, [viewMonth]);
 
-  const rangeEnd = phase === "end" && hoverIso && hoverIso >= start ? hoverIso : end;
+  const rangeEnd = awaitingEnd && hoverIso && hoverIso >= start ? hoverIso : end;
   const todayIso = toIso(new Date());
-
-  function addDaysIso(iso: string, days: number) {
-    const base = parseIso(iso);
-    if (!base) return iso;
-    base.setDate(base.getDate() + days);
-    return toIso(base);
-  }
 
   function pick(iso: string) {
     if (iso < minDate) return;
-    // Choosing pick-up auto-fills return = pick-up + 3 days (guest can reopen to change).
-    if (phase === "start" || iso < start) {
-      const autoEnd = addDaysIso(iso, 3);
+    // First tap sets pick-up. Second tap sets drop-off. The next tap starts a new range.
+    if (!awaitingEnd || iso < start) {
       setStart(iso);
-      setEnd(autoEnd);
-      onApply({ pickupDate: iso, dropoffDate: autoEnd });
+      setEnd(null);
+      setAwaitingEnd(true);
       return;
     }
+    setEnd(iso);
+    setAwaitingEnd(false);
     onApply({ pickupDate: start, dropoffDate: iso });
   }
 
@@ -163,7 +142,7 @@ export function SearchDateRangePicker({
       role="dialog"
       aria-modal="true"
     >
-      <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-sm overflow-y-auto rounded-2xl bg-white text-slate-800 shadow-2xl">
+      <div className="max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white text-slate-800 shadow-2xl">
         <div className="flex items-start gap-2 border-b border-slate-100 p-3">
           <div className="grid min-w-0 flex-1 grid-cols-2 gap-2">
             {(
@@ -175,7 +154,7 @@ export function SearchDateRangePicker({
               <button
                 key={tile.key}
                 type="button"
-                onClick={() => setPhase(tile.key)}
+                onClick={() => setAwaitingEnd(tile.key === "end")}
                 className={cn(
                   "min-w-0 rounded-xl border-2 px-3 py-2 text-left transition",
                   phase === tile.key ? "border-[#1d6fe8] bg-sky-50" : "border-slate-200",
@@ -199,10 +178,6 @@ export function SearchDateRangePicker({
         </div>
 
         <div className="p-3">
-          <p className="mb-2 text-center text-sm font-bold text-[#1d6fe8]">
-            {phase === "start" ? hints.start : hints.end}
-          </p>
-
           <div className="mb-2 flex items-center justify-between gap-1">
             <button
               type="button"

@@ -15,7 +15,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { prefetchFullRoute } from "@/lib/client/prefetch-route";
-import { CalendarDays, ChevronDown, Clock3, Globe, MapPin, Plane, PlaneTakeoff } from "lucide-react";
+import { CalendarDays, Clock3, Globe, MapPin, Plane, PlaneTakeoff } from "lucide-react";
 import type { CatalogAirport } from "@/lib/catalog/airports";
 import { findSearchPlace, isCityLocationCode } from "@/lib/catalog/search-places";
 import { defaultSearchDateRange } from "@/lib/catalog/default-search-dates";
@@ -313,13 +313,6 @@ function CountryPicker({
             <span className="truncate text-slate-500">{dictionary.home.searchCountryPlaceholder}</span>
           )}
         </span>
-        <ChevronDown
-          className={`h-5 w-5 shrink-0 transition-transform ${
-            open ? "rotate-180 text-[#e67e22]" : "text-[#e67e22]"
-          }`}
-          strokeWidth={2.75}
-          aria-hidden
-        />
       </button>
       {list}
     </div>
@@ -362,7 +355,7 @@ function DateTimeField({
           value={time}
           aria-label={timeLabel}
           onChange={(e) => onTimeChange(e.target.value)}
-          className="min-h-7 w-[4.75rem] shrink-0 bg-transparent text-sm font-medium text-slate-800 outline-none"
+          className="min-h-7 w-[4.25rem] shrink-0 appearance-none bg-transparent text-sm font-medium text-slate-800 outline-none"
           required
         >
           {TIME_OPTIONS.map((value) => (
@@ -1081,8 +1074,6 @@ export function AirportSearch({
     "mb-0.5 block text-left text-[10px] font-semibold leading-none text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
   const labelBelowClass =
     "mt-1 block text-left text-[10px] font-semibold leading-none text-white/95 [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
-  const labelBelowCenterClass =
-    "mt-0 text-[10px] font-semibold leading-none text-white/95 [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
 
   return (
     <div
@@ -1133,6 +1124,7 @@ export function AirportSearch({
               )}
             >
               <div className="min-w-0">
+                <span className={labelClass}>{dictionary.home.pickupLocation}</span>
                 <FieldShell tone="light" icon={<PlaneTakeoff className="h-3.5 w-3.5" />}>
                   <LocationPicker
                     tone="light"
@@ -1148,29 +1140,27 @@ export function AirportSearch({
                 </FieldShell>
               </div>
               {differentDropoff ? (
-                <div className="min-w-0">
-                  <FieldShell tone="light" icon={<MapPin className="h-3.5 w-3.5" />}>
-                    <LocationPicker
-                      tone="light"
-                      options={dropoffChoices}
-                      value={dropoff === SAME_AS_PICKUP ? "" : dropoff}
-                      onChange={setDropoff}
-                      placeholder={dictionary.home.selectPickup}
-                      ariaLabel={dictionary.home.dropoffLocation}
-                      required
-                      airportsGroup={useLocationGroups ? dictionary.home.airportsGroup : undefined}
-                      citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
-                    />
-                  </FieldShell>
-                </div>
+              <div className="min-w-0">
+                <span className={labelClass}>{dictionary.home.dropoffLocation}</span>
+                <FieldShell tone="light" icon={<MapPin className="h-3.5 w-3.5" />}>
+                  <LocationPicker
+                    tone="light"
+                    options={dropoffChoices}
+                    value={dropoff === SAME_AS_PICKUP ? "" : dropoff}
+                    onChange={setDropoff}
+                    placeholder={dictionary.home.selectPickup}
+                    ariaLabel={dictionary.home.dropoffLocation}
+                    required
+                    airportsGroup={useLocationGroups ? dictionary.home.airportsGroup : undefined}
+                    citiesGroup={useLocationGroups ? dictionary.home.citiesGroup : undefined}
+                  />
+                </FieldShell>
+              </div>
               ) : null}
             </div>
 
-            <div className="grid min-h-7 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-1 gap-y-0.5 pe-0.5 ps-0.5">
-              <span className={cn(labelBelowCenterClass, "min-w-0 truncate justify-self-start")}>
-                {dictionary.home.pickupLocation}
-              </span>
-              <label className="flex max-w-full cursor-pointer items-center justify-center gap-1.5 justify-self-center px-0.5">
+            <div className="flex min-h-7 items-center justify-end gap-x-1 pe-0.5 ps-0.5">
+              <label className="flex max-w-full cursor-pointer items-center justify-center gap-1.5 px-0.5">
                 <input
                   type="checkbox"
                   checked={differentDropoff}
@@ -1190,16 +1180,6 @@ export function AirportSearch({
                   {dictionary.home.differentDropoff}
                 </span>
               </label>
-              <span
-                className={cn(
-                  labelBelowCenterClass,
-                  "min-w-0 truncate justify-self-end text-right",
-                  !differentDropoff && "invisible",
-                )}
-                aria-hidden={!differentDropoff}
-              >
-                {dictionary.home.dropoffLocation}
-              </span>
             </div>
 
             {pickupIsCity ? (
@@ -1236,6 +1216,7 @@ export function AirportSearch({
 
             <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2">
               <label className="block min-w-0">
+                <span className={labelClass}>{dictionary.home.pickupDateShort}</span>
                 <DateTimeField
                   dateLabel={formatRangeDay(pickupDate, locale)}
                   timeLabel={`${dictionary.home.pickupDateShort} — ${pickupTime}`}
@@ -1247,9 +1228,9 @@ export function AirportSearch({
                     setPickupTime(value);
                   }}
                 />
-                <span className={labelBelowClass}>{dictionary.home.pickupDateShort}</span>
               </label>
               <label className="block min-w-0">
+                <span className={labelClass}>{dictionary.home.dropoffDateShort}</span>
                 <DateTimeField
                   dateLabel={formatRangeDay(dropoffDate, locale)}
                   timeLabel={`${dictionary.home.dropoffDateShort} — ${dropoffTime}`}
@@ -1258,7 +1239,6 @@ export function AirportSearch({
                   isTimeDisabled={(value) => dropoffDate === pickupDate && value <= pickupTime}
                   onTimeChange={setDropoffTime}
                 />
-                <span className={labelBelowClass}>{dictionary.home.dropoffDateShort}</span>
               </label>
             </div>
           </div>
@@ -1305,7 +1285,6 @@ export function AirportSearch({
             setPickupDate(slot.date);
             setPickupTime(slot.time);
             setDropoffDate(clampDateToMin(range.dropoffDate, slot.date));
-            setCalendarField(null);
           }}
         />
       ) : null}

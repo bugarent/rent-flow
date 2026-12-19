@@ -42,7 +42,7 @@ function CategoryCard({
       className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
       aria-hidden={loopCopy || undefined}
     >
-      <div className="relative aspect-[16/10] w-full bg-slate-100">
+      <div className="relative aspect-[16/10] w-full bg-white [&_img]:brightness-110 [&_img]:contrast-125 [&_img]:saturate-150">
         <CardImage src={category.imageUrl} alt={name} />
       </div>
       <div className="flex flex-1 flex-col p-4 sm:p-5">

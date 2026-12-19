@@ -165,10 +165,10 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             : "sticky top-0 z-[100] border-b border-slate-200 bg-white"
         }
       >
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-2 px-3 py-2 sm:h-[76px] sm:flex-nowrap sm:gap-4 sm:px-4 sm:py-0 lg:h-[84px] lg:gap-5 lg:px-6">
+        <div className="mx-auto flex max-w-[1240px] flex-nowrap items-center gap-1.5 px-3 py-1 sm:h-[76px] sm:gap-4 sm:px-4 sm:py-0 lg:h-[84px] lg:gap-5 lg:px-6">
           <Link
             href="/"
-            className={`${headerChipClass} h-12 min-h-12 w-full min-w-0 max-w-full shrink-0 basis-full justify-start gap-2 px-2.5 sm:h-14 sm:min-h-14 sm:w-auto sm:flex-none sm:basis-auto sm:gap-3.5 sm:px-6 lg:h-[60px] lg:min-h-[60px] lg:px-7`}
+            className={`${headerChipClass} h-9 min-h-9 min-w-0 flex-1 justify-start gap-1.5 px-2 sm:h-14 sm:min-h-14 sm:w-auto sm:flex-none sm:gap-3.5 sm:px-6 lg:h-[60px] lg:min-h-[60px] lg:px-7`}
             onClick={(e) => {
               setOpen(false);
               rememberHomeTop();
@@ -183,10 +183,10 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             }}
             aria-label="Rent Airport Cars — home"
           >
-            <BrandLogo size="xl" />
+            <BrandLogo size="lg" className="max-sm:[&_img]:h-8 max-sm:[&_img]:w-8 max-sm:[&_span]:text-[12px]" />
           </Link>
 
-          <div className="flex h-9 w-full min-w-0 items-center justify-end gap-1.5 sm:ms-auto sm:h-11 sm:w-auto sm:gap-3 lg:gap-4">
+          <div className="ms-auto flex h-8 w-auto min-w-0 items-center justify-end gap-1 sm:h-11 sm:gap-3 lg:gap-4">
             {!hideCustomerNav ? (
               <div className="hidden min-w-0 items-center gap-2 md:flex lg:gap-3">
                 <span className="inline-flex items-center gap-2 lg:gap-3">
