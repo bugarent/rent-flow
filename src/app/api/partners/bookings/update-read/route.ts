@@ -4,6 +4,7 @@ import {
   isPartnerBookingUpdated,
   markPartnerBookingUpdateRead,
 } from "@/lib/server/partner-booking-update-store";
+import { listFleetPartnerUpdatedUnreadIds } from "@/lib/server/partner-booking-update-unread";
 
 export async function POST(req: Request) {
   const session = await getPartnerSession();
@@ -35,7 +36,19 @@ export async function GET(req: Request) {
   }
   const bookingId = String(new URL(req.url).searchParams.get("bookingId") || "").trim();
   if (!bookingId) {
-    return NextResponse.json({ error: "bookingId required" }, { status: 400 });
+    try {
+      const unreadIds = await listFleetPartnerUpdatedUnreadIds(session);
+      return NextResponse.json(
+        { unreadTotal: unreadIds.length, unreadIds },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    } catch (error) {
+      console.warn("[partners/bookings/update-read] list", error);
+      return NextResponse.json(
+        { unreadTotal: 0, unreadIds: [] },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
   }
   const updatedUnread = await isPartnerBookingUpdated(bookingId);
   return NextResponse.json(

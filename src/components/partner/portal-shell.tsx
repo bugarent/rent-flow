@@ -11,6 +11,7 @@ import {
 } from "@/components/partner/partner-extras-gate";
 import { PartnerIdleLogout } from "@/components/partner/partner-idle-logout";
 import { PartnerRemoderationBanner } from "@/components/partner/partner-remoderation-banner";
+import { PartnerUnreadTabBlink } from "@/components/partner/partner-unread-tab-blink";
 import { PARTNER_BASE, PARTNER_LOGIN, PARTNER_REGISTER, PARTNER_VERIFY } from "@/lib/routes";
 import { HERO_BACKGROUND_URL } from "@/lib/brand";
 import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
@@ -82,6 +83,7 @@ function PartnerCabinetFrame({
       )}
     >
       <PartnerIdleLogout />
+      <PartnerUnreadTabBlink initialPrimarySector={initialPrimarySector} />
       {!ownBg ? (
         <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden>
           <div

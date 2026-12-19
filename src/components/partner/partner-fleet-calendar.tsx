@@ -1251,9 +1251,13 @@ export function PartnerFleetCalendar() {
                               method: "POST",
                               headers: { "Content-Type": "application/json" },
                               body: JSON.stringify({ bookingId: b.id }),
-                            }).catch(() => {
-                              /* best-effort */
-                            });
+                            })
+                              .then(() => {
+                                window.dispatchEvent(new Event("rac-partner-booking-unread"));
+                              })
+                              .catch(() => {
+                                /* best-effort */
+                              });
                           }
                         }}
                         className={cn(

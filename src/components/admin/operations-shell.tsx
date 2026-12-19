@@ -6,6 +6,7 @@ import {
   type AdminNavUnreadSeed,
 } from "@/components/admin/operations-nav";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
+import { AdminUnreadTabBlink } from "@/components/admin/admin-unread-tab-blink";
 import { ADMIN_LOGIN } from "@/lib/routes";
 
 export function AdminOperationsShell({
@@ -27,6 +28,7 @@ export function AdminOperationsShell({
       className="flex min-h-screen min-w-0 flex-col overflow-x-clip bg-slate-100"
     >
       <AdminOperationsNav initialUnread={initialUnread} />
+      <AdminUnreadTabBlink />
       <div className="min-w-0 flex-1 overflow-x-clip">{children}</div>
     </div>
   );

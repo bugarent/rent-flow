@@ -13,6 +13,7 @@ import {
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
 import { ADMIN_UNREAD_REFRESH_EVENT } from "@/lib/admin/admin-unread-events";
+import { publishAdminUnreadSnapshot } from "@/lib/admin/admin-unread-snapshot";
 import { cn } from "@/lib/utils";
 import { uiText } from "@/lib/i18n/ui-text";
 import { getAdminChatSoundId, playChatSound } from "@/lib/chat-notification-sound";
@@ -74,6 +75,21 @@ export function AdminOperationsNav({
   }, [pathname]);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && (window as Window & { __racAdminUnreadSnapshot?: unknown }).__racAdminUnreadSnapshot) {
+      return;
+    }
+    publishAdminUnreadSnapshot({
+      chat: Number(initialUnread?.chat) || 0,
+      bookings: Number(initialUnread?.bookings) || 0,
+      refunds: Number(initialUnread?.refunds) || 0,
+      moderation: Number(initialUnread?.moderation) || 0,
+      partners: Number(initialUnread?.partners) || 0,
+      businessPartners: Number(initialUnread?.businessPartners) || 0,
+      tourBookings: 0,
+    });
+  }, [initialUnread]);
+
+  useEffect(() => {
     let cancelled = false;
     const load = async () => {
       try {
@@ -121,6 +137,15 @@ export function AdminOperationsNav({
         setPartnersUnread(nextPartners);
         setBusinessPartnerUnread(nextBp);
         setTourBookingUnread(nextTourBookings);
+        publishAdminUnreadSnapshot({
+          chat: nextChat,
+          bookings: nextBookings,
+          refunds: nextRefunds,
+          moderation: nextModeration,
+          partners: nextPartners,
+          businessPartners: nextBp,
+          tourBookings: nextTourBookings,
+        });
       } catch {
         /* ignore */
       }
@@ -129,12 +154,12 @@ export function AdminOperationsNav({
     const onRefresh = () => void load();
     window.addEventListener(ADMIN_UNREAD_REFRESH_EVENT, onRefresh);
     const onVisibility = () => {
-      if (document.visibilityState === "visible") void load();
+      void load();
     };
     document.addEventListener("visibilitychange", onVisibility);
-    // Fast poll while the tab is open so new partner/listing items yellow the nav immediately.
+    // Keep polling while the tab is hidden so a new unread item can flash the favicon.
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
+      void load();
     }, 2000);
     return () => {
       cancelled = true;
