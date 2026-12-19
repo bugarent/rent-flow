@@ -214,7 +214,9 @@ export function PartnerDeliveryPanel({ tourCabinet = false }: { tourCabinet?: bo
       </div>
 
       <main className="mx-auto max-w-6xl px-3 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-4">
-        <p className="mb-4 text-sm text-slate-600">{t.help}</p>
+        {tourCabinet ? null : (
+          <p className="mb-4 text-sm text-slate-600">{t.help}</p>
+        )}
         {error || loadFailed ? (
           <p className="mb-3 text-sm font-medium text-red-600">{error || t.errLoad}</p>
         ) : null}
