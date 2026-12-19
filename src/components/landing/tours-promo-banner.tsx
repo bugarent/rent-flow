@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { usePreferences } from "@/components/providers/preferences-context";
+import { prefetchFullRoute } from "@/lib/client/prefetch-route";
 
 const ALT: Record<string, string> = {
   en: "Jeep tour in the mountains beside a river rafting adventure",
@@ -15,15 +17,17 @@ const BANNER_HEIGHT = "h-[13.25rem] sm:h-[14.25rem] lg:h-[16rem]";
 
 /** One tours strip between the hero search and the car categories. */
 export function ToursPromoBanner() {
+  const router = useRouter();
   const { dictionary, locale } = usePreferences();
   const title = dictionary.home.toursPromoTitle;
 
   useEffect(() => {
+    prefetchFullRoute(router, "/tours");
     if (typeof window === "undefined") return;
     if (window.location.hash !== "#tours") return;
     const node = document.getElementById("tours");
     if (node) node.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, []);
+  }, [router]);
 
   return (
     <section
@@ -35,7 +39,9 @@ export function ToursPromoBanner() {
 
         <Link
           href="/tours"
-          prefetch={false}
+          onPointerEnter={() => prefetchFullRoute(router, "/tours")}
+          onFocus={() => prefetchFullRoute(router, "/tours")}
+          onTouchStart={() => prefetchFullRoute(router, "/tours")}
           className="group relative block overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d6fe8]"
         >
           <span className={`relative block w-full overflow-hidden ${BANNER_HEIGHT}`}>

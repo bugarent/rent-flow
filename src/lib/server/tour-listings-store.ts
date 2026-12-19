@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import { ensureTourTables } from "@/lib/server/tour-tables";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
@@ -184,7 +185,7 @@ export async function listPartnerCabinetTours(partnerId: string, partnerCode: st
   return [...listed, ...extras.filter((tour) => !seen.has(tour.slug))].sort((a, b) => a.title.localeCompare(b.title));
 }
 
-export async function getCatalogTour(slug: string): Promise<DedicatedTour | null> {
+async function loadCatalogTour(slug: string): Promise<DedicatedTour | null> {
   const key = slug.trim().toLowerCase();
   try {
     await ensureTourTables();
@@ -199,6 +200,8 @@ export async function getCatalogTour(slug: string): Promise<DedicatedTour | null
   const { getUnclaimedCarTour } = await import("@/lib/server/tour-car-listings");
   return getUnclaimedCarTour(key);
 }
+
+export const getCatalogTour = cache(loadCatalogTour);
 
 export async function resolveTourPartner(): Promise<{ partnerId: string; partnerCode: string } | null> {
   try {

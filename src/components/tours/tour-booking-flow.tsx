@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CardImage } from "@/components/ui/site-image";
+import { TourCardImage } from "@/components/tours/tour-card-image";
 import { TourReviewSummaryLine } from "@/components/tours/tour-review-counts";
 import { TourReviewsModal } from "@/components/tours/tour-reviews-modal";
 import { uiText } from "@/lib/i18n/ui-text";
@@ -152,13 +152,13 @@ export function TourBookingFlow({
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(18rem,0.8fr)]">
         <div className="min-w-0">
           <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-slate-100">
-            <CardImage src={tour.imageUrls[0]} alt={tour.imageAlt || tour.title} loading="eager" />
+            <TourCardImage src={tour.imageUrls[0]} alt={tour.imageAlt || tour.title} priority />
           </div>
           {tour.imageUrls.length > 1 ? (
             <ul className="mt-2 flex gap-2 overflow-x-auto">
               {tour.imageUrls.map((url) => (
                 <li key={url} className="relative h-16 w-24 shrink-0 overflow-hidden rounded-lg bg-slate-100">
-                  <CardImage src={url} alt={tour.imageAlt || tour.title} />
+                  <TourCardImage src={url} alt={tour.imageAlt || tour.title} />
                 </li>
               ))}
             </ul>

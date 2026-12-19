@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, MapPin, Search } from "lucide-react";
+import { TourCardImage } from "@/components/tours/tour-card-image";
 import { TourReviewCountLine, tourReviewPageLine } from "@/components/tours/tour-review-counts";
 import { ToursBanner } from "@/components/tours/tours-banner";
-import { CardImage } from "@/components/ui/site-image";
 import { usePreferences } from "@/components/providers/preferences-context";
+import { prefetchFullRoute, useIntentPrefetch } from "@/lib/client/prefetch-route";
 import { placeLabel, regionName } from "@/lib/i18n/place-label";
 import { uiText } from "@/lib/i18n/ui-text";
 import { toursCatalogHeading, toursHeroImageAlt, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
@@ -56,6 +57,7 @@ export function ToursExplorer({
   reviewTotals?: TourReviewCounts;
 }) {
   const router = useRouter();
+  const prefetch = useIntentPrefetch();
   const { dictionary, locale, formatPrice } = usePreferences();
   const [place, setPlace] = useState(activePlace?.code || "");
   const [tripDate, setTripDate] = useState(date);
@@ -79,6 +81,22 @@ export function ToursExplorer({
   };
 
   const otherPlaces = places.filter((card) => card.code !== activePlace?.code);
+
+  useEffect(() => {
+    const warm = () => {
+      if (activePlace) {
+        for (const tour of tours.slice(0, 8)) {
+          if (tour.slug) prefetchFullRoute(router, `/tours/${tour.slug}`);
+        }
+        return;
+      }
+      for (const card of places.slice(0, 8)) {
+        prefetchFullRoute(router, tourPlacePath(card.code));
+      }
+    };
+    const id = window.setTimeout(warm, 0);
+    return () => window.clearTimeout(id);
+  }, [activePlace, places, router, tours]);
 
   return (
     <div className="min-w-0 bg-white">
@@ -230,10 +248,11 @@ export function ToursExplorer({
                     <li key={tour.id} className="min-w-0">
                       <Link
                         href={href}
+                        {...prefetch(href)}
                         className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#1d6fe8]/40 hover:shadow-md"
                       >
                         <div className="relative aspect-[16/10] bg-slate-100">
-                          <CardImage src={tour.imageUrl} alt={tour.title} />
+                          <TourCardImage src={tour.imageUrl} alt={tour.title} priority />
                         </div>
                         <div className="flex min-w-0 flex-1 flex-col p-3">
                           <p className="line-clamp-2 text-base font-extrabold leading-snug text-[#0b1f4b]">
@@ -285,14 +304,15 @@ export function ToursExplorer({
               </p>
             ) : (
               <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {places.map((card) => (
+                {places.map((card, index) => (
                   <li key={card.code} className="min-w-0">
                     <Link
                       href={hrefFor(card.code)}
+                      {...prefetch(hrefFor(card.code))}
                       className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-[#1d6fe8]/40 hover:shadow-md"
                     >
                       <div className="relative aspect-[16/10] bg-slate-100">
-                        <CardImage src={card.imageUrl} alt={placeName(card)} />
+                        <TourCardImage src={card.imageUrl} alt={placeName(card)} priority={index < 8} />
                       </div>
                       <div className="flex min-w-0 flex-col p-3">
                         <p className="flex items-start gap-1.5 text-base font-extrabold leading-snug text-[#0b1f4b]">

@@ -5,6 +5,7 @@ import { buildPageMetadata } from "@/lib/seo/metadata";
 import { getCatalogTour } from "@/lib/server/tour-listings-store";
 import { getTourReviewSummary, listPublishedTourReviews } from "@/lib/server/tour-reviews-store";
 import { readPreferences } from "@/lib/server/preferences";
+import { tourCardSrc } from "@/lib/tours/tour-card-src";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,10 @@ export default async function TourDetailPage({
     tourStartPriceEurForTour(tour, place ? [place] : []),
     getTourBookingSettings(),
   ]);
+  const hero = tourCardSrc(tour.imageUrls[0]);
   return (
+    <>
+      {hero ? <link rel="preload" as="image" href={hero} /> : null}
     <TourBookingFlow
       tour={tour}
       locale={locale}
@@ -66,5 +70,6 @@ export default async function TourDetailPage({
       reviewSummary={reviewSummary}
       reviews={reviews}
     />
+    </>
   );
 }

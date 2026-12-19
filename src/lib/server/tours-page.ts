@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache as reactCache } from "react";
 import { findSearchPlace, isCityLocationCode, normalizeLocationCode } from "@/lib/catalog/search-places";
 import { parseCarDetails } from "@/lib/cars/car-details";
 import { publicListingStatusWhere, publicPartnerWhere } from "@/lib/cars/listing-visibility";
@@ -18,8 +19,12 @@ import { createTtlCache } from "@/lib/server/ttl-cache";
 
 const cache = createTtlCache<ToursCatalog>(60_000);
 const FALLBACK_IMAGE = "/images/tours/tour-hike.webp";
+let catalogGeneration = 0;
+let catalogInflight: Promise<ToursCatalog> | null = null;
 
 export function clearToursPageCache() {
+  catalogGeneration += 1;
+  catalogInflight = null;
   cache.clear();
 }
 
@@ -200,10 +205,16 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
   const { listDeliveryLocations } = await import("@/lib/server/delivery-locations");
   const { approvedPartnerPlaceGroups } = await import("@/lib/server/partner-search-coverage");
   const { readPartnerDeliveryPrefsMap } = await import("@/lib/server/partner-delivery-prefs-store");
-  const [locations, groups, rows] = await Promise.all([
+  const { claimedTourListingKeys } = await import("@/lib/server/tour-car-listings");
+  const { getPublicCountryCovers } = await import("@/lib/server/country-covers-store");
+  const [locations, groups, rows, dedicatedTours, claimed, countryCovers, tourCovers] = await Promise.all([
     listDeliveryLocations({ activeOnly: true }),
     approvedPartnerPlaceGroups(),
     loadTourRows(),
+    listCatalogTours(),
+    claimedTourListingKeys(),
+    getPublicCountryCovers().catch(() => ({})),
+    readTourPlaceCovers().catch(() => ({})),
   ]);
 
   const tourRows = rows.filter((row) => Boolean(readTourStory(parseCarDetails(row.description), row.title)?.title));
@@ -261,20 +272,11 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
     }
   }
 
-  const { claimedTourListingKeys } = await import("@/lib/server/tour-car-listings");
-  const claimed = await claimedTourListingKeys();
   const openCarTours = tours.filter((tour) => !claimed.has(tour.id) && !claimed.has(tour.slug || ""));
 
-  let covers = new Map<string, string>();
-  try {
-    const { getPublicCountryCovers } = await import("@/lib/server/country-covers-store");
-    const map = await getPublicCountryCovers();
-    covers = new Map(
-      Object.entries(map).map(([iso, cover]) => [iso.toUpperCase(), cover.mobileWebp || cover.webp]),
-    );
-  } catch {
-    covers = new Map();
-  }
+  const covers = new Map(
+    Object.entries(countryCovers).map(([iso, cover]) => [iso.toUpperCase(), cover.mobileWebp || cover.webp]),
+  );
 
   const places: TourPlaceCard[] = [];
   for (const loc of locations) {
@@ -301,19 +303,14 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
   }
 
   places.sort((a, b) => b.tourCount - a.tourCount || a.label.localeCompare(b.label));
-  const dedicated = toursToPublicCatalog(await listCatalogTours());
+  const dedicated = toursToPublicCatalog(dedicatedTours);
   const catalogIds = new Set(
     dedicated.tours.flatMap((tour) => [tour.id, tour.slug || ""].filter(Boolean)),
   );
   const visibleCarTours = openCarTours.filter((tour) => !catalogIds.has(tour.id) && !catalogIds.has(tour.slug || ""));
-  try {
-    const coverMap = await readTourPlaceCovers();
-    for (const place of dedicated.places) {
-      const custom = tourPlaceCoverUrl(place.keys, coverMap);
-      if (custom) place.imageUrl = custom;
-    }
-  } catch {
-    /* the card keeps the first tour photo */
+  for (const place of dedicated.places) {
+    const custom = tourPlaceCoverUrl(place.keys, tourCovers);
+    if (custom) place.imageUrl = custom;
   }
   const mergedPlaces = [...dedicated.places];
   for (const place of places) {
@@ -325,9 +322,9 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
   const catalogTours = [...dedicated.tours, ...visibleCarTours];
   try {
     await Promise.race([
-      attachTourStartPrices(catalogTours, mergedPlaces, locations, listingPartnerByOffer),
+      attachTourStartPrices(catalogTours, mergedPlaces, locations, listingPartnerByOffer, dedicatedTours),
       new Promise((_, reject) => {
-        setTimeout(() => reject(new Error("start price timeout")), 4000);
+        setTimeout(() => reject(new Error("start price timeout")), 2500);
       }),
     ]);
   } catch (error) {
@@ -341,14 +338,13 @@ async function attachTourStartPrices(
   places: TourPlaceCard[],
   locations: DeliveryLocationView[],
   listingPartnerByOffer: Map<string, string>,
+  dedicated: Awaited<ReturnType<typeof listCatalogTours>>,
 ) {
   const { startPriceEurForPlace, partnerIdsForTours } = await import(
     "@/lib/server/tour-start-prices"
   );
   const { readPartnerDeliveryPrefsMap } = await import("@/lib/server/partner-delivery-prefs-store");
-  const { listCatalogTours } = await import("@/lib/server/tour-listings-store");
 
-  const dedicated = await listCatalogTours().catch(() => []);
   const partnerBySlug = await partnerIdsForTours(dedicated);
   const partnerByOffer = new Map<string, string>();
 
@@ -392,15 +388,24 @@ async function attachTourStartPrices(
 }
 
 /** Saved photos included. A stock stand-in would leave the cards on the old picture. */
-export async function loadToursCatalog(): Promise<ToursCatalog> {
+async function loadToursCatalogNow(): Promise<ToursCatalog> {
   const hit = cache.get();
   if (hit) return hit;
-  try {
-    const catalog = await loadToursCatalogUncached();
-    cache.set(catalog);
-    return catalog;
-  } catch (error) {
-    console.warn("[tours-page] load failed", error);
-    return cache.peek() ?? { places: [], tours: [] };
-  }
+  if (catalogInflight) return catalogInflight;
+  const generation = catalogGeneration;
+  catalogInflight = loadToursCatalogUncached()
+    .then((catalog) => {
+      if (generation === catalogGeneration) cache.set(catalog);
+      return catalog;
+    })
+    .catch((error) => {
+      console.warn("[tours-page] load failed", error);
+      return cache.peek() ?? { places: [], tours: [] };
+    })
+    .finally(() => {
+      if (generation === catalogGeneration) catalogInflight = null;
+    });
+  return catalogInflight;
 }
+
+export const loadToursCatalog = reactCache(loadToursCatalogNow);
