@@ -47,7 +47,7 @@ export function ToursPromoBanner() {
                 width={1280}
                 height={427}
                 decoding="async"
-                className="absolute inset-0 h-full w-full object-cover object-[center_68%] lg:object-[center_28%]"
+                className="absolute inset-0 h-full w-full object-cover object-[42%_82%] lg:object-[center_28%]"
               />
             </picture>
             <span
