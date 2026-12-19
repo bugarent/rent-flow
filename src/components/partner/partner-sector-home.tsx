@@ -43,7 +43,7 @@ export function PartnerSectorHome({
         : "This cabinet is for your selected business area and stays separate from car-fleet partners. Sections will be added step by step.";
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6">
+    <div className="mx-auto min-h-screen w-full max-w-6xl overflow-x-clip bg-[#eef2f7] px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
         <h1 className="text-2xl font-extrabold text-[#0b1f4b]">{title}</h1>
         <p className="mt-2 text-sm font-semibold text-slate-700">
@@ -69,9 +69,9 @@ export function PartnerSectorHome({
                         <CardImage src={tour.imageUrl} alt={tour.imageAlt || tour.title} />
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col p-3">
-                        <p className="line-clamp-2 text-base font-extrabold leading-snug text-[#0b1f4b]">{tour.title}</p>
+                        <p className="text-base font-extrabold leading-snug text-[#0b1f4b]">{tour.title}</p>
                         {tour.summary ? (
-                          <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-slate-600">{tour.summary}</p>
+                          <p className="mt-1 text-sm leading-relaxed text-slate-600">{tour.summary}</p>
                         ) : null}
                         <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs font-bold text-slate-500">
                           <span>{tour.durationLabel}</span>

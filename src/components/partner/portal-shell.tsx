@@ -31,7 +31,9 @@ function usesOwnPageBackground(pathname: string) {
     pathname.startsWith(`${PARTNER_BASE}/personal-info/`) ||
     pathname === `${PARTNER_BASE}/cars/new` ||
     pathname.startsWith(`${PARTNER_BASE}/cars/new/`) ||
-    /^\/partner-portal\/cars\/[^/]+\/edit\/?$/.test(pathname)
+    /^\/partner-portal\/cars\/[^/]+\/edit\/?$/.test(pathname) ||
+    pathname === `${PARTNER_BASE}/tours` ||
+    pathname.startsWith(`${PARTNER_BASE}/tours/`)
   );
 }
 
@@ -69,7 +71,8 @@ function PartnerCabinetFrame({
   const { gate } = usePartnerExtrasGate();
   const blocked = gate && initialPrimarySector !== "tour" && !isPartnerExtrasPath(pathname);
   const ownBg = usesOwnPageBackground(pathname);
-  const calendar = isCalendarPath(pathname) && !blocked;
+  // Fleet calendar stays locked to the viewport. Tour cabinets scroll the page.
+  const calendar = isCalendarPath(pathname) && !blocked && initialPrimarySector !== "tour";
 
   return (
     <div

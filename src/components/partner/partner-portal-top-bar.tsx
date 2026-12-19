@@ -210,7 +210,9 @@ export function PartnerPortalTopBar({
         .filter((item) => !(item.addCar && !item.label))
         .map((item) => {
           if (!tourCabinet) return item;
-          if (item.href === PARTNER_BASE) return { ...item, label: myToursLabel };
+          if (item.href === PARTNER_BASE) {
+            return { ...item, href: `${PARTNER_BASE}/tours`, label: myToursLabel, mode: "exact" as const };
+          }
           if (item.href === `${PARTNER_BASE}/cars/new`) return { ...item, href: `${PARTNER_BASE}/tours/new` };
           return item;
         });

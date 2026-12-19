@@ -71,7 +71,7 @@ export function TourListingEditor({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Delete failed");
-      router.push(PARTNER_BASE);
+      router.push(`${PARTNER_BASE}/tours`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Delete failed");
@@ -90,7 +90,7 @@ export function TourListingEditor({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Save failed");
-      router.push(PARTNER_BASE);
+      router.push(`${PARTNER_BASE}/tours`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
