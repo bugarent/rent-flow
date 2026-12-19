@@ -11,11 +11,6 @@ import { CountryCabinetsModeration } from "@/components/admin/country-cabinets-m
 import { ADMIN_UNREAD_REFRESH_EVENT } from "@/lib/admin/admin-unread-events";
 import { readClearedListings } from "@/lib/admin/moderation-cleared-listings";
 import { cn } from "@/lib/utils";
-import {
-  ResponsiveDataList,
-  MobileDataCard,
-  MobileDataRow,
-} from "@/components/ui/responsive-data-list";
 
 export type ModerationListingSector = "fleet" | "tour";
 
@@ -38,18 +33,7 @@ export type ModerationCarView = {
   listingSector: ModerationListingSector;
 };
 
-export type ModerationReviewView = {
-  id: string;
-  vehicleQuality: number;
-  hostCommunication: number;
-  deliveryServiceQuality: number;
-  averageRating: number;
-  comment: string;
-  status: string;
-  partnerName: string;
-  authorName: string;
-  carLabel: string;
-};
+export type { ModerationReviewView } from "@/components/admin/admin-car-reviews-panel";
 
 export type ModerationProfileView = {
   id: string;
@@ -90,7 +74,6 @@ type Labels = {
   body: string;
   primaryBody: string;
   listingsTab: string;
-  reviewsTab: string;
   profilesTab: string;
   listingsTitle: string;
   listingsBody: string;
@@ -99,12 +82,9 @@ type Labels = {
   carsListingsBody: string;
   tourListingsBody: string;
   noTourListings: string;
-  reviewsTitle: string;
-  reviewsBody: string;
   profilesTitle: string;
   profilesBody: string;
   noListings: string;
-  noReviews: string;
   noProfiles: string;
   openPartner: string;
   openUser: string;
@@ -118,20 +98,16 @@ type Props = {
   partnersError: string;
   partnersDbOffline: boolean;
   cars: ModerationCarView[];
-  reviews: ModerationReviewView[];
-  reviewsBadgeCount?: number;
   profiles: ModerationProfileView[];
   listingsError: string;
-  reviewsError: string;
   profilesError: string;
   listingsDbOffline: boolean;
-  reviewsDbOffline: boolean;
   profilesDbOffline: boolean;
   /** SSR country-cabinet pending count so the yellow Profile tab is correct on first paint. */
   initialCountryPendingCount?: number;
 };
 
-type TabId = "listings" | "reviews" | "profiles";
+type TabId = "listings" | "profiles";
 type ListingSectorTab = ModerationListingSector;
 
 const PRIMARY_STATUSES = new Set(["PENDING", "INVITED", "PENDING_FINAL", "NEEDS_CORRECTION"]);
@@ -164,14 +140,10 @@ export function ModerationHub({
   partnersError,
   partnersDbOffline,
   cars,
-  reviews,
-  reviewsBadgeCount,
   profiles,
   listingsError,
-  reviewsError,
   profilesError,
   listingsDbOffline,
-  reviewsDbOffline,
   profilesDbOffline,
   initialCountryPendingCount = 0,
 }: Props) {
@@ -181,9 +153,9 @@ export function ModerationHub({
     return {
       title: dictionary.pages.moderation.title,
       body: phrase(
-        "Choose a section: profiles, car listings, or reviews.",
-        "აირჩიეთ ქვეფანჯარა: პროფილი, განცხადებები ან შეფასებები.",
-        "Выберите раздел: профиль, объявления или отзывы.",
+        "Choose a section: profiles or listings.",
+        "აირჩიეთ ქვეფანჯარა: პროფილი ან განცხადებები.",
+        "Выберите раздел: профиль или объявления.",
       ),
       primaryBody: phrase(
         "New partner applications and personal-info changes waiting for review.",
@@ -191,7 +163,6 @@ export function ModerationHub({
         "Новые заявки партнёров и изменения личных данных, которые ждут проверки.",
       ),
       listingsTab: phrase("Listings", "განცხადებები", "Объявления"),
-      reviewsTab: dictionary.nav.reviews,
       profilesTab: phrase("Profile", "პროფილი", "Профиль"),
       listingsTitle: phrase("Listing moderation", "განცხადებების მოდერაცია", "Модерация объявлений"),
       listingsBody: phrase(
@@ -216,8 +187,6 @@ export function ModerationHub({
         "მოდერაციის მოლოდინში ტურის განცხადება არ არის.",
         "Нет туров, ожидающих модерации.",
       ),
-      reviewsTitle: dictionary.pages.reviews.title,
-      reviewsBody: dictionary.pages.reviews.body,
       profilesTitle: phrase(
         "Partner profile moderation",
         "პარტნიორის პროფილის მოდერაცია",
@@ -233,7 +202,6 @@ export function ModerationHub({
         "მოდერაციის მოლოდინში განცხადება არ არის.",
         "Нет объявлений на модерации.",
       ),
-      noReviews: phrase("No reviews yet.", "შეფასებები ჯერ არ არის.", "Отзывов пока нет."),
       noProfiles: phrase(
         "No profile changes awaiting review.",
         "პროფილის ცვლილებები ჯერ არ არის.",
@@ -260,7 +228,6 @@ export function ModerationHub({
 
   const tab: TabId = useMemo(() => {
     const raw = searchParams.get("tab");
-    if (raw === "reviews") return "reviews";
     if (raw === "listings") return "listings";
     return "profiles";
   }, [searchParams]);
@@ -394,7 +361,6 @@ export function ModerationHub({
   const tabCounts = {
     listings: visibleCars.length,
     profiles: profileIds.size + countryPendingCount,
-    reviews: reviews.length,
   } as const;
 
   const tabPending = {
@@ -403,7 +369,6 @@ export function ModerationHub({
       primaryPartners.reduce((sum, p) => sum + partnerAttention(p), 0) +
       profiles.length +
       countryPendingCount,
-    reviews: reviewsBadgeCount ?? reviews.filter((r) => r.status === "PENDING").length,
   } as const;
 
   return (
@@ -412,7 +377,7 @@ export function ModerationHub({
       <p className="mb-5 text-sm text-slate-600">{labels.body}</p>
 
       <div
-        className="mb-6 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm sm:grid-cols-3"
+        className="mb-6 grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm sm:grid-cols-2"
         role="tablist"
         aria-label={labels.title}
       >
@@ -420,7 +385,6 @@ export function ModerationHub({
           [
             ["profiles", labels.profilesTab],
             ["listings", labels.listingsTab],
-            ["reviews", labels.reviewsTab],
           ] as const
         ).map(([id, label]) => {
           const count = tabCounts[id];
@@ -630,95 +594,6 @@ export function ModerationHub({
               </p>
             ) : null}
           </div>
-        </section>
-      ) : null}
-
-      {tab === "reviews" ? (
-        <section role="tabpanel" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <h2 className="text-lg font-extrabold text-[#0b1f4b]">{labels.reviewsTitle}</h2>
-          <p className="mt-1 text-sm text-slate-500">{labels.reviewsBody}</p>
-
-          {(reviewsDbOffline || reviewsError) && (
-            <div
-              role="status"
-              className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-            >
-              <p className="font-semibold">
-                {reviewsDbOffline ? "Database offline — connection refused" : "Could not load reviews"}
-              </p>
-              <p className="mt-1 leading-relaxed">{reviewsError}</p>
-            </div>
-          )}
-
-          <ResponsiveDataList
-            className="mt-5"
-            desktop={
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-100">
-                    <tr>
-                      <th className="p-3">#</th>
-                      <th className="p-3">Partner</th>
-                      <th className="p-3">Author</th>
-                      <th className="p-3">Car</th>
-                      <th className="p-3">Scores</th>
-                      <th className="p-3">Avg</th>
-                      <th className="p-3">Comment</th>
-                      <th className="p-3">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {reviews.length === 0 ? (
-                      <tr>
-                        <td colSpan={8} className="p-8 text-center text-slate-500">
-                          {reviewsDbOffline ? labels.dbOfflineHint : labels.noReviews}
-                        </td>
-                      </tr>
-                    ) : (
-                      reviews.map((r, i) => (
-                        <tr key={r.id} className="border-t align-top">
-                          <td className="p-3 font-bold">#{i + 1}</td>
-                          <td className="p-3">{r.partnerName}</td>
-                          <td className="p-3">{r.authorName}</td>
-                          <td className="p-3">{r.carLabel}</td>
-                          <td className="p-3">
-                            V{r.vehicleQuality} / H{r.hostCommunication} / D{r.deliveryServiceQuality}
-                          </td>
-                          <td className="p-3">{r.averageRating.toFixed(1)}</td>
-                          <td className="max-w-xs p-3">{r.comment}</td>
-                          <td className="p-3">{r.status}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            }
-            mobile={
-              reviews.length === 0 ? (
-                <p className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-                  {reviewsDbOffline ? labels.dbOfflineHint : labels.noReviews}
-                </p>
-              ) : (
-                reviews.map((r, i) => (
-                  <MobileDataCard key={r.id}>
-                    <MobileDataRow label="#">#{i + 1}</MobileDataRow>
-                    <MobileDataRow label="Partner">{r.partnerName}</MobileDataRow>
-                    <MobileDataRow label="Author">{r.authorName}</MobileDataRow>
-                    <MobileDataRow label="Car">{r.carLabel}</MobileDataRow>
-                    <MobileDataRow label="Scores">
-                      V{r.vehicleQuality} / H{r.hostCommunication} / D{r.deliveryServiceQuality}
-                    </MobileDataRow>
-                    <MobileDataRow label="Avg">{r.averageRating.toFixed(1)}</MobileDataRow>
-                    <MobileDataRow label="Comment">
-                      <span className="whitespace-pre-wrap text-end">{r.comment || "—"}</span>
-                    </MobileDataRow>
-                    <MobileDataRow label="Status">{r.status}</MobileDataRow>
-                  </MobileDataCard>
-                ))
-              )
-            }
-          />
         </section>
       ) : null}
     </div>

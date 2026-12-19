@@ -1,16 +1,9 @@
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/guards";
-import { TourBookingsPanel } from "@/components/admin/tour-bookings-panel";
-import { listTourBookings } from "@/lib/server/tour-listings-store";
+import { ADMIN_BASE } from "@/lib/routes";
 
-export const dynamic = "force-dynamic";
-
+/** Tour bookings now live as an isolated tab under Bookings. */
 export default async function AdminTourBookingsPage() {
   await requireAdmin();
-  let bookings: Awaited<ReturnType<typeof listTourBookings>> = [];
-  try {
-    bookings = await listTourBookings();
-  } catch {
-    bookings = [];
-  }
-  return <TourBookingsPanel initial={bookings} />;
+  redirect(`${ADMIN_BASE}/bookings?kind=tours`);
 }

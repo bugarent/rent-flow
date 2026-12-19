@@ -9,7 +9,6 @@ import {
   ModerationHub,
   type ModerationCarView,
   type ModerationProfileView,
-  type ModerationReviewView,
 } from "@/components/admin/moderation-hub";
 import { AdminLoading } from "@/components/admin/admin-page-heading";
 import { formatPartnerCode } from "@/lib/ids";
@@ -202,77 +201,6 @@ async function loadCars(): Promise<{
   }
 }
 
-async function loadReviews(): Promise<{
-  reviews: ModerationReviewView[];
-  dbOffline: boolean;
-  queryError: string;
-}> {
-  try {
-    const rows = await prisma.review.findMany({
-      orderBy: { createdAt: "desc" },
-    });
-
-    const authorIds = [...new Set(rows.map((r) => r.authorId).filter(Boolean))];
-    const partnerIds = [...new Set(rows.map((r) => r.partnerId).filter(Boolean))];
-    const carIds = [...new Set(rows.map((r) => r.carId).filter(Boolean))];
-
-    const [authors, partners, cars] = await Promise.all([
-      authorIds.length
-        ? prisma.user.findMany({
-            where: { id: { in: authorIds } },
-            select: { id: true, firstName: true, lastName: true },
-          })
-        : Promise.resolve([]),
-      partnerIds.length
-        ? prisma.partner.findMany({
-            where: { id: { in: partnerIds } },
-            select: { id: true, companyName: true },
-          })
-        : Promise.resolve([]),
-      carIds.length
-        ? prisma.car.findMany({
-            where: { id: { in: carIds } },
-            select: { id: true, make: true, model: true },
-          })
-        : Promise.resolve([]),
-    ]);
-
-    const authorById = new Map(authors.map((a) => [a.id, a]));
-    const partnerById = new Map(partners.map((p) => [p.id, p]));
-    const carById = new Map(cars.map((c) => [c.id, c]));
-
-    return {
-      reviews: rows.map((r) => {
-        const author = authorById.get(r.authorId);
-        const partner = partnerById.get(r.partnerId);
-        const car = carById.get(r.carId);
-        return {
-          id: r.id,
-          vehicleQuality: r.vehicleQuality,
-          hostCommunication: r.hostCommunication,
-          deliveryServiceQuality: r.deliveryServiceQuality,
-          averageRating: r.averageRating,
-          comment: r.comment,
-          status: r.status,
-          partnerName: partner?.companyName ?? "—",
-          authorName: author ? `${author.firstName} ${author.lastName}`.trim() : "—",
-          carLabel: car ? `${car.make} ${car.model}`.trim() : "—",
-        };
-      }),
-      dbOffline: false,
-      queryError: "",
-    };
-  } catch (error) {
-    console.error("[admin/moderation reviews]", error);
-    const dbOffline = isDbOfflineError(error);
-    return {
-      reviews: [],
-      dbOffline,
-      queryError: dbOffline ? dbOfflineMessage("Review") : shortPrismaError(error),
-    };
-  }
-}
-
 async function loadProfiles(): Promise<{
   profiles: ModerationProfileView[];
   dbOffline: boolean;
@@ -410,16 +338,17 @@ export default async function AdminModerationPage({
     const qs = partnerTab ? `?partnerTab=${encodeURIComponent(partnerTab)}` : "";
     redirect(`${ADMIN_BASE}/partners${qs}`);
   }
+  if (tab === "reviews") {
+    redirect(`${ADMIN_BASE}/partners?section=reviews&reviewKind=cars`);
+  }
   reopenDbCircuit();
-  const [listings, reviewData, profileData, partnerRows, moderationUnread] = await Promise.all([
+  const [listings, profileData, partnerRows, moderationUnread] = await Promise.all([
     loadCars(),
-    loadReviews(),
     loadProfiles(),
     loadAdminPartnerRows(),
     getAdminModerationUnread().catch(() => EMPTY_ADMIN_MODERATION_UNREAD),
   ]);
   const directoryPartners = filterDirectoryPartners(partnerRows.partners);
-  const pendingReviewsCount = reviewData.reviews.filter((r) => r.status === "PENDING").length;
 
   return (
     <Suspense fallback={<AdminLoading className="mx-auto max-w-6xl px-4 py-10 text-sm text-slate-500" />}>
@@ -428,14 +357,10 @@ export default async function AdminModerationPage({
         partnersError={partnerRows.queryError}
         partnersDbOffline={partnerRows.dbOffline}
         cars={listings.cars}
-        reviews={reviewData.reviews}
-        reviewsBadgeCount={pendingReviewsCount}
         profiles={profileData.profiles}
         listingsError={listings.queryError}
-        reviewsError={reviewData.queryError}
         profilesError={profileData.queryError}
         listingsDbOffline={listings.dbOffline}
-        reviewsDbOffline={reviewData.dbOffline}
         profilesDbOffline={profileData.dbOffline}
         initialCountryPendingCount={moderationUnread.countryCabinets}
       />

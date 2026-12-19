@@ -29,7 +29,7 @@ import { ADMIN_BASE } from "@/lib/routes";
 
 export type BusinessPartnersTab = "moderation" | "countries" | "stats" | "list" | "history";
 
-const BASE = `${ADMIN_BASE}/business-partners`;
+const BASE = `${ADMIN_BASE}/partners`;
 
 export function parseBusinessPartnersTab(raw?: string | null): BusinessPartnersTab {
   if (raw === "countries" || raw === "country" || raw === "invoice" || raw === "invoices") {
@@ -178,27 +178,27 @@ export function BusinessPartnersShell() {
   const tabs = useMemo(
     () => [
       {
-        href: `${BASE}?tab=list${filterQs}`,
+        href: `${BASE}?section=business&tab=list${filterQs}`,
         label: t.tabList,
         active: tab === "list",
       },
       {
-        href: `${BASE}?tab=stats${filterQs}`,
+        href: `${BASE}?section=business&tab=stats${filterQs}`,
         label: t.tabStats,
         active: tab === "stats",
       },
       {
-        href: `${BASE}?tab=invoice${filterQs}`,
+        href: `${BASE}?section=business&tab=invoice${filterQs}`,
         label: t.tabCountries,
         active: tab === "countries",
       },
       {
-        href: `${BASE}?tab=history${filterQs}`,
+        href: `${BASE}?section=business&tab=history${filterQs}`,
         label: t.tabHistory,
         active: tab === "history",
       },
       {
-        href: `${BASE}?tab=moderation${filterQs}`,
+        href: `${BASE}?section=business&tab=moderation${filterQs}`,
         label: t.tabModeration,
         active: tab === "moderation",
         badge: unreadCount,

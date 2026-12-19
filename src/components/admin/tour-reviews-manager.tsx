@@ -31,7 +31,13 @@ function StatCard({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function TourReviewsManager({ initial }: { initial: Payload }) {
+export function TourReviewsManager({
+  initial,
+  embedded = false,
+}: {
+  initial: Payload;
+  embedded?: boolean;
+}) {
   const { locale } = useAdminLocale();
   const tx = (en: string, ka: string, ru: string) => uiText(locale, en, ka, ru);
   const [data, setData] = useState(initial);
@@ -107,10 +113,16 @@ export function TourReviewsManager({ initial }: { initial: Payload }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:py-6">
-      <h1 className="text-xl font-extrabold text-[#0b1f4b] sm:text-2xl">
-        {tx("Tour ratings and comments", "ტურების შეფასებები და კომენტარები", "Оценки и комментарии туров")}
-      </h1>
+    <div className={embedded ? "w-full" : "mx-auto w-full max-w-6xl px-4 py-5 sm:py-6"}>
+      {embedded ? (
+        <h2 className="text-lg font-extrabold text-[#0b1f4b] sm:text-xl">
+          {tx("Tour ratings and comments", "ტურების შეფასებები და კომენტარები", "Оценки и комментарии туров")}
+        </h2>
+      ) : (
+        <h1 className="text-xl font-extrabold text-[#0b1f4b] sm:text-2xl">
+          {tx("Tour ratings and comments", "ტურების შეფასებები და კომენტარები", "Оценки и комментарии туров")}
+        </h1>
+      )}
       <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <StatCard label={tx("Ratings", "შეფასებები", "Оценки")} value={String(data.overview.ratingCount)} />
         <StatCard label={tx("Comments", "კომენტარები", "Комментарии")} value={String(data.overview.commentCount)} />

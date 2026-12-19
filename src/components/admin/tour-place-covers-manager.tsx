@@ -7,7 +7,13 @@ import { uiText } from "@/lib/i18n/ui-text";
 import { compressImageForUpload } from "@/lib/files/compress-image";
 import type { TourCoverPlace, TourPlaceCoverMap } from "@/lib/tours/tour-place-covers";
 
-export function TourPlaceCoversManager({ places: initial }: { places: TourCoverPlace[] }) {
+export function TourPlaceCoversManager({
+  places: initial,
+  embedded = false,
+}: {
+  places: TourCoverPlace[];
+  embedded?: boolean;
+}) {
   const { locale } = useAdminLocale();
   const tx = (en: string, ka: string, ru: string) => uiText(locale, en, ka, ru);
   const [places, setPlaces] = useState(initial);
@@ -94,11 +100,17 @@ export function TourPlaceCoversManager({ places: initial }: { places: TourCoverP
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:px-4">
+    <div className={embedded ? "w-full space-y-4" : "mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:px-4"}>
       <div className="space-y-1">
-        <h1 className="text-2xl font-extrabold text-[#0b1f4b]">
-          {tx("Tour destination covers", "ტურების ყდის სურათები", "Обложки направлений")}
-        </h1>
+        {embedded ? (
+          <h3 className="text-lg font-extrabold text-[#0b1f4b]">
+            {tx("Tour destination covers", "ტურების ყდის სურათები", "Обложки направлений")}
+          </h3>
+        ) : (
+          <h1 className="text-2xl font-extrabold text-[#0b1f4b]">
+            {tx("Tour destination covers", "ტურების ყდის სურათები", "Обложки направлений")}
+          </h1>
+        )}
         <p className="text-sm leading-relaxed text-slate-600">
           {tx(
             "These photos are the main cards on the tours page — Kutaisi, Tbilisi, Rome and the other cities. Upload, replace or remove a cover. Without a cover, the card uses the first tour photo.",

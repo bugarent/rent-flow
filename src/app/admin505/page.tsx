@@ -38,9 +38,17 @@ import { HomepageSearchCountries } from "@/components/admin/homepage-search-coun
 import { HomepageCountryCoversManager } from "@/components/admin/homepage-country-covers-manager";
 import { getUploadedCountryCovers } from "@/lib/server/country-covers-store";
 import { AdminPageHeading, AdminSearchCountriesHeading } from "@/components/admin/admin-page-heading";
+import { HomepageTourCoversAccordion } from "@/components/admin/homepage-tour-covers-accordion";
+import { listTourCoverPlaces } from "@/lib/server/tour-place-covers-store";
 
-export default async function AdminOperationsHomePage() {
+export default async function AdminOperationsHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ section?: string }>;
+}) {
   await requireAdmin();
+  const sp = await searchParams;
+  const openTourCovers = String(sp.section || "").trim().toLowerCase() === "tour-covers";
   after(() => {
     ensureHomepageDefaults().catch(() => undefined);
     syncListedPartnerDeliveryLocations().catch((error) =>
@@ -62,6 +70,7 @@ export default async function AdminOperationsHomePage() {
     searchLocations,
     deliveryCounts,
     countryCovers,
+    tourCoverPlaces,
   ] = await Promise.all([
     getHomepageCategories(),
     getHomepageAirports(),
@@ -80,6 +89,10 @@ export default async function AdminOperationsHomePage() {
       return {} as Record<string, number>;
     }),
     getUploadedCountryCovers(),
+    listTourCoverPlaces().catch((error) => {
+      console.warn("[admin homepage] tour covers", error);
+      return [];
+    }),
   ]);
 
   return (
@@ -129,6 +142,9 @@ export default async function AdminOperationsHomePage() {
         </div>
         <div className="min-w-0">
           <HomepageCountryCoversManager initialUploaded={countryCovers} locations={searchLocations} />
+        </div>
+        <div className="min-w-0">
+          <HomepageTourCoversAccordion places={tourCoverPlaces} defaultOpen={openTourCovers} />
         </div>
         <div className="min-w-0">
           <HomepageInfoBlocksManager initial={infoContent} />

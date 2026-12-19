@@ -292,10 +292,11 @@ export function BusinessPartnerStatsFilters({
   return (
     <form
       method="get"
-      action={`${ADMIN_BASE}/business-partners`}
+      action={`${ADMIN_BASE}/partners`}
       className="mb-8 grid gap-4 rounded-2xl border bg-white p-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 xl:items-end"
       lang={uiLocaleTag(L.locale)}
     >
+      <input type="hidden" name="section" value="business" />
       <input type="hidden" name="tab" value={tab} />
       <DmyDateField label={L.startDate} name="from" defaultIso={from} />
       <DmyDateField label={L.endDate} name="to" defaultIso={to} />

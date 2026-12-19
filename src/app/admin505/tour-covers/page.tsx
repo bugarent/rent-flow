@@ -1,11 +1,9 @@
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/guards";
-import { TourPlaceCoversManager } from "@/components/admin/tour-place-covers-manager";
-import { listTourCoverPlaces } from "@/lib/server/tour-place-covers-store";
+import { ADMIN_BASE } from "@/lib/routes";
 
-export const dynamic = "force-dynamic";
-
+/** Tour covers now live as a collapsible section on the homepage tab. */
 export default async function AdminTourCoversPage() {
   await requireAdmin();
-  const places = await listTourCoverPlaces();
-  return <TourPlaceCoversManager places={places} />;
+  redirect(`${ADMIN_BASE}?section=tour-covers#tour-covers`);
 }

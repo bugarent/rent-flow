@@ -1,22 +1,21 @@
-import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/guards";
-import { BusinessPartnersShell } from "@/components/admin/business-partners/shell";
-import { AdminLoading, AdminPageHeading } from "@/components/admin/admin-page-heading";
+import { ADMIN_BASE } from "@/lib/routes";
 
-export default async function AdminBusinessPartnersPage() {
+/** Business partners now live as a tab inside Partners. Query params are preserved. */
+export default async function AdminBusinessPartnersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   await requireAdmin();
-
-  return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <AdminPageHeading
-        page="businessPartners"
-        className="mb-6"
-        titleClassName="mb-2 text-3xl font-extrabold"
-        bodyClassName="text-sm text-slate-600"
-      />
-      <Suspense fallback={<AdminLoading />}>
-        <BusinessPartnersShell />
-      </Suspense>
-    </div>
-  );
+  const sp = await searchParams;
+  const params = new URLSearchParams();
+  params.set("section", "business");
+  for (const [key, value] of Object.entries(sp)) {
+    if (key === "section") continue;
+    const raw = Array.isArray(value) ? value[0] : value;
+    if (raw) params.set(key, raw);
+  }
+  redirect(`${ADMIN_BASE}/partners?${params.toString()}`);
 }

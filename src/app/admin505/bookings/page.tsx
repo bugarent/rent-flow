@@ -7,7 +7,13 @@ import { AdminFinancialsPanel } from "@/components/admin/admin-financials-panel"
 import { AdminBookingRefundsPanel } from "@/components/admin/admin-booking-refunds-panel";
 import { loadAdminBookingRows } from "@/lib/server/load-admin-bookings";
 import { AdminBookingsSection } from "@/components/admin/admin-bookings-section";
+import { AdminBookingsKindTabs } from "@/components/admin/admin-bookings-kind-tabs";
+import { TourBookingsPanel } from "@/components/admin/tour-bookings-panel";
+import { listTourBookings } from "@/lib/server/tour-listings-store";
+import { parseAdminBookingsKind } from "@/lib/admin/admin-partners-section";
 import { ADMIN_BASE } from "@/lib/routes";
+import { readAdminLocale } from "@/lib/server/admin-preferences";
+import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +38,7 @@ export default async function AdminBookingsPage({
     from?: string;
     to?: string;
     tab?: string;
+    kind?: string;
     country?: string;
     year?: string;
     month?: string;
@@ -40,9 +47,28 @@ export default async function AdminBookingsPage({
 }) {
   await requireAdmin();
   const sp = await searchParams;
+  const locale = await readAdminLocale();
+  const t = getAdminDictionary(locale);
+  const kind = parseAdminBookingsKind(sp.kind, sp.tab);
   const tab = parseTab(sp.tab);
   const to = sp.to ?? isoDate(new Date());
   const from = sp.from ?? isoDate(new Date(new Date().getTime() - 1000 * 60 * 60 * 24 * 30));
+
+  if (kind === "tours") {
+    let tourBookings: Awaited<ReturnType<typeof listTourBookings>> = [];
+    try {
+      tourBookings = await listTourBookings();
+    } catch {
+      tourBookings = [];
+    }
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-10">
+        <h1 className="mb-2 text-3xl font-extrabold">{t.pages.bookings.title}</h1>
+        <AdminBookingsKindTabs kind="tours" />
+        <TourBookingsPanel initial={tourBookings} embedded />
+      </div>
+    );
+  }
 
   const dateQs = new URLSearchParams({ from, to }).toString();
   const bookingsHref = `${ADMIN_BASE}/bookings`;
@@ -71,6 +97,7 @@ export default async function AdminBookingsPage({
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10">
+      <AdminBookingsKindTabs kind="cars" />
       <AdminBookingsSection
         tab={tab}
         hrefs={{

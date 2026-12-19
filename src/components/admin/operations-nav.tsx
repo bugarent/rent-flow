@@ -15,7 +15,6 @@ import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
 import { ADMIN_UNREAD_REFRESH_EVENT } from "@/lib/admin/admin-unread-events";
 import { publishAdminUnreadSnapshot } from "@/lib/admin/admin-unread-snapshot";
 import { cn } from "@/lib/utils";
-import { uiText } from "@/lib/i18n/ui-text";
 import { getAdminChatSoundId, playChatSound } from "@/lib/chat-notification-sound";
 
 export type AdminNavUnreadSeed = {
@@ -27,11 +26,12 @@ export type AdminNavUnreadSeed = {
   businessPartners: number;
 };
 
-function isLinkActive(pathname: string, href: string, exact: boolean) {
-  if (exact) {
-    return pathname === href || pathname === `${href}/`;
-  }
-  return pathname === href || pathname.startsWith(`${href}/`);
+function isLinkActive(pathname: string, href: string, exact: boolean, aliases: string[] = []) {
+  const matches = (base: string) => {
+    if (exact) return pathname === base || pathname === `${base}/`;
+    return pathname === base || pathname.startsWith(`${base}/`);
+  };
+  return matches(href) || aliases.some((alias) => matches(alias));
 }
 
 export function AdminOperationsNav({
@@ -40,7 +40,7 @@ export function AdminOperationsNav({
   initialUnread?: Partial<AdminNavUnreadSeed> | null;
 }) {
   const pathname = usePathname() || ADMIN_BASE;
-  const { dictionary, locale } = useAdminLocale();
+  const { dictionary } = useAdminLocale();
   const t = dictionary.nav;
   const [menuOpen, setMenuOpen] = useState(false);
   const [unread, setUnread] = useState(() => Number(initialUnread?.chat) || 0);
@@ -170,42 +170,31 @@ export function AdminOperationsNav({
   }, [pathname]);
 
   const links = [
-    { href: `${ADMIN_BASE}/help`, label: t.help, exact: false },
     { href: ADMIN_BASE, label: t.homepage, exact: true },
     { href: `${ADMIN_BASE}/cars`, label: t.cars, exact: false },
+    {
+      href: `${ADMIN_BASE}/partners`,
+      label: t.partners,
+      exact: false,
+      badge: partnersUnread + businessPartnerUnread,
+      aliases: [
+        `${ADMIN_BASE}/business-partners`,
+        `${ADMIN_BASE}/reviews`,
+        `${ADMIN_BASE}/tour-reviews`,
+      ],
+    },
     {
       href: `${ADMIN_BASE}/bookings`,
       label: t.bookings,
       exact: false,
-      badge: bookingUnread + unread + refundUnread,
-    },
-    {
-      href: `${ADMIN_BASE}/tour-bookings`,
-      label: uiText(locale, "Tour bookings", "ტურების ჯავშნები", "Брони туров"),
-      exact: false,
-      badge: tourBookingUnread,
-    },
-    {
-      href: `${ADMIN_BASE}/tour-covers`,
-      label: uiText(locale, "Tour covers", "ტურების ყდები", "Обложки туров"),
-      exact: false,
-    },
-    {
-      href: `${ADMIN_BASE}/tour-reviews`,
-      label: uiText(locale, "Tour ratings", "ტურების შეფასებები", "Оценки туров"),
-      exact: false,
+      badge: bookingUnread + unread + refundUnread + tourBookingUnread,
+      aliases: [`${ADMIN_BASE}/tour-bookings`],
     },
     { href: `${ADMIN_BASE}/moderation`, label: t.moderation, exact: false, badge: moderationUnread },
-    { href: `${ADMIN_BASE}/partners`, label: t.partners, exact: false, badge: partnersUnread },
-    {
-      href: `${ADMIN_BASE}/business-partners`,
-      label: t.businessPartners,
-      exact: false,
-      badge: businessPartnerUnread,
-    },
-    { href: `${ADMIN_BASE}/integrations`, label: t.integrations, exact: false },
     { href: `${ADMIN_BASE}/delivery`, label: t.delivery, exact: false },
     { href: `${ADMIN_BASE}/extras`, label: t.extras, exact: false },
+    { href: `${ADMIN_BASE}/integrations`, label: t.integrations, exact: false },
+    { href: `${ADMIN_BASE}/help`, label: t.help, exact: false },
     { href: `${ADMIN_BASE}/settings`, label: t.settings, exact: false },
   ] as const;
 
@@ -219,7 +208,8 @@ export function AdminOperationsNav({
     tourBookingUnread;
 
   const renderLink = (l: (typeof links)[number], opts?: { stacked?: boolean }) => {
-    const active = isLinkActive(pathname, l.href, l.exact);
+    const aliases = "aliases" in l ? [...l.aliases] : [];
+    const active = isLinkActive(pathname, l.href, l.exact, aliases);
     const badge = "badge" in l ? l.badge : 0;
     const hasUnread = Boolean(badge);
     return (

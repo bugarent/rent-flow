@@ -1,0 +1,31 @@
+export type AdminPartnersSection = "directory" | "business" | "reviews";
+export type AdminReviewKind = "cars" | "tours";
+
+export function parseAdminPartnersSection(
+  raw?: string | null,
+  tab?: string | null,
+): AdminPartnersSection {
+  const section = String(raw || "").trim().toLowerCase();
+  if (section === "business" || section === "business-partners") return "business";
+  if (section === "reviews" || section === "ratings") return "reviews";
+  const tabRaw = String(tab || "").trim().toLowerCase();
+  if (tabRaw === "reviews") return "reviews";
+  return "directory";
+}
+
+export function parseAdminReviewKind(raw?: string | null): AdminReviewKind {
+  const value = String(raw || "").trim().toLowerCase();
+  if (value === "tours" || value === "tour") return "tours";
+  return "cars";
+}
+
+export function parseAdminBookingsKind(
+  kind?: string | null,
+  tab?: string | null,
+): "cars" | "tours" {
+  const kindRaw = String(kind || "").trim().toLowerCase();
+  if (kindRaw === "tours" || kindRaw === "tour") return "tours";
+  const tabRaw = String(tab || "").trim().toLowerCase();
+  if (tabRaw === "tours" || tabRaw === "tour-bookings") return "tours";
+  return "cars";
+}
