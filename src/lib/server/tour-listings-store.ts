@@ -175,16 +175,29 @@ export async function listPartnerActiveTours(partnerCode: string): Promise<Dedic
   return [...base.values()].sort((a, b) => a.title.localeCompare(b.title));
 }
 
+/** Catalog tours plus this partner's published tour listings that still live on a car row. */
+export async function listPartnerCabinetTours(partnerId: string, partnerCode: string): Promise<DedicatedTour[]> {
+  const listed = await listPartnerActiveTours(partnerCode);
+  const { listUnclaimedPartnerCarTours } = await import("@/lib/server/tour-car-listings");
+  const extras = await listUnclaimedPartnerCarTours(partnerId, partnerCode);
+  const seen = new Set(listed.map((tour) => tour.slug));
+  return [...listed, ...extras.filter((tour) => !seen.has(tour.slug))].sort((a, b) => a.title.localeCompare(b.title));
+}
+
 export async function getCatalogTour(slug: string): Promise<DedicatedTour | null> {
   const key = slug.trim().toLowerCase();
   try {
     await ensureTourTables();
     const row = await prisma.tourListing.findUnique({ where: { slug: key } });
-    if (row && row.status !== "HIDDEN") return fromRow(row);
+    if (row?.status === "HIDDEN") return null;
+    if (row) return fromRow(row);
   } catch (error) {
     console.warn("[tour-listings] database tour unavailable", error);
   }
-  return findDedicatedTour(key);
+  const seeded = findDedicatedTour(key);
+  if (seeded) return seeded;
+  const { getUnclaimedCarTour } = await import("@/lib/server/tour-car-listings");
+  return getUnclaimedCarTour(key);
 }
 
 export async function resolveTourPartner(): Promise<{ partnerId: string; partnerCode: string } | null> {
@@ -221,7 +234,13 @@ export async function hidePartnerTour(slug: string, partnerId: string, partnerCo
     await prisma.tourListing.update({ where: { slug: key }, data: { status: "HIDDEN" } });
     return;
   }
-  const base = findDedicatedTour(key);
+  const { getUnclaimedCarTour } = await import("@/lib/server/tour-car-listings");
+  const carTour = findDedicatedTour(key) ? null : await getUnclaimedCarTour(key, partnerCode);
+  if (carTour) {
+    const car = await prisma.car.findUnique({ where: { id: key }, select: { partnerId: true } });
+    if (!car || car.partnerId !== partnerId) throw new Error("This tour belongs to another partner");
+  }
+  const base = findDedicatedTour(key) || carTour;
   if (!base) throw new Error("Tour not found");
   const data = toData({ ...base, partnerCode }, partnerId);
   await prisma.tourListing.create({ data: { ...data, status: "HIDDEN" } });
@@ -236,6 +255,8 @@ export async function savePartnerTour(tour: DedicatedTour, partnerId: string, pa
   if (existing && existing.partnerId !== partnerId && existing.partnerCode !== partnerCode) {
     throw new Error("This tour belongs to another partner");
   }
+  const car = await prisma.car.findUnique({ where: { id: tour.slug }, select: { partnerId: true } });
+  if (car && car.partnerId !== partnerId) throw new Error("This tour belongs to another partner");
   return prisma.tourListing.upsert({
     where: { slug: tour.slug },
     create: data,

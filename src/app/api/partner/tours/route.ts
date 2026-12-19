@@ -7,7 +7,7 @@ import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { formatTourCode } from "@/lib/ids";
 import type { DedicatedTour } from "@/lib/tours/dedicated-catalog";
 import { tourLocationsForCountries, type TourLocationChoice } from "@/lib/tours/tour-location-options";
-import { getCatalogTour, hidePartnerTour, listPartnerActiveTours, savePartnerTour } from "@/lib/server/tour-listings-store";
+import { getCatalogTour, hidePartnerTour, listPartnerCabinetTours, savePartnerTour } from "@/lib/server/tour-listings-store";
 import { clearToursPageCache } from "@/lib/server/tours-page";
 
 async function tourPartner() {
@@ -99,7 +99,7 @@ function readTour(body: unknown, partnerCode: string, locations: TourLocationCho
 export async function GET() {
   const partner = await tourPartner();
   if (!partner) return NextResponse.json({ error: "Tour partner only" }, { status: 403 });
-  const tours = await listPartnerActiveTours(partner.partnerCode);
+  const tours = await listPartnerCabinetTours(partner.partnerId, partner.partnerCode);
   return NextResponse.json({ tours });
 }
 

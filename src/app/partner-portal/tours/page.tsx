@@ -10,15 +10,17 @@ import { parseBusinessSectors } from "@/lib/partners/business-sectors";
 import { readPartnerPrimarySector } from "@/lib/server/partner-preferences";
 import { formatTourCode } from "@/lib/ids";
 import { isDbOfflineError } from "@/lib/server/db-errors";
-import { listPartnerActiveTours } from "@/lib/server/tour-listings-store";
+import { listPartnerCabinetTours } from "@/lib/server/tour-listings-store";
 
 /** Tour cabinet list. Fleet partners stay on the calendar. */
 export default async function PartnerToursPage() {
   const session = await requirePartner();
   let settings = parseCompanySettings(null);
+  let partnerId = "";
   try {
     const active = await resolveActivePartner(session.user.id, session.user.email);
     if (active?.id) {
+      partnerId = active.id;
       const partner = await prisma.partner.findUnique({
         where: { id: active.id },
         select: { id: true, companySettings: true },
@@ -37,7 +39,7 @@ export default async function PartnerToursPage() {
   if (!tourCabinet) redirect(PARTNER_BASE);
 
   const tourCode = formatTourCode(settings.tourSequentialNumber);
-  const tours = await listPartnerActiveTours(tourCode || "");
+  const tours = await listPartnerCabinetTours(partnerId, tourCode || "");
   return (
     <PartnerSectorHome
       sectors={sectors}

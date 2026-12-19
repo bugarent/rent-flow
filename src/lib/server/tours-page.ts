@@ -83,12 +83,15 @@ function tourFromRow(row: TourRow, placeCodes: string[]): PublicTourOffer | null
       : null;
   return {
     id: row.id,
+    slug: row.id,
     title: story.title,
     summary: story.summary,
     dayCount: story.dayCount,
+    durationLabel: story.dayCount === 1 ? "1 day" : `${story.dayCount} days`,
     imageUrl: row.imageUrl || FALLBACK_IMAGE,
     priceFromEur: story.pricePerPersonEur ?? price,
-    pricePerPerson: story.pricePerPersonEur != null,
+    priceEur: story.pricePerPersonEur ?? price ?? undefined,
+    pricePerPerson: true,
     groupSize: story.groupSize,
     minPeople: story.minPeople,
     placeCodes,
@@ -258,6 +261,10 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
     }
   }
 
+  const { claimedTourListingKeys } = await import("@/lib/server/tour-car-listings");
+  const claimed = await claimedTourListingKeys();
+  const openCarTours = tours.filter((tour) => !claimed.has(tour.id) && !claimed.has(tour.slug || ""));
+
   let covers = new Map<string, string>();
   try {
     const { getPublicCountryCovers } = await import("@/lib/server/country-covers-store");
@@ -274,7 +281,7 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
     if (!loc.isActive) continue;
     const keys = locationKeys(loc);
     const offeredHere = [...offeredByPartner.values()].some((set) => keys.some((key) => set.has(key)));
-    const toursHere = tours.filter((tour) => tour.placeCodes.some((code) => keys.includes(code)));
+    const toursHere = openCarTours.filter((tour) => tour.placeCodes.some((code) => keys.includes(code)));
     if (!offeredHere && toursHere.length === 0) continue;
     const place = findSearchPlace(loc.iata);
     const code = codeKey(place?.code || loc.iata || loc.id);
@@ -295,6 +302,10 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
 
   places.sort((a, b) => b.tourCount - a.tourCount || a.label.localeCompare(b.label));
   const dedicated = toursToPublicCatalog(await listCatalogTours());
+  const catalogIds = new Set(
+    dedicated.tours.flatMap((tour) => [tour.id, tour.slug || ""].filter(Boolean)),
+  );
+  const visibleCarTours = openCarTours.filter((tour) => !catalogIds.has(tour.id) && !catalogIds.has(tour.slug || ""));
   try {
     const coverMap = await readTourPlaceCovers();
     for (const place of dedicated.places) {
@@ -311,7 +322,7 @@ async function loadToursCatalogUncached(): Promise<ToursCatalog> {
     }
     mergedPlaces.push(place);
   }
-  const catalogTours = [...dedicated.tours, ...tours];
+  const catalogTours = [...dedicated.tours, ...visibleCarTours];
   try {
     await Promise.race([
       attachTourStartPrices(catalogTours, mergedPlaces, locations, listingPartnerByOffer),
