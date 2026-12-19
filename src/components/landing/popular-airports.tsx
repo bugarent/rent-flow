@@ -121,11 +121,16 @@ function PopularAirportsCarousel({
   const [paused, setPaused] = useState(false);
   const [lead, setLead] = useState(0);
   const rtl = dir === "rtl";
+  // First paint stays one copy so the homepage HTML stays small; loop clones mount after.
+  const [loopReady, setLoopReady] = useState(false);
+  useEffect(() => {
+    setLoopReady(true);
+  }, []);
   // Copies for the endless loop only when there are more cards than desktop columns;
   // otherwise exactly the admin's cards show (2 cards never turn into 3).
-  const canLoop = airports.length > MAX_COLUMNS;
+  const canLoop = loopReady && airports.length > MAX_COLUMNS;
   const slides = canLoop ? [...airports, ...airports, ...airports] : airports;
-  const [overflowing, setOverflowing] = useState(canLoop);
+  const [overflowing, setOverflowing] = useState(airports.length > MAX_COLUMNS);
 
   const metrics = useCallback(() => {
     const node = scroller.current;

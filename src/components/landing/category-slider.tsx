@@ -72,9 +72,13 @@ export function CategorySlider({ categories }: { categories: Category[] }) {
   const [paused, setPaused] = useState(false);
   const [lead, setLead] = useState(0);
   const rtl = dir === "rtl";
-  const canLoop = categories.length > MAX_COLUMNS;
+  const [loopReady, setLoopReady] = useState(false);
+  useEffect(() => {
+    setLoopReady(true);
+  }, []);
+  const canLoop = loopReady && categories.length > MAX_COLUMNS;
   const slides = canLoop ? [...categories, ...categories, ...categories] : categories;
-  const [overflowing, setOverflowing] = useState(canLoop);
+  const [overflowing, setOverflowing] = useState(categories.length > MAX_COLUMNS);
 
   const metrics = useCallback(() => {
     const node = scroller.current;
