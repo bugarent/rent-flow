@@ -111,6 +111,7 @@ export function TourReviewsManager({
   const statusLabel = (value: TourReviewStatus) => {
     if (value === "PUBLISHED") return tx("Published", "გამოქვეყნებული", "Опубликован");
     if (value === "HIDDEN") return tx("Hidden", "დამალული", "Скрыт");
+    if (value === "REJECTED") return tx("Rejected", "უარყოფილი", "Отклонён");
     return tx("In review", "მოდერაციაზე", "На модерации");
   };
 
@@ -130,6 +131,7 @@ export function TourReviewsManager({
         <StatCard label={tx("Comments", "კომენტარები", "Комментарии")} value={String(data.overview.commentCount)} />
         <StatCard label={tx("Average", "საშუალო", "Средняя")} value={data.overview.ratingCount ? data.overview.averageScore.toFixed(1) : "—"} />
         <StatCard label={tx("Waiting", "მოდერაციაზე", "На модерации")} value={String(data.overview.pendingCount)} />
+        <StatCard label={tx("Rejected", "უარყოფილი", "Отклонённые")} value={String(data.overview.rejectedCount || 0)} />
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         <StatCard label={reviewCriterionLabel(locale, "scorePrice")} value={data.overview.avgPrice ? data.overview.avgPrice.toFixed(1) : "—"} />
@@ -203,6 +205,7 @@ export function TourReviewsManager({
               <option value="PENDING">{tx("In review", "მოდერაციაზე", "На модерации")}</option>
               <option value="PUBLISHED">{tx("Published", "გამოქვეყნებული", "Опубликованные")}</option>
               <option value="HIDDEN">{tx("Hidden", "დამალული", "Скрытые")}</option>
+              <option value="REJECTED">{tx("Rejected", "უარყოფილი", "Отклонённые")}</option>
             </select>
           </label>
         </div>
@@ -225,10 +228,25 @@ export function TourReviewsManager({
                 </div>
                 <p className="mt-1 break-words text-xs font-bold text-slate-500">{review.tourTitle || review.tourSlug}</p>
                 {review.comment ? <p className="mt-2 break-words text-sm leading-relaxed text-slate-700">{review.comment}</p> : null}
+                {review.photoUrls?.length ? (
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {review.photoUrls.map((url) => (
+                      <li key={url} className="h-16 w-16 overflow-hidden rounded-lg bg-slate-100">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={url} alt="" className="h-full w-full object-cover" />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {review.status !== "PUBLISHED" ? (
                     <button type="button" disabled={busy === review.id} onClick={() => void changeStatus(review.id, "PUBLISHED")} className="inline-flex min-h-10 items-center rounded-lg bg-[#15803d] px-3 text-xs font-extrabold text-white disabled:opacity-60">
                       {tx("Publish", "დადასტურება", "Одобрить")}
+                    </button>
+                  ) : null}
+                  {review.status !== "REJECTED" ? (
+                    <button type="button" disabled={busy === review.id} onClick={() => void changeStatus(review.id, "REJECTED")} className="inline-flex min-h-10 items-center rounded-lg border border-red-200 px-3 text-xs font-extrabold text-red-700 disabled:opacity-60">
+                      {tx("Reject", "უარყოფა", "Отклонить")}
                     </button>
                   ) : null}
                   {review.status !== "HIDDEN" ? (

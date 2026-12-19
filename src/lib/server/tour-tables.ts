@@ -192,7 +192,34 @@ export function ensureTourTables(): Promise<void> {
       await prisma.$executeRawUnsafe(
         `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "paymentOrderId" TEXT NOT NULL DEFAULT ''`,
       );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "reviewToken" TEXT NOT NULL DEFAULT ''`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "reviewInviteSentAt" TIMESTAMP(3)`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "reviewSubmittedAt" TIMESTAMP(3)`,
+      );
+      await prisma.$executeRawUnsafe(
+        `CREATE INDEX IF NOT EXISTS "tour_bookings_reviewToken_idx" ON "tour_bookings"("reviewToken")`,
+      );
       await Promise.all(REVIEW_STATEMENTS.map((sql) => prisma.$executeRawUnsafe(sql)));
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_reviews" ADD COLUMN IF NOT EXISTS "photoUrls" JSONB NOT NULL DEFAULT '[]'`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_reviews" ADD COLUMN IF NOT EXISTS "partnerId" TEXT NOT NULL DEFAULT ''`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_reviews" ADD COLUMN IF NOT EXISTS "partnerCode" TEXT NOT NULL DEFAULT ''`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_reviews" ADD COLUMN IF NOT EXISTS "bookingId" TEXT NOT NULL DEFAULT ''`,
+      );
+      await prisma.$executeRawUnsafe(
+        `CREATE INDEX IF NOT EXISTS "tour_reviews_partnerCode_status_idx" ON "tour_reviews"("partnerCode", "status")`,
+      );
       await migrateTourReviewScoresToTen();
     })().catch((error: unknown) => {
       ready = null;

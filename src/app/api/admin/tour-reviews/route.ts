@@ -4,6 +4,7 @@ import { getCatalogTour, listCatalogTours } from "@/lib/server/tour-listings-sto
 import {
   createTourReview,
   deleteTourReview,
+  listRejectedTourReviewsForPartner,
   loadAdminTourReviews,
   setTourReviewStatus,
   TourReviewError,
@@ -30,10 +31,17 @@ function fail(error: unknown) {
   return NextResponse.json({ error: "Could not update reviews." }, { status: 500 });
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const session = await requireAdminApi();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const url = new URL(request.url);
+  const partnerCode = url.searchParams.get("partnerCode") || "";
+  const status = url.searchParams.get("status") || "";
   try {
+    if (partnerCode && status === "REJECTED") {
+      const reviews = await listRejectedTourReviewsForPartner("", partnerCode);
+      return NextResponse.json({ reviews }, { headers: { "Cache-Control": "no-store" } });
+    }
     return NextResponse.json(await payload());
   } catch (error) {
     return fail(error);
@@ -84,7 +92,10 @@ export async function PATCH(request: Request) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await request.json().catch(() => null);
   const row = body && typeof body === "object" ? (body as { id?: string; status?: string }) : {};
-  const status = row.status === "PUBLISHED" || row.status === "HIDDEN" || row.status === "PENDING" ? row.status : "";
+  const status =
+    row.status === "PUBLISHED" || row.status === "HIDDEN" || row.status === "PENDING" || row.status === "REJECTED"
+      ? row.status
+      : "";
   if (!row.id || !status) return NextResponse.json({ error: "Invalid review." }, { status: 400 });
   try {
     await setTourReviewStatus(row.id, status);

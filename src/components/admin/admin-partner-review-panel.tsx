@@ -29,6 +29,7 @@ import { CardImage, SiteImage } from "@/components/ui/site-image";
 import { cn } from "@/lib/utils";
 import { ListingModerationActions } from "@/components/admin/listing-moderation-actions";
 import { AdminTourPartnerMainForm } from "@/components/admin/admin-tour-partner-main-form";
+import { AdminTourPartnerRejectedReviews } from "@/components/admin/admin-tour-partner-rejected-reviews";
 import { navigateBack } from "@/lib/navigation/history-back";
 
 type CatalogLocation = {
@@ -1683,43 +1684,46 @@ export function AdminPartnerReviewPanel({
             </div>
           </NestedWindow>
         ) : isTourPartner ? (
-          <NestedWindow title={uiText(locale, "Tours", "ტურები", "Туры")}>
-            {partnerTours.length === 0 ? (
-              <p className="text-sm text-slate-500">
-                {uiText(locale, "No active tours yet.", "აქტიური ტური ჯერ არ არის.", "Активных туров пока нет.")}
-              </p>
-            ) : (
-              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {partnerTours.map((tour) => {
-                  const price = Number.isInteger(tour.priceEur) ? `€${tour.priceEur}` : `€${Number(tour.priceEur).toFixed(2)}`;
-                  return (
-                    <li key={tour.slug} className="min-w-0">
-                      <a
-                        href={`/tours/${tour.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
-                      >
-                        <div className="relative aspect-[16/10] bg-slate-100">
-                          <CardImage src={tour.imageUrl} alt={tour.imageAlt || tour.title} />
-                        </div>
-                        <div className="flex min-w-0 flex-1 flex-col p-3">
-                          <p className="line-clamp-2 text-base font-extrabold leading-snug text-[#0b1f4b]">{tour.title}</p>
-                          <p className="mt-1 text-sm text-slate-500">
-                            {tour.locationName}
-                            {tour.countryName ? `, ${tour.countryName}` : ""}
-                          </p>
-                          <p className="mt-auto pt-3 text-xs font-bold text-[#15803d]">
-                            {tour.durationLabel} · {price}
-                          </p>
-                        </div>
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </NestedWindow>
+          <>
+            <NestedWindow title={uiText(locale, "Tours", "ტურები", "Туры")}>
+              {partnerTours.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  {uiText(locale, "No active tours yet.", "აქტიური ტური ჯერ არ არის.", "Активных туров пока нет.")}
+                </p>
+              ) : (
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {partnerTours.map((tour) => {
+                    const price = Number.isInteger(tour.priceEur) ? `€${tour.priceEur}` : `€${Number(tour.priceEur).toFixed(2)}`;
+                    return (
+                      <li key={tour.slug} className="min-w-0">
+                        <a
+                          href={`/tours/${tour.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                        >
+                          <div className="relative aspect-[16/10] bg-slate-100">
+                            <CardImage src={tour.imageUrl} alt={tour.imageAlt || tour.title} />
+                          </div>
+                          <div className="flex min-w-0 flex-1 flex-col p-3">
+                            <p className="line-clamp-2 text-base font-extrabold leading-snug text-[#0b1f4b]">{tour.title}</p>
+                            <p className="mt-1 text-sm text-slate-500">
+                              {tour.locationName}
+                              {tour.countryName ? `, ${tour.countryName}` : ""}
+                            </p>
+                            <p className="mt-auto pt-3 text-xs font-bold text-[#15803d]">
+                              {tour.durationLabel} · {price}
+                            </p>
+                          </div>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </NestedWindow>
+            <AdminTourPartnerRejectedReviews partnerCode={code} />
+          </>
         ) : (
           <NestedWindow title={labels.cars} changed={pendingListings}>
             {(detail.cars || []).length === 0 ? (

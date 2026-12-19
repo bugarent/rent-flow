@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { CardImage } from "@/components/ui/site-image";
 import { TourReviewSummaryLine } from "@/components/tours/tour-review-counts";
-import { TourReviewsPanel } from "@/components/tours/tour-reviews-panel";
+import { TourReviewsModal } from "@/components/tours/tour-reviews-modal";
 import { uiText } from "@/lib/i18n/ui-text";
 import type { DedicatedTour } from "@/lib/tours/dedicated-catalog";
 import { EMPTY_REVIEW_SUMMARY, type PublicTourReview, type TourReviewSummary } from "@/lib/tours/tour-review-types";
@@ -48,6 +48,7 @@ export function TourBookingFlow({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [travelerNames, setTravelerNames] = useState("");
+  const [reviewsOpen, setReviewsOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -163,7 +164,7 @@ export function TourBookingFlow({
             </ul>
           ) : null}
           <h1 className="mt-4 text-2xl font-extrabold leading-tight text-[#0b1f4b] sm:text-3xl">{tour.title}</h1>
-          <TourReviewSummaryLine locale={locale} summary={reviewSummary} />
+          <TourReviewSummaryLine locale={locale} summary={reviewSummary} onOpen={() => setReviewsOpen(true)} />
           <p className="mt-2 text-sm font-bold text-slate-500">
             {tour.locationName}, {tour.countryName} · {tour.durationLabel} · {euro(perPerson)}{" "}
             {uiText(locale, "per person", "ერთ ადამიანზე", "за человека")}
@@ -372,7 +373,13 @@ export function TourBookingFlow({
           )}
         </aside>
       </div>
-      <TourReviewsPanel slug={tour.slug} locale={locale} summary={reviewSummary} reviews={reviews} />
+      <TourReviewsModal
+        open={reviewsOpen}
+        locale={locale}
+        summary={reviewSummary}
+        reviews={reviews}
+        onClose={() => setReviewsOpen(false)}
+      />
     </article>
   );
 }

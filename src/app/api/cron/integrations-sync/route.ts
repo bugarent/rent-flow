@@ -44,12 +44,20 @@ export async function POST(req: Request) {
       return 0;
     });
 
+  const tourReviewInvites = await import("@/lib/server/tour-review-invites")
+    .then((mod) => mod.sendDueTourReviewInvites())
+    .catch((error) => {
+      console.warn("[cron] tour review invites", error);
+      return { checked: 0, sent: 0, skipped: 0 };
+    });
+
   return NextResponse.json({
     ok: true,
     processed: results.length,
     expiredBookingsRemoved: retention.removed,
     fx,
     channelFeeds,
+    tourReviewInvites,
     results,
   });
 }

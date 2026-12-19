@@ -7,17 +7,54 @@ import {
   type TourReviewSummary,
 } from "@/lib/tours/tour-review-types";
 
-export function TourReviewSummaryLine({ locale, summary }: { locale: string; summary: TourReviewSummary }) {
+export function TourReviewSummaryLine({
+  locale,
+  summary,
+  onOpen,
+}: {
+  locale: string;
+  summary: TourReviewSummary;
+  onOpen?: () => void;
+}) {
   const rated = summary.ratingCount > 0;
-  return (
-    <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-bold text-[#0b1f4b]">
-      <span className="inline-flex min-h-8 items-center rounded-full bg-amber-50 px-2.5 text-amber-800">
+  const reviewsWord =
+    locale === "ka"
+      ? `${summary.ratingCount} შეფასება`
+      : locale === "ru"
+        ? ratingCountLabel(locale, summary.ratingCount)
+        : summary.ratingCount === 1
+          ? "1 review"
+          : `${summary.ratingCount} reviews`;
+  const body = (
+    <>
+      <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-md bg-[#003b95] px-1.5 text-sm font-extrabold text-white">
         {rated ? summary.averageScore.toFixed(1) : "—"}
       </span>
-      <span>{reviewLevelLabel(locale, summary.averageScore, summary.ratingCount)}</span>
-      <span className="font-semibold text-slate-600">{ratingCountLabel(locale, summary.ratingCount)}</span>
-      <span className="font-semibold text-slate-600">{commentCountLabel(locale, summary.commentCount)}</span>
-    </p>
+      <span className="text-sm font-extrabold text-[#0b1f4b]">
+        {reviewLevelLabel(locale, summary.averageScore, summary.ratingCount)}
+      </span>
+      <span className="text-sm font-semibold text-[#006ce4]">
+        · {reviewsWord} ›
+      </span>
+    </>
+  );
+  return (
+    <div className="mt-3">
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1 text-left"
+        >
+          {body}
+        </button>
+      ) : (
+        <p className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">{body}</p>
+      )}
+      <p className="mt-1 text-xs text-slate-500">
+        {uiText(locale, "Score shown on a ten-point scale", "ქულა ნაჩვენებია 10-ბალიან სკალაზე", "Оценка показана по 10-балльной шкале")}
+      </p>
+    </div>
   );
 }
 

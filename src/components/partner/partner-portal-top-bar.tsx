@@ -219,6 +219,16 @@ export function PartnerPortalTopBar({
           }
           return item;
         });
+  if (tourCabinet) {
+    const bookingsAt = navItems.findIndex((item) => item.href === `${PARTNER_BASE}/bookings`);
+    const reviewItem = {
+      href: `${PARTNER_BASE}/tour-reviews`,
+      label: uiText(locale, "Rejected reviews", "უარყოფილი შეფასებები", "Отклонённые отзывы"),
+      mode: "prefix" as const,
+    };
+    if (bookingsAt >= 0) navItems.splice(bookingsAt + 1, 0, reviewItem);
+    else navItems.push(reviewItem);
+  }
 
   const activeLabel =
     navItems.find((item) => isActivePath(pathname, item.href, item.mode))?.label ?? "Partner";

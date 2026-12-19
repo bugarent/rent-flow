@@ -8,7 +8,7 @@
  * the origin. The homepage itself stays instant from the edge (next.config.ts).
  */
 
-const PATHS = ["/api/health", "/partner-portal/login", "/admin505/login"];
+const PATHS = ["/api/health", "/partner-portal/login", "/admin505/login", "/api/cron/tour-review-invites"];
 
 export default async () => {
   const base = (process.env.URL || "https://rentairportcars.com").replace(/\/$/, "");
@@ -17,6 +17,7 @@ export default async () => {
   for (const path of PATHS) {
     const started = Date.now();
     try {
+      const secret = (process.env.CRON_SECRET || process.env.INTEGRATIONS_CRON_SECRET || "").trim();
       const res = await fetch(`${base}${path}`, {
         redirect: "manual",
         cache: "no-store",
@@ -24,6 +25,7 @@ export default async () => {
           "user-agent": "rac-keep-warm",
           accept: "text/html,application/json",
           "cache-control": "no-cache",
+          ...(secret && path.startsWith("/api/cron/") ? { "x-cron-secret": secret } : {}),
         },
         signal: AbortSignal.timeout(25_000),
       });

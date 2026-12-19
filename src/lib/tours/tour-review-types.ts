@@ -1,6 +1,6 @@
 import { uiText } from "@/lib/i18n/ui-text";
 
-export type TourReviewStatus = "PENDING" | "PUBLISHED" | "HIDDEN";
+export type TourReviewStatus = "PENDING" | "PUBLISHED" | "HIDDEN" | "REJECTED";
 
 export type TourReviewScores = {
   scorePrice: number;
@@ -28,6 +28,7 @@ export type PublicTourReview = TourReviewScores & {
   locale: string;
   comment: string;
   scoreOverall: number;
+  photoUrls: string[];
   createdAt: string;
 };
 
@@ -35,6 +36,9 @@ export type TourReviewAdminRow = PublicTourReview & {
   tourSlug: string;
   tourTitle: string;
   status: TourReviewStatus;
+  partnerId: string;
+  partnerCode: string;
+  bookingId: string;
 };
 
 export type TourReviewTourStat = TourReviewSummary & {
@@ -45,6 +49,7 @@ export type TourReviewTourStat = TourReviewSummary & {
 export type TourReviewOverview = TourReviewSummary & {
   pendingCount: number;
   hiddenCount: number;
+  rejectedCount: number;
   reviewedTourCount: number;
 };
 

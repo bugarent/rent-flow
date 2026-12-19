@@ -17,7 +17,7 @@ import {
 import { prisma } from "@/lib/prisma";
 import { ensureTourTables } from "@/lib/server/tour-tables";
 
-const STATUSES = new Set<TourReviewStatus>(["PENDING", "PUBLISHED", "HIDDEN"]);
+const STATUSES = new Set<TourReviewStatus>(["PENDING", "PUBLISHED", "HIDDEN", "REJECTED"]);
 
 export class TourReviewError extends Error {
   status: number;
@@ -40,11 +40,23 @@ type ReviewRow = {
   scoreAccess: number;
   scoreOverall: number;
   status: string;
+  photoUrls?: unknown;
+  partnerId?: string;
+  partnerCode?: string;
+  bookingId?: string;
   createdAt: Date;
 };
 
 function asStatus(value: string): TourReviewStatus {
   return STATUSES.has(value as TourReviewStatus) ? (value as TourReviewStatus) : "PENDING";
+}
+
+export function asTourReviewPhotoUrls(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => String(item || "").trim())
+    .filter((url) => url.startsWith("/uploads/tour-review-photos/"))
+    .slice(0, 6);
 }
 
 function toPublic(row: ReviewRow): PublicTourReview {
@@ -58,12 +70,21 @@ function toPublic(row: ReviewRow): PublicTourReview {
     scoreOrganization: row.scoreOrganization,
     scoreAccess: row.scoreAccess,
     scoreOverall: roundReviewScore(row.scoreOverall),
+    photoUrls: asTourReviewPhotoUrls(row.photoUrls),
     createdAt: row.createdAt.toISOString(),
   };
 }
 
 function toAdmin(row: ReviewRow): TourReviewAdminRow {
-  return { ...toPublic(row), tourSlug: row.tourSlug, tourTitle: row.tourTitle, status: asStatus(row.status) };
+  return {
+    ...toPublic(row),
+    tourSlug: row.tourSlug,
+    tourTitle: row.tourTitle,
+    status: asStatus(row.status),
+    partnerId: row.partnerId || "",
+    partnerCode: row.partnerCode || "",
+    bookingId: row.bookingId || "",
+  };
 }
 
 function toSummary(row: {
@@ -164,19 +185,31 @@ export async function createTourReview(input: {
   comment: string;
   scores: TourReviewScores;
   status: TourReviewStatus;
+  photoUrls?: string[];
+  partnerId?: string;
+  partnerCode?: string;
+  bookingId?: string;
 }) {
   await ensureTourTables();
-  const since = new Date(Date.now() - 12 * 60 * 60 * 1000);
-  const duplicate = await prisma.tourReview.findFirst({
-    where: {
-      tourSlug: input.tourSlug,
-      authorName: input.authorName,
-      comment: input.comment,
-      createdAt: { gte: since },
-    },
-    select: { id: true },
-  });
-  if (duplicate) throw new TourReviewError("A matching review was just sent.", 409);
+  if (input.bookingId) {
+    const existing = await prisma.tourReview.findFirst({
+      where: { bookingId: input.bookingId },
+      select: { id: true },
+    });
+    if (existing) throw new TourReviewError("This booking already has a review.", 409);
+  } else {
+    const since = new Date(Date.now() - 12 * 60 * 60 * 1000);
+    const duplicate = await prisma.tourReview.findFirst({
+      where: {
+        tourSlug: input.tourSlug,
+        authorName: input.authorName,
+        comment: input.comment,
+        createdAt: { gte: since },
+      },
+      select: { id: true },
+    });
+    if (duplicate) throw new TourReviewError("A matching review was just sent.", 409);
+  }
   const row = await prisma.tourReview.create({
     data: {
       tourSlug: input.tourSlug,
@@ -190,6 +223,10 @@ export async function createTourReview(input: {
       scoreAccess: input.scores.scoreAccess,
       scoreOverall: overallReviewScore(input.scores),
       status: input.status,
+      photoUrls: asTourReviewPhotoUrls(input.photoUrls || []),
+      partnerId: input.partnerId || "",
+      partnerCode: input.partnerCode || "",
+      bookingId: input.bookingId || "",
     },
   });
   await recompute(input.tourSlug, input.tourTitle);
@@ -213,13 +250,30 @@ export async function deleteTourReview(id: string) {
   await recompute(existing.tourSlug, existing.tourTitle);
 }
 
+export async function listRejectedTourReviewsForPartner(partnerId: string, partnerCode: string) {
+  await ensureTourTables();
+  const id = partnerId.trim();
+  const code = partnerCode.trim();
+  if (!id && !code) return [];
+  const rows = await prisma.tourReview.findMany({
+    where: {
+      status: "REJECTED",
+      OR: [...(id ? [{ partnerId: id }] : []), ...(code ? [{ partnerCode: code }] : [])],
+    },
+    orderBy: { createdAt: "desc" },
+    take: 200,
+  });
+  return rows.map(toAdmin);
+}
+
 export async function loadAdminTourReviews(tours: { slug: string; title: string }[]) {
   await ensureTourTables();
-  const [stats, reviews, pendingCount, hiddenCount] = await Promise.all([
+  const [stats, reviews, pendingCount, hiddenCount, rejectedCount] = await Promise.all([
     prisma.tourReviewStat.findMany(),
     prisma.tourReview.findMany({ orderBy: { createdAt: "desc" }, take: 400 }),
     prisma.tourReview.count({ where: { status: "PENDING" } }),
     prisma.tourReview.count({ where: { status: "HIDDEN" } }),
+    prisma.tourReview.count({ where: { status: "REJECTED" } }),
   ]);
   const bySlug = new Map(stats.map((row) => [row.tourSlug, row]));
   const seen = new Set<string>();
@@ -250,6 +304,7 @@ export async function loadAdminTourReviews(tours: { slug: string; title: string 
     avgAccess: roundReviewScore(weight("avgAccess")),
     pendingCount,
     hiddenCount,
+    rejectedCount,
     reviewedTourCount: published.length,
   };
   return { overview, tourStats, reviews: reviews.map(toAdmin) };

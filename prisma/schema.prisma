@@ -782,11 +782,15 @@ model TourBooking {
   cashDueEur           Decimal  @default(0) @db.Decimal(12, 2)
   paymentStatus        String   @default("")
   paymentOrderId       String   @default("")
+  reviewToken          String   @default("")
+  reviewInviteSentAt   DateTime?
+  reviewSubmittedAt    DateTime?
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([partnerId])
+  @@index([reviewToken])
   @@map("tour_bookings")
 }
 
@@ -804,10 +808,15 @@ model TourReview {
   scoreAccess       Int
   scoreOverall      Float
   status            String   @default("PENDING")
+  photoUrls         Json     @default("[]")
+  partnerId         String   @default("")
+  partnerCode       String   @default("")
+  bookingId         String   @default("")
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
   @@index([tourSlug, status, createdAt])
+  @@index([partnerCode, status])
   @@map("tour_reviews")
 }
 
