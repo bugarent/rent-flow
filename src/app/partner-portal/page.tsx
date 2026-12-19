@@ -6,7 +6,8 @@ import { resolveActivePartner } from "@/lib/server/active-partner";
 import { prisma } from "@/lib/prisma";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
 import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
-import { parseBusinessSectors, partnerHasSector } from "@/lib/partners/business-sectors";
+import { parseBusinessSectors } from "@/lib/partners/business-sectors";
+import { readPartnerPrimarySector } from "@/lib/server/partner-preferences";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 
 /** Default landing after partner login: fleet calendar, or tour bookings. */
@@ -29,8 +30,11 @@ export default async function PartnerPortalHomePage() {
   }
 
   const sectors = parseBusinessSectors(settings.businessSectors);
-  const hasFleet = partnerHasSector(sectors, "fleet");
-  if (!hasFleet && sectors.includes("tour")) {
+  const remembered = await readPartnerPrimarySector();
+  const tourCabinet =
+    (sectors.includes("tour") && !sectors.includes("fleet")) ||
+    (sectors.length === 0 && remembered === "tour");
+  if (tourCabinet) {
     redirect(`${PARTNER_BASE}/bookings`);
   }
 

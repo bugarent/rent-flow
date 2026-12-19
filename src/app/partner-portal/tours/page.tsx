@@ -6,7 +6,8 @@ import { resolveActivePartner } from "@/lib/server/active-partner";
 import { prisma } from "@/lib/prisma";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
 import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
-import { parseBusinessSectors, partnerHasSector } from "@/lib/partners/business-sectors";
+import { parseBusinessSectors } from "@/lib/partners/business-sectors";
+import { readPartnerPrimarySector } from "@/lib/server/partner-preferences";
 import { formatTourCode } from "@/lib/ids";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 import { listPartnerActiveTours } from "@/lib/server/tour-listings-store";
@@ -29,8 +30,11 @@ export default async function PartnerToursPage() {
   }
 
   const sectors = parseBusinessSectors(settings.businessSectors);
-  const hasFleet = partnerHasSector(sectors, "fleet");
-  if (hasFleet || !sectors.includes("tour")) redirect(PARTNER_BASE);
+  const remembered = await readPartnerPrimarySector();
+  const tourCabinet =
+    (sectors.includes("tour") && !sectors.includes("fleet")) ||
+    (sectors.length === 0 && remembered === "tour");
+  if (!tourCabinet) redirect(PARTNER_BASE);
 
   const tourCode = formatTourCode(settings.tourSequentialNumber);
   const tours = await listPartnerActiveTours(tourCode || "");
