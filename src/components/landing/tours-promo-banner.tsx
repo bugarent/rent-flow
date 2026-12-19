@@ -5,10 +5,18 @@ import { useEffect } from "react";
 import { usePreferences } from "@/components/providers/preferences-context";
 
 const ALT: Record<string, string> = {
-  en: "Guided walking tour along a sunny waterfront with colorful old-town buildings",
-  ka: "გიდიანი ფეხით ტური მზიან სანაპიროზე, ფერადი ძველი ქალაქის სახლებით",
-  ru: "Пешая экскурсия с гидом по солнечной набережной у разноцветного старого города",
+  en: "Hikers on a rocky mountain trail above a green alpine valley",
+  ka: "მოლაშქრეები კლდოვან მთის ბილიკზე, მწვანე ალპური ხეობის თავზე",
+  ru: "Туристы на каменистой горной тропе над зелёной альпийской долиной",
 };
+
+/**
+ * Category cards use a 16/10 photo plus title and CTA chrome.
+ * These heights follow that card so the tours banner stays the same size
+ * on phone, tablet and desktop without extra vertical space.
+ */
+const BANNER_HEIGHT =
+  "h-[calc((100vw-2rem)*10/16+7.625rem)] sm:h-[calc(((min(100vw-2rem,72rem)-1.25rem)/2)*10/16+8rem)] lg:h-[calc(((min(100vw-2rem,72rem)-4.5rem)/4)*10/16+8.0625rem)]";
 
 /** One tours strip between the hero search and the car categories. */
 export function ToursPromoBanner() {
@@ -28,38 +36,38 @@ export function ToursPromoBanner() {
       className="relative w-full min-w-0 scroll-mt-16 overflow-x-clip bg-gradient-to-b from-slate-50 to-white px-4 py-5 sm:scroll-mt-24 sm:py-6"
     >
       <div className="mx-auto w-full max-w-6xl">
-        <div className="mb-3 max-w-3xl sm:mb-4">
-          <h2 className="text-xl font-extrabold leading-snug text-[#0b1f4b] sm:text-2xl">{title}</h2>
-          <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-700 sm:text-base">
-            {dictionary.home.toursPromoBody}
-          </p>
-        </div>
+        <h2 className="mb-3 text-xl font-extrabold leading-snug text-[#0b1f4b] sm:mb-4 sm:text-2xl">{title}</h2>
 
         <Link
           href="/tours"
           prefetch={false}
-          className="group block overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d6fe8]"
+          className="group relative block overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d6fe8]"
         >
-          <span className="relative block h-[21.5rem] w-full overflow-hidden lg:h-[22.25rem]">
+          <span className={`relative block w-full overflow-hidden ${BANNER_HEIGHT}`}>
             <picture>
-              <source srcSet="/images/tours/tour-home-banner.avif" type="image/avif" />
+              <source srcSet="/images/tours/tour-hike.avif" type="image/avif" />
               <img
-                src="/images/tours/tour-home-banner.webp"
+                src="/images/tours/tour-hike.webp"
                 alt={ALT[locale] ?? ALT.en}
-                width={1280}
+                width={960}
                 height={720}
                 decoding="async"
                 className="absolute inset-0 h-full w-full object-cover object-[center_42%]"
               />
             </picture>
+            <span
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071426]/62 via-[#071426]/28 to-[#071426]/8"
+            />
+            <span className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-3 p-4 sm:flex-row sm:items-end sm:justify-between sm:gap-4 sm:p-5">
+              <span className="max-w-2xl text-sm font-medium leading-relaxed text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.55)] sm:text-base">
+                {dictionary.home.toursPromoBody}
+              </span>
+              <span className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg bg-[#1d6fe8] px-4 text-sm font-extrabold text-white shadow-sm group-hover:bg-[#1558c0]">
+                {dictionary.home.toursPromoCta}
+              </span>
+            </span>
           </span>
-        </Link>
-        <Link
-          href="/tours"
-          prefetch={false}
-          className="mt-3 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#1d6fe8] px-4 text-sm font-extrabold text-white hover:bg-[#1558c0]"
-        >
-          {dictionary.home.toursPromoCta}
         </Link>
       </div>
     </section>
