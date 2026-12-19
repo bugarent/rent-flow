@@ -1089,7 +1089,7 @@ export function AirportSearch({
       >
         <span
           aria-current="page"
-          className="box-border inline-flex min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 items-center justify-center truncate rounded-lg border border-white bg-[#b7ebc6] px-2.5 py-2.5 text-xs font-extrabold tracking-wide text-[#0f3d24] shadow-sm sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]"
+          className="box-border inline-flex min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 items-center justify-center truncate rounded-lg border border-white bg-[#b7ebc6]/55 px-2.5 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-sm sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]"
         >
           {dictionary.home.searchModeCars}
         </span>
