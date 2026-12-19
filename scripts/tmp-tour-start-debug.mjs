@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import pg from "pg";
 
 function loadEnv() {
@@ -18,30 +18,26 @@ function loadEnv() {
 }
 
 loadEnv();
-const url = process.env.DATABASE_URL;
-if (!url) throw new Error("DATABASE_URL missing");
-const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
+const client = new pg.Client({
+  connectionString: process.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false },
+});
 await client.connect();
 const result = await client.query(
-  `SELECT id, status, "operatingCountryIso2s", "companySettings", "profileModeration", "unreadReapplyCount"
+  `SELECT status, "operatingCountryIso2s", "profileModeration", "unreadReapplyCount"
    FROM "Partner" WHERE id = $1`,
   ["cmxpsr8gq000009jnpltu1jdo"],
 );
-writeFileSync(".data/tmp-tour-partner-snapshot.json", JSON.stringify(result.rows[0] ?? null, null, 2));
-const prefs = JSON.parse(readFileSync(".data/partner-delivery-prefs.json", "utf8"));
-writeFileSync(
-  ".data/tmp-tour-prefs-snapshot.json",
-  JSON.stringify(prefs["cmxpsr8gq000009jnpltu1jdo"] ?? [], null, 2),
-);
 const row = result.rows[0];
+const moderation = row?.profileModeration || {};
 console.log(
   JSON.stringify(
     {
-      found: Boolean(row),
       status: row?.status,
       countries: row?.operatingCountryIso2s,
       unread: row?.unreadReapplyCount,
-      settingsCountries: row?.companySettings?.deliveryCountryIso2s,
+      pending: Array.isArray(moderation.pendingChanges) ? moderation.pendingChanges.length : 0,
+      hasPublished: Boolean(moderation.publishedSettings),
     },
     null,
     2,
