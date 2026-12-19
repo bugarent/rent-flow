@@ -27,7 +27,9 @@ export default async function AdminPartnerModerationReviewPage({
     backTarget = "listings";
   } else {
     const partnerTabs = directoryPartnerTabQuery(returnTab);
-    if (partnerTabs) {
+    if (returnTab === "tour" || returnTab === "tours") {
+      backHref = `${ADMIN_BASE}/partners?section=tours`;
+    } else if (partnerTabs) {
       backHref = `${ADMIN_BASE}/partners?partnerTab=${encodeURIComponent(partnerTabs)}`;
     }
   }

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/guards";
 import { PartnersManager } from "@/components/admin/partners-manager";
 import { readAdminLocale } from "@/lib/server/admin-preferences";
@@ -28,6 +29,7 @@ import { listCatalogTours } from "@/lib/server/tour-listings-store";
 import { loadAdminTourReviews } from "@/lib/server/tour-reviews-store";
 import { BusinessPartnersShell } from "@/components/admin/business-partners/shell";
 import { AdminLoading, AdminPageHeading } from "@/components/admin/admin-page-heading";
+import { ADMIN_BASE } from "@/lib/routes";
 
 export default async function AdminPartnersPage({
   searchParams,
@@ -45,6 +47,10 @@ export default async function AdminPartnersPage({
   const t = getAdminDictionary(locale);
   const section = parseAdminPartnersSection(sp.section, sp.tab);
   const reviewKind = parseAdminReviewKind(sp.reviewKind);
+  const partnerTab = String(sp.partnerTab || "").trim().toLowerCase();
+  if (section === "directory" && partnerTab.split(",").map((part) => part.trim()).includes("tour")) {
+    redirect(`${ADMIN_BASE}/partners?section=tours`);
+  }
 
   if (section === "business") {
     return (
@@ -111,6 +117,10 @@ export default async function AdminPartnersPage({
     readPartnerMailFrom().catch(() => ""),
   ]);
   const partners = filterDirectoryPartners(partnerRows.partners);
+  const tourDirectory = section === "tours";
+  const visiblePartners = tourDirectory
+    ? partners.filter((partner) => (partner.businessSectors || []).includes("tour"))
+    : partners;
 
   return (
     <Suspense
@@ -120,12 +130,16 @@ export default async function AdminPartnersPage({
     >
       <div className="mx-auto max-w-6xl px-4 py-10">
         <h1 className="mb-2 text-3xl font-extrabold text-[#0b1f4b]">{t.pages.partners.title}</h1>
-        <AdminPartnersSectionTabs section="directory" />
+        <AdminPartnersSectionTabs section={tourDirectory ? "tours" : "directory"} />
         <PartnerCountryStats
-          stats={partnerCountryStats(partners)}
-          hint={uiText(locale, "Partners / uploaded listings", "პარტნიორები / ატვირთული განცხადებები", "Партнёры / загруженные объявления")}
+          stats={partnerCountryStats(visiblePartners)}
+          hint={
+            tourDirectory
+              ? uiText(locale, "Tour partners / uploaded tours", "ტურ პარტნიორები / ატვირთული ტურები", "Тур-партнёры / загруженные туры")
+              : uiText(locale, "Partners / uploaded listings", "პარტნიორები / ატვირთული განცხადებები", "Партнёры / загруженные объявления")
+          }
         />
-        <PartnerMailFromPanel initialFromEmail={partnerMailFrom} />
+        {tourDirectory ? null : <PartnerMailFromPanel initialFromEmail={partnerMailFrom} />}
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           {(partnerRows.dbOffline || partnerRows.queryError) && (
             <div
@@ -142,7 +156,7 @@ export default async function AdminPartnersPage({
               ) : null}
             </div>
           )}
-          {(bookingCustomers.dbOffline || bookingCustomers.queryError) && (
+          {!tourDirectory && (bookingCustomers.dbOffline || bookingCustomers.queryError) && (
             <div
               role="status"
               className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
@@ -158,9 +172,10 @@ export default async function AdminPartnersPage({
             </div>
           )}
           <PartnersManager
-            initialPartners={partners}
+            initialPartners={visiblePartners}
             mode="directory"
-            customers={bookingCustomers.customers}
+            customers={tourDirectory ? [] : bookingCustomers.customers}
+            tourDirectory={tourDirectory}
           />
         </section>
       </div>

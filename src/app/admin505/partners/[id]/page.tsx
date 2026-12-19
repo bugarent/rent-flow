@@ -17,9 +17,12 @@ export default async function AdminPartnerDetailPage({
   const returnTab = sp.returnTab?.trim().toLowerCase();
 
   const partnerTabs = directoryPartnerTabQuery(returnTab);
-  const backHref = partnerTabs
-    ? `${ADMIN_BASE}/partners?partnerTab=${encodeURIComponent(partnerTabs)}`
-    : `${ADMIN_BASE}/partners`;
+  const backHref =
+    returnTab === "tour" || returnTab === "tours"
+      ? `${ADMIN_BASE}/partners?section=tours`
+      : partnerTabs
+        ? `${ADMIN_BASE}/partners?partnerTab=${encodeURIComponent(partnerTabs)}`
+        : `${ADMIN_BASE}/partners`;
 
   return (
     <AdminPartnerReviewPanel

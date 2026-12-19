@@ -256,12 +256,15 @@ export function PartnersManager({
   initialPartners,
   mode = "directory",
   customers = [],
+  tourDirectory = false,
 }: {
   initialPartners: PartnerRow[];
   /** directory = approved/rejected partners; queue = pending applications for moderation */
   mode?: PartnersManagerMode;
   /** People who have made a booking. Shown on the directory Customers tab. */
   customers?: BookingCustomerRow[];
+  /** Tour partners window. The car directory keeps its own pills. */
+  tourDirectory?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -273,13 +276,17 @@ export function PartnersManager({
     if (mode === "catalog") return "DIRECTORY";
     return "COMPANY";
   });
-  const partnerTabQuery = mode === "directory" ? searchParams.get("partnerTab") : null;
+  const partnerTabQuery = mode === "directory" && !tourDirectory ? searchParams.get("partnerTab") : null;
   const countryFilter = mode === "directory" ? (searchParams.get("country") || "").trim().toUpperCase() : "";
   const [tabQuery, setTabQuery] = useState(partnerTabQuery);
   const [tabs, setTabs] = useState<DirectoryPartnerTab[]>(() =>
-    parseDirectoryPartnerTabs(mode === "directory" ? searchParams.get("partnerTab") : "company"),
+    tourDirectory
+      ? ["TOUR"]
+      : parseDirectoryPartnerTabs(mode === "directory" ? searchParams.get("partnerTab") : "company"),
   );
-  if (mode === "directory" && tabQuery !== partnerTabQuery) {
+  if (tourDirectory && (tabs.length !== 1 || tabs[0] !== "TOUR")) {
+    setTabs(["TOUR"]);
+  } else if (mode === "directory" && !tourDirectory && tabQuery !== partnerTabQuery) {
     setTabQuery(partnerTabQuery);
     setTabs(parseDirectoryPartnerTabs(partnerTabQuery));
   }
@@ -510,6 +517,7 @@ export function PartnersManager({
       : `${ADMIN_BASE}/moderation/partners/${encodeURIComponent(id)}`;
     if (mode === "primary") return `${base}?returnTab=profiles`;
     if (mode === "catalog" || filter === "DIRECTORY") return `${base}?returnTab=directory`;
+    if (tourDirectory) return `${base}?returnTab=tour`;
     if (mode === "directory") {
       const selected = tabs.filter((tab) => tab !== "CUSTOMERS");
       const query = (selected.length ? selected : tabs).map((tab) => tab.toLowerCase()).join(",");
@@ -593,7 +601,9 @@ export function PartnersManager({
       if (!res.ok) throw new Error(data.error || "Update failed");
       setMessage(data.message || `Status → ${data.status}`);
       const nextStatus = String(data.status || "");
-      if (mode === "directory") {
+      if (tourDirectory) {
+        setTabs(["TOUR"]);
+      } else if (mode === "directory") {
         const nextTabs: DirectoryPartnerTab[] =
           nextStatus === "APPROVED"
             ? ["CARS"]
@@ -622,7 +632,9 @@ export function PartnersManager({
   };
 
   const rowReturnTab =
-    mode === "directory"
+    tourDirectory
+      ? "tour"
+      : mode === "directory"
       ? (tabs.some((tab) => tab !== "CUSTOMERS") ? tabs.filter((tab) => tab !== "CUSTOMERS") : tabs)
           .map((tab) => tab.toLowerCase())
           .join(",")
@@ -643,9 +655,10 @@ export function PartnersManager({
         ? [{ value: "PRIMARY", label: t.primary }]
         : mode === "catalog"
           ? [{ value: "DIRECTORY", label: t.directory }]
-          : [
+          : tourDirectory
+            ? []
+            : [
             { value: "CARS", label: t.partners, group: ["CARS"] },
-            { value: "TOUR", label: t.tourPartners, group: ["TOUR"] },
             { value: "REJECTED", label: t.rejected },
             { value: "CUSTOMERS", label: t.customers },
           ];
@@ -674,7 +687,7 @@ export function PartnersManager({
         />
       </div>
       ) : null}
-      {mode === "directory" || filters.length > 1 ? (
+      {(mode === "directory" && !tourDirectory) || filters.length > 1 ? (
       <div className="mb-4 flex flex-wrap gap-2">
         {filters.map((item) => {
           const group = item.group ?? [item.value as DirectoryPartnerTab];

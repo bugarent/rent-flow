@@ -10,16 +10,18 @@ export function AdminPartnersSectionTabs({
   section,
   reviewKind,
   partnersBadge = 0,
+  tourPartnersBadge = 0,
   businessBadge = 0,
   reviewsBadge = 0,
 }: {
   section: AdminPartnersSection;
   reviewKind?: AdminReviewKind;
   partnersBadge?: number;
+  tourPartnersBadge?: number;
   businessBadge?: number;
   reviewsBadge?: number;
 }) {
-  const { dictionary } = useAdminLocale();
+  const { dictionary, locale } = useAdminLocale();
   return (
     <AdminPillTabs
       tabs={[
@@ -28,6 +30,12 @@ export function AdminPartnersSectionTabs({
           label: dictionary.nav.partners,
           active: section === "directory",
           badge: partnersBadge,
+        },
+        {
+          href: `${ADMIN_BASE}/partners?section=tours`,
+          label: uiText(locale, "Tour partners", "ტურ პარტნიორები", "Тур-партнёры"),
+          active: section === "tours",
+          badge: tourPartnersBadge,
         },
         {
           href: `${ADMIN_BASE}/partners?section=business`,
