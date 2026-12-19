@@ -55,8 +55,8 @@ export function ToursPageSkeleton({ locale }: { locale: string }) {
       <div className="mx-auto w-full max-w-6xl px-4 pb-6 pt-5 sm:pb-8 sm:pt-6">
         <section>
           <h2 className="text-xl font-extrabold leading-snug text-[#0b1f4b] sm:text-2xl">{toursCatalogHeading(locale)}</h2>
-          <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
-            {Array.from({ length: 3 }, (_, index) => (
+          <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-hidden>
+            {Array.from({ length: 4 }, (_, index) => (
               <li key={index} className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                 <div className="aspect-[16/10] animate-pulse bg-slate-100" />
                 <div className="space-y-2 p-3">

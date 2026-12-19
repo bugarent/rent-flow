@@ -174,7 +174,7 @@ export function ToursExplorer({
                 ) : null}
               </div>
             ) : (
-              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {tours.map((tour) => {
                   const euro =
                     typeof tour.priceEur === "number" && tour.priceEur > 0
@@ -247,7 +247,7 @@ export function ToursExplorer({
                 )}
               </p>
             ) : (
-              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {places.map((card) => (
                   <li key={card.code} className="min-w-0">
                     <Link
