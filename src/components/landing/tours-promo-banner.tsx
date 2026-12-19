@@ -5,9 +5,9 @@ import { useEffect } from "react";
 import { usePreferences } from "@/components/providers/preferences-context";
 
 const ALT: Record<string, string> = {
-  en: "Hiker with a backpack on a mountain trail above a green valley",
-  ka: "მოლაშქრე ზურგჩანთით მთის ბილიკზე, მწვანე ხეობის თავზე",
-  ru: "Турист с рюкзаком на горной тропе над зелёной долиной",
+  en: "Guided walking tour along a sunny waterfront with colorful old-town buildings",
+  ka: "გიდიანი ფეხით ტური მზიან სანაპიროზე, ფერადი ძველი ქალაქის სახლებით",
+  ru: "Пешая экскурсия с гидом по солнечной набережной у разноцветного старого города",
 };
 
 /** One tours strip between the hero search and the car categories. */
@@ -40,16 +40,16 @@ export function ToursPromoBanner() {
           prefetch={false}
           className="group block overflow-hidden rounded-2xl shadow-sm ring-1 ring-black/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1d6fe8]"
         >
-          <span className="relative block aspect-[16/10] w-full overflow-hidden sm:aspect-[21/9]">
+          <span className="relative block h-[21.5rem] w-full overflow-hidden lg:h-[22.25rem]">
             <picture>
-              <source srcSet="/images/tours/tour-hike.avif" type="image/avif" />
+              <source srcSet="/images/tours/tour-home-banner.avif" type="image/avif" />
               <img
-                src="/images/tours/tour-hike.webp"
+                src="/images/tours/tour-home-banner.webp"
                 alt={ALT[locale] ?? ALT.en}
-                width={1200}
-                height={800}
+                width={1280}
+                height={720}
                 decoding="async"
-                className="absolute inset-0 h-full w-full object-cover object-[center_40%]"
+                className="absolute inset-0 h-full w-full object-cover object-[center_42%]"
               />
             </picture>
           </span>
