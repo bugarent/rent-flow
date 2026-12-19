@@ -5,6 +5,8 @@ import { loadLocalAdminAsync, revealAdminPassword, saveLocalAdminAsync } from "@
 import { AdminPageHeading, AdminPlatformTitle } from "@/components/admin/admin-page-heading";
 import { ensureDailyFxRates } from "@/lib/server/fx-rates-sync";
 import { getPlatformSettings } from "@/lib/server/platform-settings-store";
+import { getTourBookingSettings } from "@/lib/server/tour-booking-settings-store";
+import { AdminTourBookingSettingsForm } from "@/components/admin/admin-tour-booking-settings-form";
 import { listDeliveryLocations } from "@/lib/server/delivery-locations";
 
 export default async function AdminSettingsPage() {
@@ -14,9 +16,10 @@ export default async function AdminSettingsPage() {
   let email = session.user.email ?? local?.email ?? "";
   let passwordHash = local?.passwordHash ?? "";
   await ensureDailyFxRates().catch(() => undefined);
-  const [settings, locations] = await Promise.all([
+  const [settings, locations, tourBookingSettings] = await Promise.all([
     getPlatformSettings(),
     listDeliveryLocations({ activeOnly: true }).catch(() => []),
+    getTourBookingSettings(),
   ]);
   const seenCountries = new Set<string>();
   const feeCountries: { iso2: string }[] = [];
@@ -89,6 +92,17 @@ export default async function AdminSettingsPage() {
           openaiApiKeySet={Boolean(
             settings.openaiApiKey.trim() || process.env.OPENAI_API_KEY?.trim(),
           )}
+        />
+      </section>
+
+      <section>
+        <h2 className="mb-2 text-2xl font-extrabold text-[#0b1f4b]">ტურების ჯავშნები</h2>
+        <p className="mb-4 text-sm text-slate-600">
+          ონლაინ გადახდის პროცენტი, ხელზე დარჩენილი თანხა და საიტის ფასდაკლება მხოლოდ ტურის ჯავშნებისთვის.
+        </p>
+        <AdminTourBookingSettingsForm
+          depositPercent={tourBookingSettings.depositPercent}
+          siteDiscountPercent={tourBookingSettings.siteDiscountPercent}
         />
       </section>
     </div>

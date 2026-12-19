@@ -58,6 +58,14 @@ export async function POST(req: Request) {
   const externalId = String(body?.external_order_id || "").trim();
   const statusKey = orderStatusKey(body);
 
+  try {
+    const { handleTourBogCallback } = await import("@/lib/server/tour-booking-payment");
+    const tourHandled = await handleTourBogCallback({ bogOrderId, externalId, statusKey });
+    if (tourHandled) return new NextResponse("OK", { status: 200 });
+  } catch (tourError) {
+    console.warn("[bog/callback] tour payment update failed", tourError);
+  }
+
   let booking =
     (externalId ? await getBookingForPayment(externalId) : null) ||
     (bogOrderId ? await findBookingByBogOrderId(bogOrderId) : null);

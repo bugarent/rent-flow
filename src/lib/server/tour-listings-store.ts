@@ -278,18 +278,35 @@ export function priceTourBooking(tour: DedicatedTour, lines: { ticketId: string;
 export async function createTourBooking(input: TourBookingInput) {
   const priced = priceTourBooking(input.tour, input.lines);
   if (priced.total <= 0 || priced.guests < 1) throw new Error("Choose at least one ticket");
+  const { tourStartPriceEurForTour } = await import("@/lib/server/tour-start-prices");
+  const startPriceEur = await tourStartPriceEurForTour(input.tour);
+  const { getTourBookingSettings, partnerTourDiscountPercent } = await import(
+    "@/lib/server/tour-booking-settings-store"
+  );
+  const { settleTourBookingMoney } = await import("@/lib/tours/tour-booking-money");
+  const tourSettings = await getTourBookingSettings();
   await ensureTourTables();
   const owner = await resolveTourPartner();
+  const partnerCode = input.tour.partnerCode || owner?.partnerCode || TOUR_PARTNER_CODE;
+  const partnerId = owner?.partnerId || "tour-1112";
+  const money = settleTourBookingMoney({
+    ticketsEur: priced.total,
+    startPriceEur,
+    depositPercent: tourSettings.depositPercent,
+    siteDiscountPercent: tourSettings.siteDiscountPercent,
+    partnerDiscountPercent: partnerTourDiscountPercent(tourSettings, [partnerCode, partnerId]),
+  });
   const count = await prisma.tourBooking.count();
   const reference = `TB-${1001 + count}`;
+  const paymentRequired = money.onlineEur > 0;
   const saved = await prisma.tourBooking.create({
     data: {
       reference,
       bookingType: "tour",
       tourId: input.tour.id,
       locationId: input.tour.locationId,
-      partnerId: owner?.partnerId || "tour-1112",
-      partnerCode: input.tour.partnerCode || owner?.partnerCode || TOUR_PARTNER_CODE,
+      partnerId,
+      partnerCode,
       tourTitle: input.tour.title,
       locationName: input.tour.locationName,
       tourDate: input.tourDate,
@@ -304,7 +321,15 @@ export async function createTourBooking(input: TourBookingInput) {
       email: input.email,
       phone: input.phone,
       specialRequirements: input.specialRequirements,
-      totalEur: priced.total,
+      totalEur: money.chargedEur,
+      ticketsEur: money.ticketsEur,
+      startPriceEur: money.startPriceEur,
+      partnerDiscountPercent: money.partnerDiscountPercent,
+      siteDiscountPercent: money.siteDiscountPercent,
+      depositPercent: money.depositPercent,
+      onlineEur: money.onlineEur,
+      cashDueEur: money.cashDueEur,
+      paymentStatus: paymentRequired ? "UNPAID" : "NONE",
       currency: "EUR",
       status: "PENDING",
     },
@@ -312,7 +337,10 @@ export async function createTourBooking(input: TourBookingInput) {
   return {
     id: saved.id,
     reference: saved.reference,
-    totalEur: priced.total,
+    totalEur: money.chargedEur,
+    onlineEur: money.onlineEur,
+    cashDueEur: money.cashDueEur,
+    paymentRequired,
     status: saved.status,
   };
 }
@@ -349,12 +377,24 @@ function mapTourBooking(row: {
   travelerNames: string;
   specialRequirements: string;
   totalEur: unknown;
+  ticketsEur?: unknown;
+  startPriceEur?: unknown;
+  partnerDiscountPercent?: unknown;
+  siteDiscountPercent?: unknown;
+  depositPercent?: unknown;
+  onlineEur?: unknown;
+  cashDueEur?: unknown;
+  paymentStatus?: string | null;
   partnerCode: string;
   partnerId: string;
   status: string;
   cancelReason?: string | null;
   createdAt: Date;
 }, images: Map<string, string>): TourBookingView {
+  const totalEur = Number(row.totalEur) || 0;
+  const onlineEur = Number(row.onlineEur) || 0;
+  const storedCash = Number(row.cashDueEur) || 0;
+  const cashDueEur = storedCash > 0 || onlineEur > 0 ? storedCash : totalEur;
   return {
     id: row.id,
     reference: row.reference,
@@ -371,7 +411,15 @@ function mapTourBooking(row: {
     phone: row.phone,
     travelerNames: row.travelerNames,
     specialRequirements: row.specialRequirements,
-    totalEur: Number(row.totalEur) || 0,
+    totalEur,
+    ticketsEur: Number(row.ticketsEur) || 0,
+    startPriceEur: Number(row.startPriceEur) || 0,
+    partnerDiscountPercent: Number(row.partnerDiscountPercent) || 0,
+    siteDiscountPercent: Number(row.siteDiscountPercent) || 0,
+    depositPercent: Number(row.depositPercent) || 0,
+    onlineEur,
+    cashDueEur,
+    paymentStatus: String(row.paymentStatus || ""),
     partnerCode: row.partnerCode,
     status: row.status,
     cancelReason: String(row.cancelReason || "").trim(),

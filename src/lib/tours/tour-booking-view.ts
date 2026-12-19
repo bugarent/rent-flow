@@ -15,6 +15,14 @@ export type TourBookingView = {
   travelerNames: string;
   specialRequirements: string;
   totalEur: number;
+  ticketsEur: number;
+  startPriceEur: number;
+  partnerDiscountPercent: number;
+  siteDiscountPercent: number;
+  depositPercent: number;
+  onlineEur: number;
+  cashDueEur: number;
+  paymentStatus: string;
   partnerCode: string;
   status: string;
   cancelReason: string;

@@ -13,7 +13,7 @@ export async function generateMetadata({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ date?: string; place?: string }>;
 }): Promise<Metadata> {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const tour = await getCatalogTour(slug);
@@ -36,21 +36,32 @@ export default async function TourDetailPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ date?: string }>;
+  searchParams: Promise<{ date?: string; place?: string }>;
 }) {
   const [{ slug }, query, { locale }] = await Promise.all([params, searchParams, readPreferences()]);
   const tour = await getCatalogTour(slug);
   if (!tour) notFound();
   const date = /^\d{4}-\d{2}-\d{2}$/.test(String(query.date || "")) ? String(query.date) : "";
-  const [reviewSummary, reviews] = await Promise.all([
+  const place = String(query.place || "").trim();
+  const { tourStartPriceEurForTour, dedicatedTourPlaceKeys } = await import("@/lib/server/tour-start-prices");
+  const { getTourBookingSettings, partnerTourDiscountPercent } = await import(
+    "@/lib/server/tour-booking-settings-store"
+  );
+  const [reviewSummary, reviews, startPriceEur, tourBookingSettings] = await Promise.all([
     getTourReviewSummary(tour.slug),
     listPublishedTourReviews(tour.slug),
+    tourStartPriceEurForTour(tour, place ? [place, ...dedicatedTourPlaceKeys(tour)] : dedicatedTourPlaceKeys(tour)),
+    getTourBookingSettings(),
   ]);
   return (
     <TourBookingFlow
       tour={tour}
       locale={locale}
       initialDate={date}
+      startPriceEur={startPriceEur}
+      depositPercent={tourBookingSettings.depositPercent}
+      siteDiscountPercent={tourBookingSettings.siteDiscountPercent}
+      partnerDiscountPercent={partnerTourDiscountPercent(tourBookingSettings, [tour.partnerCode])}
       reviewSummary={reviewSummary}
       reviews={reviews}
     />

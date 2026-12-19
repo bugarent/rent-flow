@@ -225,6 +225,11 @@ export function TourBookingsBoard({
           <p className={`text-lg font-extrabold ${open.status === "PENDING" ? "text-red-700" : open.status === "CONFIRMED" ? "text-emerald-800" : "text-[#0b1f4b]"}`}>
             €{open.totalEur.toFixed(2)}
           </p>
+          <DetailLine label={tx("Paid online", "ონლაინ გადახდილი", "Оплачено онлайн")} value={`€${open.onlineEur.toFixed(2)}`} />
+          <DetailLine
+            label={tx("Cash to the tour operator at the start", "ტუროპერატორს ტურის დაწყებისას ხელზე", "Туроператору наличными в начале тура")}
+            value={`€${open.cashDueEur.toFixed(2)}`}
+          />
           {role === "partner" && open.status === "PENDING" ? (
             <button
               type="button"
@@ -269,6 +274,11 @@ export function TourBookingsBoard({
           <DetailLine label={tx("Guest", "სტუმარი", "Гость")} value={`${invoice.firstName} ${invoice.lastName}`.trim()} />
           <DetailLine label={tx("Tickets", "ბილეთები", "Билеты")} value={invoice.ticketTitle || "—"} />
           <p className="text-xl font-extrabold text-[#0b1f4b]">€{invoice.totalEur.toFixed(2)}</p>
+          <DetailLine label={tx("Paid online", "ონლაინ გადახდილი", "Оплачено онлайн")} value={`€${invoice.onlineEur.toFixed(2)}`} />
+          <DetailLine
+            label={tx("Cash to the tour operator at the start", "ტუროპერატორს ტურის დაწყებისას ხელზე", "Туроператору наличными в начале тура")}
+            value={`€${invoice.cashDueEur.toFixed(2)}`}
+          />
         </TourBookingDialog>
       ) : null}
     </div>

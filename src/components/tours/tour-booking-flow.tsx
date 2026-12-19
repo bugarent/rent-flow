@@ -7,26 +7,36 @@ import { TourReviewsPanel } from "@/components/tours/tour-reviews-panel";
 import { uiText } from "@/lib/i18n/ui-text";
 import type { DedicatedTour } from "@/lib/tours/dedicated-catalog";
 import { EMPTY_REVIEW_SUMMARY, type PublicTourReview, type TourReviewSummary } from "@/lib/tours/tour-review-types";
-
-function euro(amount: number) {
-  const rounded = Math.round(amount * 100) / 100;
-  return Number.isInteger(rounded) ? `€${rounded}` : `€${rounded.toFixed(2)}`;
-}
+import {
+  formatTourEuro as euro,
+  tourPeopleForStartPrice,
+  tourPerPersonWithStart,
+  tourStartShareEur,
+} from "@/lib/tours/tour-start-price";
+import { settleTourBookingMoney } from "@/lib/tours/tour-booking-money";
 
 export function TourBookingFlow({
   tour,
   locale,
   initialDate,
+  startPriceEur = 0,
+  depositPercent = 0,
+  siteDiscountPercent = 0,
+  partnerDiscountPercent = 0,
   reviewSummary = EMPTY_REVIEW_SUMMARY,
   reviews = [],
 }: {
   tour: DedicatedTour;
   locale: string;
   initialDate: string;
+  startPriceEur?: number;
+  depositPercent?: number;
+  siteDiscountPercent?: number;
+  partnerDiscountPercent?: number;
   reviewSummary?: TourReviewSummary;
   reviews?: PublicTourReview[];
 }) {
-  const [step, setStep] = useState<"choose" | "travelers" | "done">("choose");
+  const [step, setStep] = useState<"choose" | "travelers" | "pay" | "done">("choose");
   const [date, setDate] = useState(initialDate);
   const [timeslot, setTimeslot] = useState(tour.timeslots[0] || "");
   const [language, setLanguage] = useState(tour.languages[0] || "English");
@@ -40,14 +50,56 @@ export function TourBookingFlow({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reference, setReference] = useState("");
+  const [bookingId, setBookingId] = useState("");
+  const [payError, setPayError] = useState("");
+  const [paying, setPaying] = useState(false);
 
-  const total = useMemo(
+  const ticketTotal = useMemo(
     () => tour.tickets.reduce((sum, ticket) => sum + ticket.priceEur * (qty[ticket.id] || 0), 0),
     [qty, tour.tickets],
   );
+  const guests = useMemo(
+    () =>
+      tour.tickets.reduce((sum, ticket) => {
+        const count = qty[ticket.id] || 0;
+        return sum + (ticket.id === "group" ? count * 4 : count);
+      }, 0),
+    [qty, tour.tickets],
+  );
+  const peopleForShare = tourPeopleForStartPrice(tour.minPeople, guests);
+  const startShare = tourStartShareEur(startPriceEur, peopleForShare);
+  const perPerson = tourPerPersonWithStart(tour.priceEur, startPriceEur, peopleForShare);
+  const money = settleTourBookingMoney({
+    ticketsEur: ticketTotal,
+    startPriceEur,
+    depositPercent,
+    siteDiscountPercent,
+    partnerDiscountPercent,
+  });
+  const total = money.chargedEur;
 
   const setCount = (id: string, next: number) => {
     setQty((prev) => ({ ...prev, [id]: Math.max(0, Math.min(30, next)) }));
+  };
+
+  const startTourPayment = async (provider: "bog" | "paypal") => {
+    setPayError("");
+    setPaying(true);
+    try {
+      const res = await fetch(provider === "bog" ? "/api/tour-payments/bog/create-order" : "/api/tour-payments/paypal/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId, locale }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || typeof data.redirect_url !== "string") {
+        throw new Error(typeof data.error === "string" ? data.error : "Payment could not start");
+      }
+      window.location.href = data.redirect_url;
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : "Payment could not start");
+      setPaying(false);
+    }
   };
 
   const submit = async () => {
@@ -78,6 +130,11 @@ export function TourBookingFlow({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Booking failed");
       setReference(String(data.reference || ""));
+      setBookingId(String(data.id || ""));
+      if (data.paymentRequired) {
+        setStep("pay");
+        return;
+      }
       setStep("done");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Booking failed");
@@ -105,9 +162,21 @@ export function TourBookingFlow({
           <h1 className="mt-4 text-2xl font-extrabold leading-tight text-[#0b1f4b] sm:text-3xl">{tour.title}</h1>
           <TourReviewSummaryLine locale={locale} summary={reviewSummary} />
           <p className="mt-2 text-sm font-bold text-slate-500">
-            {tour.locationName}, {tour.countryName} · {tour.durationLabel} · {euro(tour.priceEur)}{" "}
+            {tour.locationName}, {tour.countryName} · {tour.durationLabel} · {euro(perPerson)}{" "}
             {uiText(locale, "per person", "ერთ ადამიანზე", "за человека")}
           </p>
+          {startPriceEur > 0 ? (
+            <p className="mt-1 text-sm font-bold text-[#0b1f4b]">
+              {uiText(locale, "Transfer", "ტრანსფერი", "Трансфер")} {euro(startPriceEur)}
+              {" · "}
+              {uiText(
+                locale,
+                `+${euro(startShare)} per person for ${peopleForShare}`,
+                `+${euro(startShare)} ერთ ადამიანზე ${peopleForShare}-ზე`,
+                `+${euro(startShare)} за человека при ${peopleForShare}`,
+              )}
+            </p>
+          ) : null}
           <p className="mt-3 text-sm leading-relaxed text-slate-700">{tour.description || tour.summary}</p>
 
           <section className="mt-6">
@@ -163,6 +232,34 @@ export function TourBookingFlow({
               <p className="mt-2 text-sm font-bold text-[#15803d]">
                 {tour.title} · {date} · {euro(total)}
               </p>
+              <TourMoneyLines locale={locale} money={money} />
+            </div>
+          ) : step === "pay" ? (
+            <div className="space-y-3">
+              <h2 className="text-lg font-extrabold text-[#0b1f4b]">
+                {uiText(locale, "Pay online", "ონლაინ გადახდა", "Онлайн-оплата")}
+              </h2>
+              <p className="text-sm text-slate-700">
+                {uiText(locale, "Reference", "ნომერი", "Номер")} <span className="font-extrabold">{reference}</span>
+              </p>
+              <TourMoneyLines locale={locale} money={money} />
+              {payError ? <p className="text-sm font-semibold text-red-700">{payError}</p> : null}
+              <button
+                type="button"
+                disabled={paying || !bookingId}
+                onClick={() => void startTourPayment("bog")}
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#0b1f4b] px-4 text-sm font-extrabold text-white disabled:opacity-60"
+              >
+                {paying ? "…" : uiText(locale, "Pay by card", "ბარათით გადახდა", "Оплатить картой")}
+              </button>
+              <button
+                type="button"
+                disabled={paying || !bookingId}
+                onClick={() => void startTourPayment("paypal")}
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-[#0b1f4b] px-4 text-sm font-extrabold text-[#0b1f4b] disabled:opacity-60"
+              >
+                PayPal
+              </button>
             </div>
           ) : step === "travelers" ? (
             <div className="space-y-3">
@@ -177,7 +274,19 @@ export function TourBookingFlow({
                 <textarea className={fieldClass} rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
               </label>
               {error ? <p className="text-sm font-semibold text-red-700">{error}</p> : null}
-              <p className="text-sm font-extrabold text-[#15803d]">{uiText(locale, "Total", "ჯამი", "Итого")} {euro(total)}</p>
+              {startPriceEur > 0 ? (
+                <p className="text-sm font-bold text-[#0b1f4b]">
+                  {uiText(locale, "Transfer", "ტრანსფერი", "Трансфер")} {euro(startPriceEur)}
+                  {" · "}
+                  {uiText(
+                    locale,
+                    `+${euro(startShare)} per person`,
+                    `+${euro(startShare)} ერთ ადამიანზე`,
+                    `+${euro(startShare)} за человека`,
+                  )}
+                </p>
+              ) : null}
+              <TourMoneyLines locale={locale} money={money} />
               <button type="button" disabled={busy} onClick={submit} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#15803d] px-4 text-sm font-extrabold text-white disabled:opacity-60">
                 {busy ? "…" : uiText(locale, "Confirm booking", "ჯავშნის დადასტურება", "Подтвердить бронь")}
               </button>
@@ -224,7 +333,22 @@ export function TourBookingFlow({
                   </li>
                 ))}
               </ul>
-              <p className="text-base font-extrabold text-[#0b1f4b]">{uiText(locale, "Total", "ჯამი", "Итого")} {euro(total)}</p>
+              <p className="text-sm font-bold text-slate-600">
+                {euro(perPerson)} {uiText(locale, "per person", "ერთ ადამიანზე", "за человека")}
+              </p>
+              {startPriceEur > 0 ? (
+                <p className="text-sm font-bold text-[#0b1f4b]">
+                  {uiText(locale, "Transfer", "ტრანსფერი", "Трансфер")} {euro(startPriceEur)}
+                  {" · "}
+                  {uiText(
+                    locale,
+                    `+${euro(startShare)} per person for ${peopleForShare}`,
+                    `+${euro(startShare)} ერთ ადამიანზე ${peopleForShare}-ზე`,
+                    `+${euro(startShare)} за человека при ${peopleForShare}`,
+                  )}
+                </p>
+              ) : null}
+              <TourMoneyLines locale={locale} money={money} />
               {error ? <p className="text-sm font-semibold text-red-700">{error}</p> : null}
               <button
                 type="button"
@@ -247,6 +371,66 @@ export function TourBookingFlow({
       </div>
       <TourReviewsPanel slug={tour.slug} locale={locale} summary={reviewSummary} reviews={reviews} />
     </article>
+  );
+}
+
+function TourMoneyLines({
+  locale,
+  money,
+}: {
+  locale: string;
+  money: ReturnType<typeof settleTourBookingMoney>;
+}) {
+  return (
+    <div className="space-y-1 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
+      <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
+        <span>{uiText(locale, "Tickets", "ბილეთები", "Билеты")}</span>
+        <span className="font-bold">{euro(money.ticketsEur)}</span>
+      </p>
+      {money.partnerDiscountPercent > 0 ? (
+        <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
+          <span>
+            {uiText(locale, "Tour discount", "ტურის ფასდაკლება", "Скидка тура")} {money.partnerDiscountPercent}%
+          </span>
+          <span className="font-bold">−{euro(money.partnerDiscountEur)}</span>
+        </p>
+      ) : null}
+      {money.startPriceEur > 0 ? (
+        <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
+          <span>{uiText(locale, "Transfer", "ტრანსფერი", "Трансфер")}</span>
+          <span className="font-bold">{euro(money.startPriceEur)}</span>
+        </p>
+      ) : null}
+      {money.siteDiscountPercent > 0 ? (
+        <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
+          <span>
+            {uiText(locale, "Site discount", "საიტის ფასდაკლება", "Скидка сайта")} {money.siteDiscountPercent}%
+          </span>
+          <span className="font-bold">−{euro(money.siteDiscountEur)}</span>
+        </p>
+      ) : null}
+      {money.cardSurchargeEur > 0 ? (
+        <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
+          <span>{uiText(locale, "Card fee", "ბარათის საფასური", "Комиссия карты")}</span>
+          <span className="font-bold">{euro(money.cardSurchargeEur)}</span>
+        </p>
+      ) : null}
+      <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 font-extrabold text-[#0b1f4b]">
+        <span>{uiText(locale, "Total", "ჯამი", "Итого")}</span>
+        <span>{euro(money.chargedEur)}</span>
+      </p>
+      <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 font-extrabold text-[#15803d]">
+        <span>
+          {uiText(locale, "Pay online now", "ახლა ონლაინ გადასახდელი", "Оплатить онлайн сейчас")}
+          {money.depositPercent > 0 ? ` (${money.depositPercent}%)` : ""}
+        </span>
+        <span>{euro(money.onlineEur)}</span>
+      </p>
+      <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 font-extrabold text-[#0b1f4b]">
+        <span>{uiText(locale, "Pay the tour operator in cash at the start", "ტუროპერატორს ტურის დაწყებისას ხელზე", "Туроператору наличными в начале тура")}</span>
+        <span>{euro(money.cashDueEur)}</span>
+      </p>
+    </div>
   );
 }
 

@@ -123,6 +123,33 @@ export function ensureTourTables(): Promise<void> {
       await prisma.$executeRawUnsafe(
         `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "cancelReason" TEXT NOT NULL DEFAULT ''`,
       );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "ticketsEur" DECIMAL(12,2) NOT NULL DEFAULT 0`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "startPriceEur" DECIMAL(12,2) NOT NULL DEFAULT 0`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "partnerDiscountPercent" INTEGER NOT NULL DEFAULT 0`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "siteDiscountPercent" INTEGER NOT NULL DEFAULT 0`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "depositPercent" INTEGER NOT NULL DEFAULT 0`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "onlineEur" DECIMAL(12,2) NOT NULL DEFAULT 0`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "cashDueEur" DECIMAL(12,2) NOT NULL DEFAULT 0`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "paymentStatus" TEXT NOT NULL DEFAULT ''`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "paymentOrderId" TEXT NOT NULL DEFAULT ''`,
+      );
       await Promise.all(REVIEW_STATEMENTS.map((sql) => prisma.$executeRawUnsafe(sql)));
     })().catch((error: unknown) => {
       ready = null;

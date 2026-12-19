@@ -37,11 +37,13 @@ export async function POST(request: Request) {
       specialRequirements: String((body as { specialRequirements?: string }).specialRequirements || "").trim(),
     });
     clearToursPageCache();
-    try {
-      await markTourBookingUnread(saved.id);
-      await notifyTourPartnerOfBooking(saved.id);
-    } catch (noticeError) {
-      console.warn("[tour-bookings] partner notice failed", noticeError);
+    if (!saved.paymentRequired) {
+      try {
+        await markTourBookingUnread(saved.id);
+        await notifyTourPartnerOfBooking(saved.id);
+      } catch (noticeError) {
+        console.warn("[tour-bookings] partner notice failed", noticeError);
+      }
     }
     return NextResponse.json(saved);
   } catch (error) {

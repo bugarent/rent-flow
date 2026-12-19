@@ -773,6 +773,15 @@ model TourBooking {
   currency             String   @default("EUR")
   status               String   @default("PENDING")
   cancelReason         String   @default("")
+  ticketsEur           Decimal  @default(0) @db.Decimal(12, 2)
+  startPriceEur        Decimal  @default(0) @db.Decimal(12, 2)
+  partnerDiscountPercent Int    @default(0)
+  siteDiscountPercent  Int      @default(0)
+  depositPercent       Int      @default(0)
+  onlineEur            Decimal  @default(0) @db.Decimal(12, 2)
+  cashDueEur           Decimal  @default(0) @db.Decimal(12, 2)
+  paymentStatus        String   @default("")
+  paymentOrderId       String   @default("")
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
 

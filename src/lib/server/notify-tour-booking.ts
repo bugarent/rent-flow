@@ -18,6 +18,8 @@ function noticeText(input: {
   email: string;
   guests: number;
   totalEur: number;
+  onlineEur?: number;
+  cashDueEur?: number;
 }) {
   const when = [input.tourDate, input.timeslot].filter(Boolean).join(" ");
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || "https://rentairportcars.com").replace(/\/$/, "");
@@ -31,6 +33,8 @@ function noticeText(input: {
     `ტელეფონი: ${input.phone || "—"}`,
     `ელფოსტა: ${input.email || "—"}`,
     `ჯამი: ${input.totalEur.toFixed(2)} €`,
+    `ონლაინ: ${(input.onlineEur ?? 0).toFixed(2)} €`,
+    `ხელზე ტურის დაწყებისას: ${(input.cashDueEur ?? input.totalEur).toFixed(2)} €`,
     `დაადასტურეთ პირად კაბინეტში: ${origin}${PARTNER_BASE}/bookings`,
   ].join("\n");
 }
@@ -64,6 +68,8 @@ export async function notifyTourPartnerOfBooking(bookingId: string) {
     email: booking.email,
     guests: booking.guests,
     totalEur: Number(booking.totalEur) || 0,
+    onlineEur: Number(booking.onlineEur) || 0,
+    cashDueEur: Number(booking.cashDueEur) || Number(booking.totalEur) || 0,
   });
   const emails = new Set<string>();
   if (partner?.email) emails.add(partner.email.trim());
