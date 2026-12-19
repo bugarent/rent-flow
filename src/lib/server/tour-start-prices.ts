@@ -82,14 +82,6 @@ export function startPriceEurForPlace(
   return best;
 }
 
-export function dedicatedTourPlaceKeys(tour: Pick<DedicatedTour, "locationId" | "locationName" | "countryIso2">) {
-  const keys = [tour.locationId, tour.locationName, tour.locationId.toUpperCase()];
-  if (tour.countryIso2 && tour.locationId) {
-    keys.push(`CITY-${tour.countryIso2.toUpperCase()}-${tour.locationId.toLowerCase()}`);
-  }
-  return keys.filter(Boolean);
-}
-
 async function partnerIdsByTourCode() {
   const map = new Map<string, string>();
   try {
@@ -139,9 +131,10 @@ export async function partnerIdForTour(tour: Pick<DedicatedTour, "slug" | "partn
 }
 
 export async function tourStartPriceEurForTour(
-  tour: Pick<DedicatedTour, "slug" | "partnerCode" | "locationId" | "locationName" | "countryIso2">,
+  tour: Pick<DedicatedTour, "slug" | "partnerCode">,
   placeKeys?: string[],
 ) {
+  if (!placeKeys?.length) return 0;
   const partnerId = await partnerIdForTour(tour);
   if (!partnerId) return 0;
   try {
@@ -151,7 +144,7 @@ export async function tourStartPriceEurForTour(
       listDeliveryLocations({ activeOnly: false }),
       readPartnerDeliveryPrefs(partnerId),
     ]);
-    return startPriceEurForPlace(prefs, locations, placeKeys?.length ? placeKeys : dedicatedTourPlaceKeys(tour));
+    return startPriceEurForPlace(prefs, locations, placeKeys);
   } catch (error) {
     console.warn("[tour-start-prices] price lookup failed", error);
     return 0;

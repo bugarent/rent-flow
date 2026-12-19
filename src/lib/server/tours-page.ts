@@ -331,14 +331,13 @@ async function attachTourStartPrices(
   locations: DeliveryLocationView[],
   listingPartnerByOffer: Map<string, string>,
 ) {
-  const { startPriceEurForPlace, dedicatedTourPlaceKeys, partnerIdsForTours } = await import(
+  const { startPriceEurForPlace, partnerIdsForTours } = await import(
     "@/lib/server/tour-start-prices"
   );
   const { readPartnerDeliveryPrefsMap } = await import("@/lib/server/partner-delivery-prefs-store");
   const { listCatalogTours } = await import("@/lib/server/tour-listings-store");
 
   const dedicated = await listCatalogTours().catch(() => []);
-  const dedicatedBySlug = new Map(dedicated.map((tour) => [tour.slug, tour]));
   const partnerBySlug = await partnerIdsForTours(dedicated);
   const partnerByOffer = new Map<string, string>();
 
@@ -367,16 +366,10 @@ async function attachTourStartPrices(
     const prefs = prefsByPartner.get(partnerId) ?? [];
     if (!prefs.length) continue;
     const prices: Record<string, number> = {};
-    const dedicatedTour = offer.slug ? dedicatedBySlug.get(offer.slug) : null;
     for (const place of places) {
       const matchesTour = offer.placeCodes.some((code) => place.keys.includes(code) || place.code === code);
       if (!matchesTour) continue;
-      const keys = [
-        ...place.keys,
-        place.code,
-        place.label,
-        ...(dedicatedTour ? dedicatedTourPlaceKeys(dedicatedTour) : []),
-      ];
+      const keys = [...place.keys, place.code, place.label];
       const price = startPriceEurForPlace(prefs, locations, keys);
       if (price > 0) {
         prices[place.code] = price;

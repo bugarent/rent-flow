@@ -279,12 +279,9 @@ export function priceTourBooking(tour: DedicatedTour, lines: { ticketId: string;
 export async function createTourBooking(input: TourBookingInput) {
   const priced = priceTourBooking(input.tour, input.lines);
   if (priced.total <= 0 || priced.guests < 1) throw new Error("Choose at least one ticket");
-  const { tourStartPriceEurForTour, dedicatedTourPlaceKeys } = await import("@/lib/server/tour-start-prices");
+  const { tourStartPriceEurForTour } = await import("@/lib/server/tour-start-prices");
   const place = String(input.place || "").trim();
-  const startPriceEur = await tourStartPriceEurForTour(
-    input.tour,
-    place ? [place, ...dedicatedTourPlaceKeys(input.tour)] : dedicatedTourPlaceKeys(input.tour),
-  );
+  const startPriceEur = await tourStartPriceEurForTour(input.tour, place ? [place] : []);
   const { getTourBookingSettings, partnerTourDiscountPercent } = await import(
     "@/lib/server/tour-booking-settings-store"
   );
