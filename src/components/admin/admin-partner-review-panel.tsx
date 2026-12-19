@@ -18,7 +18,6 @@ import {
   type PartnerCompanySettings,
 } from "@/lib/partners/company-settings";
 import {
-  formatBusinessSectors,
   parseBusinessSectors,
   primaryBusinessSector,
 } from "@/lib/partners/business-sectors";
@@ -910,8 +909,6 @@ export function AdminPartnerReviewPanel({
   const code = isTourPartner
     ? formatTourCode(settings.tourSequentialNumber) || detail.id
     : detail.partnerCode || detail.id;
-  const sectorRequestLabel = formatBusinessSectors(selectedSectors, locale);
-  const showSectorBanner = isTourPartner;
   const ch = (field: string) => changedFields.get(field);
   const showCredentials = editable || Boolean(detail.loginEmail || detail.portalPassword);
 
@@ -1057,32 +1054,6 @@ export function AdminPartnerReviewPanel({
           <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800">
             {message}
           </p>
-        ) : null}
-
-        {showSectorBanner ? (
-          <div className="rounded-xl border border-[#0b1f4b]/20 bg-white px-4 py-3 shadow-sm">
-            <p className="text-xs font-bold uppercase tracking-wide text-slate-500">
-              {uiText(
-                locale,
-                "Partnership request",
-                "პარტნიორობის მოთხოვნა",
-                "Заявка на партнёрство",
-              )}
-            </p>
-            <p className="mt-1 text-sm font-extrabold text-[#0b1f4b]">{sectorRequestLabel}</p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {selectedSectors
-                .filter((sector) => sector === "tour")
-                .map((sector) => (
-                <span
-                  key={sector}
-                  className="rounded-full bg-violet-100 px-2.5 py-1 text-[11px] font-extrabold text-violet-950"
-                >
-                  {uiText(locale, "Tour partnership", "ტურების პარტნიორობა", "Тур-партнёрство")}
-                </span>
-              ))}
-            </div>
-          </div>
         ) : null}
 
         {tab === "main" ? (
