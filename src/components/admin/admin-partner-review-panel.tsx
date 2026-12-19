@@ -28,6 +28,7 @@ import { displayImageUrl } from "@/lib/media/display-image";
 import { CardImage, SiteImage } from "@/components/ui/site-image";
 import { cn } from "@/lib/utils";
 import { ListingModerationActions } from "@/components/admin/listing-moderation-actions";
+import { AdminTourPartnerMainForm } from "@/components/admin/admin-tour-partner-main-form";
 import { navigateBack } from "@/lib/navigation/history-back";
 
 type CatalogLocation = {
@@ -969,7 +970,10 @@ export function AdminPartnerReviewPanel({
   return (
     <div
       className={cn(
-        "relative isolate flex h-[calc(100dvh-4.5rem)] min-h-0 flex-col overflow-hidden sm:h-[calc(100dvh-5rem)]",
+        "relative isolate flex min-h-0 flex-col overflow-hidden",
+        isTourPartner && tab === "main"
+          ? "h-[calc(100dvh-4.25rem)] sm:h-[calc(100dvh-4.75rem)]"
+          : "h-[calc(100dvh-4.5rem)] sm:h-[calc(100dvh-5rem)]",
         statusTheme.pageBg,
       )}
     >
@@ -1049,14 +1053,75 @@ export function AdminPartnerReviewPanel({
         </div>
       ) : null}
 
-      <div className="mx-auto min-h-0 w-full max-w-[1200px] flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5 lg:px-8">
+      <div
+        className={
+          isTourPartner && tab === "main"
+            ? "mx-auto flex min-h-0 w-full max-w-[1200px] flex-1 flex-col gap-2 overflow-hidden px-3 py-2 sm:px-5"
+            : "mx-auto min-h-0 w-full max-w-[1200px] flex-1 space-y-5 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5 lg:px-8"
+        }
+      >
         {message ? (
           <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800">
             {message}
           </p>
         ) : null}
 
-        {tab === "main" ? (
+        {tab === "main" && isTourPartner ? (
+          <AdminTourPartnerMainForm
+            locale={locale}
+            labels={{
+              mainInfo: labels.mainInfo,
+              brandName: labels.brandName,
+              firstName: labels.firstName,
+              lastName: labels.lastName,
+              country: labels.country,
+              address: fieldLabels.address,
+              languages: labels.languages,
+              deliveryCountries: labels.deliveryCountries,
+              selectCountry: labels.selectCountry,
+              selectLocation: labels.selectLocation,
+              noLocations: labels.noLocations,
+              noCountries: labels.noCountries,
+              addCountry: labels.addCountry,
+              remove: labels.remove,
+              was: labels.was,
+              primaryPhone: labels.primaryPhone,
+              secondaryPhone: labels.secondaryPhone,
+              email: labels.email,
+              website: labels.website,
+              logo: fieldLabels.logo,
+              upload: labels.upload,
+              replace: labels.replace,
+              deleteLogo: labels.deleteLogo,
+              credentials: labels.credentials,
+              login: labels.login,
+              password: labels.password,
+            }}
+            editable={editable}
+            settings={settings}
+            detail={detail}
+            ch={ch}
+            mainChanged={mainChanged}
+            logoInputRef={logoInputRef}
+            logoUploading={logoUploading}
+            busy={busy}
+            onLogoFile={(file) => void onLogoFile(file)}
+            patchDraft={patchDraft}
+            toggleClientLanguage={toggleClientLanguage}
+            catalogLocations={catalogLocations}
+            countryOptions={countryOptions}
+            addCountryIso2={addCountryIso2}
+            setAddCountryIso2={setAddCountryIso2}
+            addDeliveryCountry={addDeliveryCountry}
+            removeDeliveryCountry={removeDeliveryCountry}
+            toggleDeliveryLocation={toggleDeliveryLocation}
+            showCredentials={showCredentials}
+            loginEmail={loginEmail}
+            setLoginEmail={setLoginEmail}
+            portalPassword={portalPassword}
+            setPortalPassword={setPortalPassword}
+          />
+        ) : tab === "main" ? (
           <NestedWindow title={labels.mainInfo} changed={mainChanged}>
             <div className="grid gap-8 lg:grid-cols-2">
               <div className="space-y-4">
