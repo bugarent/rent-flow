@@ -16,10 +16,13 @@ import { cn } from "@/lib/utils";
 export function PartnerCountryStats({
   stats,
   hint,
+  emptyText,
 }: {
   stats: PartnerCountryStat[];
   /** Tooltip explaining the two numbers. */
   hint: string;
+  /** When set, the dropdown stays visible with this message even if no country is known yet. */
+  emptyText?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -27,7 +30,7 @@ export function PartnerCountryStats({
   const { locale } = useAdminLocale();
   const [open, setOpen] = useState(false);
   const active = (searchParams.get("country") || "").toUpperCase();
-  if (!stats.length) return null;
+  if (!stats.length && !emptyText) return null;
 
   const activeStat = stats.find((s) => s.iso2 === active);
   const panelId = "partner-country-stats";
@@ -74,7 +77,13 @@ export function PartnerCountryStats({
         ) : null}
       </div>
 
-      {open ? (
+      {open && !stats.length ? (
+        <p id={panelId} className="mt-2 text-sm text-slate-600">
+          {emptyText}
+        </p>
+      ) : null}
+
+      {open && stats.length ? (
         <ul id={panelId} className="mt-2 flex flex-wrap gap-2" aria-label={hint}>
           {stats.map((stat) => {
             const selected = active === stat.iso2;

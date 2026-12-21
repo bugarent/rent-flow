@@ -238,6 +238,12 @@ export function BusinessPartnersShell() {
             "ბიზნეს პარტნიორები / რეფერალური ჯავშნები",
             "Бизнес-партнёры / реферальные брони",
           )}
+          emptyText={uiText(
+            locale,
+            "No business partner has a country yet. Set it in Moderation.",
+            "ბიზნეს პარტნიორებს ქვეყანა ჯერ არ აქვთ მითითებული. მიუთითეთ მოდერაციაში.",
+            "У бизнес-партнёров пока не указана страна. Укажите её в модерации.",
+          )}
         />
       ) : null}
 
