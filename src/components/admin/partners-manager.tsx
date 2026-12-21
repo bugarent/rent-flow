@@ -782,7 +782,7 @@ export function PartnersManager({
         desktop={
           <div
             className={cn(
-              "rounded-xl border",
+              "max-w-full overflow-x-auto rounded-xl border",
               isPrimaryQueue ? "border-amber-200 bg-white/90" : "bg-white",
             )}
           >
