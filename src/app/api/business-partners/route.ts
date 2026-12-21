@@ -10,6 +10,7 @@ import {
   normalizeReferralCode,
 } from "@/lib/business-partner/codes";
 import { isValidBusinessPartnerPassword } from "@/lib/business-partner/password";
+import { WORLD_COUNTRIES } from "@/lib/catalog/world-countries";
 
 const applySchema = z
   .object({
@@ -24,6 +25,13 @@ const applySchema = z
     website: z.string().trim().max(300).optional().or(z.literal("")),
     notes: z.string().trim().max(2000).optional().or(z.literal("")),
     referralCode: z.string().trim().max(32).optional().or(z.literal("")),
+    countryIso2: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .refine((v) => WORLD_COUNTRIES.some((c) => c.iso2 === v), "Unknown country")
+      .optional()
+      .or(z.literal("")),
     password: z.string().min(6).max(128),
     passwordConfirm: z.string().min(6).max(128),
   })
@@ -68,6 +76,7 @@ export async function POST(req: Request) {
       website: body.website || "",
       notes: body.notes || "",
       referralCode: desired || undefined,
+      countryIso2: body.countryIso2 || "",
       password: body.password,
     });
 

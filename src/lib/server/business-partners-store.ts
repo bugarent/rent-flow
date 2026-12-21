@@ -385,6 +385,7 @@ export async function createBusinessPartner(
   const website = String(input.website || "").trim();
   const notes = String(input.notes || "").trim();
   const password = String(input.password || "");
+  const countryIso2 = String(input.countryIso2 || "").trim().toUpperCase().slice(0, 2);
   const messengers = Array.isArray(input.messengers)
     ? [...new Set(input.messengers.map((m) => String(m || "").trim().toUpperCase()).filter(Boolean))]
     : [];
@@ -424,7 +425,7 @@ export async function createBusinessPartner(
     passwordHash: hashSecret(password),
     passwordPlain: password,
     status: "PENDING",
-    countryIso2: "",
+    countryIso2,
     referralBookings: 0,
     earnedUsd: 0,
     paidUsd: 0,

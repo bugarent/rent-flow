@@ -93,6 +93,8 @@ export type BusinessPartnerApplyInput = {
   referralCode?: string;
   /** Plain password from apply form; hashed before storage. */
   password: string;
+  /** Country the partner is from (ISO2), picked on the apply form. */
+  countryIso2?: string;
 };
 
 export type BusinessPartnerSettings = {

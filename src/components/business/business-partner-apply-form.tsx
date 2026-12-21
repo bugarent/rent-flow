@@ -11,6 +11,7 @@ import { formatInternationalPhone } from "@/lib/catalog/dial-codes";
 import type { PartnerSocialPlatform } from "@/lib/partner";
 import type { BusinessPartnershipCopy } from "@/lib/i18n/business-partnership-copy";
 import { usePreferences } from "@/components/providers/preferences-context";
+import { ResidenceCountrySelect } from "@/components/cars/residence-country-select";
 
 const MESSENGER_OPTIONS: Array<{
   value: PartnerSocialPlatform;
@@ -30,15 +31,36 @@ type InvalidField =
   | "messengers"
   | "category"
   | "website"
-  | "referralCode";
+  | "referralCode"
+  | "country";
 
 const inputBase =
-  "mt-1 w-full rounded-md border px-3 py-2.5 text-sm font-normal outline-none transition";
+  "mt-1 w-full rounded-md border px-3 py-2.5 text-sm font-normal outline-none transition lg:py-1.5";
+
+const COUNTRY_COPY: Record<string, { label: string; placeholder: string; required: string }> = {
+  en: {
+    label: "Country you are from",
+    placeholder: "Select your country",
+    required: "Select the country you are from.",
+  },
+  ka: {
+    label: "რომელი ქვეყნიდან ხართ",
+    placeholder: "აირჩიეთ ქვეყანა",
+    required: "აირჩიეთ ქვეყანა, საიდანაც ხართ.",
+  },
+  ru: {
+    label: "Из какой вы страны",
+    placeholder: "Выберите страну",
+    required: "Выберите страну, из которой вы.",
+  },
+};
 const inputOk = "border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100";
 const inputBad = "border-2 border-red-500 bg-red-50 ring-2 ring-red-200";
 
 export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) {
-  const { dictionary } = usePreferences();
+  const { dictionary, locale } = usePreferences();
+  const countryCopy = COUNTRY_COPY[locale] ?? COUNTRY_COPY.en;
+  const [countryIso2, setCountryIso2] = useState("");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -111,6 +133,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
     if (!passwordConfirm.trim() || password !== passwordConfirm) nextInvalid.add("passwordConfirm");
     if (!phone || phoneNational.replace(/\D/g, "").length < 5) nextInvalid.add("phone");
     if (messengers.length === 0) nextInvalid.add("messengers");
+    if (!countryIso2) nextInvalid.add("country");
     if (!category.trim()) nextInvalid.add("category");
     if (!noWebsite && !website.trim()) nextInvalid.add("website");
     if (!autoReferralCode) {
@@ -120,7 +143,8 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
 
     setInvalid(nextInvalid);
     if (nextInvalid.size > 0) {
-      if (nextInvalid.has("messengers")) setError(t.messengersRequired);
+      if (nextInvalid.has("country")) setError(countryCopy.required);
+      else if (nextInvalid.has("messengers")) setError(t.messengersRequired);
       else if (nextInvalid.has("password")) setError(t.passwordHint);
       else if (nextInvalid.has("passwordConfirm")) setError(t.passwordMismatch);
       else if (nextInvalid.has("website")) setError(t.websiteRequired);
@@ -150,6 +174,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
           website: noWebsite ? "" : website.trim(),
           notes: String(new FormData(e.currentTarget).get("notes") || ""),
           referralCode: autoReferralCode ? "" : referralCode.trim(),
+          countryIso2,
           password,
           passwordConfirm,
         }),
@@ -189,6 +214,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
       setPasswordConfirm("");
       setPhoneIso2("GE");
       setPhoneNational("");
+      setCountryIso2("");
       setMessengers([]);
       setReferralCode("");
       setWebsite("");
@@ -226,10 +252,11 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
 
   return (
     <form
-      className="mt-8 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+      className="mt-8 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:mt-3 lg:grid-cols-3 lg:gap-x-5 lg:p-4"
       onSubmit={(ev) => void onSubmit(ev)}
       noValidate
     >
+      <div className="space-y-4 lg:space-y-2">
       <label className="block text-sm font-semibold text-slate-700">
         {t.fullName}
         <input
@@ -317,7 +344,9 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
           </button>
         </div>
       </label>
+      </div>
 
+      <div className="space-y-4 lg:space-y-2">
       <div>
         <PhoneCountryField
           label={t.phone.replace(/\s*\*$/, "")}
@@ -442,6 +471,21 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
           ))}
         </div>
       </div>
+      </div>
+
+      <div className="space-y-4 lg:space-y-2">
+      <ResidenceCountrySelect
+        valueIso2={countryIso2}
+        onChange={(iso2) => {
+          setCountryIso2(iso2);
+          clearInvalid("country");
+        }}
+        locale={locale}
+        invalid={isBad("country")}
+        label={countryCopy.label}
+        placeholder={countryCopy.placeholder}
+        required
+      />
       <div>
         <p
           className={cn(
@@ -463,14 +507,14 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
             }}
             placeholder={noWebsite ? "" : "https://"}
             className={cn(
-              "w-full flex-1 rounded-md border px-3 py-2.5 text-sm font-normal disabled:bg-slate-50 disabled:text-slate-400",
+              "w-full flex-1 rounded-md border px-3 py-2.5 text-sm lg:py-1.5 font-normal disabled:bg-slate-50 disabled:text-slate-400",
               isBad("website") ? inputBad : "border-slate-300",
             )}
             aria-invalid={isBad("website") || undefined}
           />
           <label
             className={cn(
-              "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 sm:whitespace-nowrap",
+              "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 sm:whitespace-nowrap lg:px-2 lg:py-1.5 lg:text-xs",
               noWebsite ? "border-[#1d6fe8]" : "border-slate-200",
             )}
           >
@@ -516,14 +560,14 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
             placeholder={autoReferralCode ? "" : t.referralCodePlaceholder}
             autoComplete="off"
             className={cn(
-              "w-full flex-1 rounded-md border px-3 py-2.5 text-sm font-normal uppercase tracking-wide disabled:bg-slate-50 disabled:text-slate-400",
+              "w-full flex-1 rounded-md border px-3 py-2.5 text-sm lg:py-1.5 font-normal uppercase tracking-wide disabled:bg-slate-50 disabled:text-slate-400",
               isBad("referralCode") ? inputBad : "border-slate-300",
             )}
             aria-invalid={isBad("referralCode") || undefined}
           />
           <label
             className={cn(
-              "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 sm:whitespace-nowrap",
+              "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 sm:whitespace-nowrap lg:px-2 lg:py-1.5 lg:text-xs",
               autoReferralCode ? "border-[#1d6fe8]" : "border-slate-200",
             )}
           >
@@ -568,8 +612,8 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
         {t.notesOptional}
         <textarea
           name="notes"
-          rows={4}
-          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-normal"
+          rows={3}
+          className="mt-1 w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm font-normal lg:py-1.5"
         />
       </label>
       {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
@@ -579,10 +623,11 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
           submitting ||
           (!autoReferralCode && (codeHint === "taken" || codeHint === "invalid"))
         }
-        className="w-full rounded-md bg-[#1d6fe8] py-3 text-sm font-bold text-white hover:bg-[#1557c0] disabled:opacity-60"
+        className="w-full rounded-md bg-[#1d6fe8] py-3 text-sm font-bold text-white hover:bg-[#1557c0] disabled:opacity-60 lg:py-2.5"
       >
         {submitting ? t.submitting : t.sendApplication}
       </button>
+      </div>
     </form>
   );
 }

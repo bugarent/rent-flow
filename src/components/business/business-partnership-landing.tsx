@@ -188,9 +188,12 @@ export function BusinessPartnershipLanding() {
       </section>
 
       {/* Apply form */}
-      <section id="bp-apply" className="mx-auto max-w-3xl scroll-mt-24 px-4 py-12 sm:py-16">
-        <h2 className="text-center text-xl font-extrabold sm:text-2xl">{t.applyTitle}</h2>
-        <p className="mt-2 text-center text-sm text-slate-600">{t.applyBody}</p>
+      <section
+        id="bp-apply"
+        className="mx-auto max-w-3xl scroll-mt-20 px-4 py-12 sm:py-16 lg:max-w-6xl lg:py-5"
+      >
+        <h2 className="text-center text-xl font-extrabold sm:text-2xl lg:text-xl">{t.applyTitle}</h2>
+        <p className="mt-2 text-center text-sm text-slate-600 lg:mt-1">{t.applyBody}</p>
         <BusinessPartnerApplyForm t={t} />
       </section>
     </div>

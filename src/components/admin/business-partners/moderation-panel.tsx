@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import { useBpLabels } from "@/components/admin/business-partners/labels";
 import { ModerationDetailsModal } from "@/components/admin/business-partners/moderation-details-modal";
 import type { BusinessPartner, BusinessPartnerAdmin } from "@/lib/catalog/business-partners";
+import { worldCountryName } from "@/lib/catalog/world-countries";
 
 type Row = BusinessPartnerAdmin & { referralUrl?: string };
 
@@ -85,6 +86,7 @@ export function BusinessPartnerModerationPanel({
                   </p>
                   <p className="mt-1 break-words text-xs text-slate-600">
                     {p.category}
+                    {p.countryIso2 ? ` · ${worldCountryName(p.countryIso2)}` : ""}
                     {p.website ? ` · ${p.website}` : ""}
                   </p>
                   <p className="mt-1 font-mono text-xs font-bold text-[#0b1f4b]">{p.referralCode}</p>
