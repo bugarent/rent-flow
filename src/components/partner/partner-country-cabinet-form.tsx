@@ -9,6 +9,7 @@ import { useSurfaceDictionary } from "@/components/providers/use-surface-diction
 import { dialCodeForIso2, nationalDigits } from "@/lib/catalog/dial-codes";
 import { WORLD_COUNTRIES, worldCountryName } from "@/lib/catalog/world-countries";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/config";
+import { tourCountryName, tourUi } from "@/lib/tours/tour-ui";
 import { PARTNER_SOCIAL_PLATFORMS, type PartnerSocialPlatform } from "@/lib/partner";
 import { cn } from "@/lib/utils";
 
@@ -137,19 +138,71 @@ export type CountryCabinetPrefill = {
 };
 
 /** Partnership-style application to open a separate fleet cabinet in another country. */
+function tourCopyFor(locale: string) {
+  const t = (en: string, ka: string, ru: string) => tourUi(locale, en, ka, ru);
+  return {
+    title: t("Clone cabinet", "მომხმარებლის კლონირება", "Клонирование кабинета"),
+    close: t("Close", "დახურვა", "Закрыть"),
+    help: t(
+      "Apply for a country where you run a separate tour operation. After moderation, a country tab appears on the personal-info bar.",
+      "შეავსეთ განაცხადი იმ ქვეყნისთვის, სადაც ტურებს ცალკე აწარმოებთ. მოდერაციის შემდეგ ქვეყნის ტაბი გამოჩნდება პირადი ინფოს ზოლში.",
+      "Заполните заявку для страны, где вы отдельно проводите туры. После модерации вкладка страны появится в полосе личной информации.",
+    ),
+    firstName: t("First name", "სახელი", "Имя"),
+    lastName: t("Last name", "გვარი", "Фамилия"),
+    country: t("Country", "ქვეყანა", "Страна"),
+    address: t("Central office address", "ცენტრალური ოფისის მისამართი", "Адрес центрального офиса"),
+    languages: t(
+      "Languages available for client communication",
+      "კლიენტთან კომუნიკაციისთვის ხელმისაწვდომი ენები",
+      "Языки для общения с клиентом",
+    ),
+    countries: t("Operating country", "ოპერირების ქვეყანა", "Страна операций"),
+    selectCountry: t("Select country", "აირჩიეთ ქვეყანა", "Выберите страну"),
+    add: t("Add", "დამატება", "Добавить"),
+    remove: t("Remove", "წაშლა", "Удалить"),
+    countriesHelp: t(
+      "Choose one country for this cabinet’s tours.",
+      "აირჩიეთ ერთი ქვეყანა ამ კაბინეტის ტურებისთვის.",
+      "Выберите одну страну для туров этого кабинета.",
+    ),
+    noCountries: t("No operating country set", "ოპერირების ქვეყანა არ არის მითითებული", "Страна операций не указана"),
+    primaryPhone: t("Primary mobile phone", "ძირითადი მობილური ტელეფონის ნომერი", "Основной мобильный"),
+    managerPhone: t("Secondary phone", "მეორე ტელეფონი", "Второй телефон"),
+    phoneCodeRequired: t(
+      "A country code is required. Choose it in the list and enter only the number.",
+      "ქვეყნის კოდი აუცილებელია. აირჩიეთ სიიდან და ნომერში მხოლოდ ციფრები ჩაწერეთ.",
+      "Код страны обязателен. Выберите его в списке и вводите только номер.",
+    ),
+    website: t("Website", "ვებსაიტი", "Сайт"),
+    noWebsite: t("I don't have a website", "არ მაქვს ვებსაიტი", "У меня нет сайта"),
+    submit: t("Submit for moderation", "განაცხადის გაგზავნა მოდერაციაზე", "Отправить на модерацию"),
+    submitting: t("Sending…", "იგზავნება…", "Отправка…"),
+    received: t("Application sent for moderation", "განაცხადი გაიგზავნა მოდერაციაზე", "Заявка отправлена на модерацию"),
+    receivedBody: t(
+      "After admin approval, this country’s cabinet appears on the personal-info bar.",
+      "ადმინის დამტკიცების შემდეგ ამ ქვეყნის კაბინეტი გამოჩნდება პირადი ინფოს ზოლში.",
+      "После одобрения админом кабинет этой страны появится в полосе личной информации.",
+    ),
+    done: t("Close", "დახურვა", "Закрыть"),
+  };
+}
+
 export function PartnerCountryCabinetForm({
   open,
   onClose,
   onSubmitted,
   prefill,
+  tourCabinet = false,
 }: {
   open: boolean;
   onClose: () => void;
   onSubmitted?: () => void;
   prefill?: CountryCabinetPrefill;
+  tourCabinet?: boolean;
 }) {
   const { locale } = useSurfaceDictionary();
-  const t = copyFor(locale);
+  const t = tourCabinet ? tourCopyFor(locale) : copyFor(locale);
   const formRef = useRef<HTMLFormElement>(null);
   const defaultIso2 =
     prefill?.primaryIso2 && /^[A-Za-z]{2}$/.test(prefill.primaryIso2)
@@ -252,11 +305,24 @@ export function PartnerCountryCabinetForm({
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "Request failed");
+      if (!res.ok) {
+        throw new Error(
+          data.error ||
+            (tourCabinet
+              ? tourUi(locale, "Request failed", "მოთხოვნა ვერ შესრულდა", "Запрос не выполнен")
+              : "Request failed"),
+        );
+      }
       setOk(true);
       onSubmitted?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Request failed");
+      setError(
+        err instanceof Error
+          ? err.message
+          : tourCabinet
+            ? tourUi(locale, "Request failed", "მოთხოვნა ვერ შესრულდა", "Запрос не выполнен")
+            : "Request failed",
+      );
     } finally {
       setLoading(false);
     }
@@ -307,6 +373,31 @@ export function PartnerCountryCabinetForm({
                     <TextField label={t.lastName} value={lastName} onChange={setLastName} invalid={mark("lastName")} />
                   </div>
                   <div>
+                    {tourCabinet ? (
+                      <label className="block">
+                        <span className={cn("mb-1 block text-sm font-semibold", mark("officeCountry") ? "text-red-700" : "text-[#3a4553]")}>
+                          {t.country} <span className="text-[#e11d48]">*</span>
+                        </span>
+                        <select
+                          className={fieldClass(mark("officeCountry"))}
+                          value={WORLD_COUNTRIES.find((country) => country.name === officeCountry)?.iso2 || ""}
+                          onChange={(event) => {
+                            const iso2 = event.target.value;
+                            const name = WORLD_COUNTRIES.find((country) => country.iso2 === iso2)?.name || "";
+                            setOfficeCountry(name);
+                            if (!primaryPhone.trim()) setPrimaryIso2(iso2);
+                            if (!managerPhone.trim()) setManagerIso2(iso2);
+                          }}
+                        >
+                          <option value="">{t.selectCountry}</option>
+                          {WORLD_COUNTRIES.map((country) => (
+                            <option key={country.iso2} value={country.iso2}>
+                              {tourCountryName(locale, country.iso2, country.name)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : (
                     <ResidenceCountrySelect
                       label={t.country}
                       valueIso2={
@@ -322,6 +413,7 @@ export function PartnerCountryCabinetForm({
                       placeholder={t.selectCountry}
                       required
                     />
+                    )}
                   </div>
                   <TextField label={t.address} value={address} onChange={setAddress} invalid={mark("address")} />
                   <div data-invalid={mark("languages") ? "true" : undefined}>
@@ -383,7 +475,7 @@ export function PartnerCountryCabinetForm({
                             (country) => !countryIso2s.includes(country.iso2) && !blocked.has(country.iso2),
                           ).map((country) => (
                             <option key={country.iso2} value={country.iso2}>
-                              {country.name}
+                              {tourCabinet ? tourCountryName(locale, country.iso2, country.name) : country.name}
                             </option>
                           ))}
                         </select>
@@ -412,7 +504,9 @@ export function PartnerCountryCabinetForm({
                             >
                               <div className="flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-800">
                                 <CountryFlag iso2={iso2} />
-                                <span className="truncate">{worldCountryName(iso2)}</span>
+                                <span className="truncate">
+                                  {tourCabinet ? tourCountryName(locale, iso2) : worldCountryName(iso2)}
+                                </span>
                                 <span className="text-xs font-medium text-slate-400">({iso2})</span>
                               </div>
                               <button

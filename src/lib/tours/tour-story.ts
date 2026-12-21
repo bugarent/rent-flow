@@ -1,3 +1,5 @@
+import { tourFill, tourPeopleNote, tourUi } from "@/lib/tours/tour-ui";
+
 export const TOUR_TITLE_MAX = 40;
 export const TOUR_DAY_MAX = 30;
 export const TOUR_DAY_TEXT_MAX = 800;
@@ -17,7 +19,7 @@ export function tourScheduleDayLabel(locale: string, day: number) {
       n10 === 1 && n !== 11 ? "день" : n10 >= 2 && n10 <= 4 && (n < 12 || n > 14) ? "дня" : "дней";
     return `${day} ${word}`;
   }
-  return day === 1 ? "Day 1" : `Day ${day}`;
+  return tourFill(tourUi(locale, "Day {n}", "დღე {n}", "День {n}"), { n: day });
 }
 
 export type TourStory = {
@@ -62,15 +64,20 @@ export function tourGroupSummary(
     if (groupSize) return `${groupSize} ${people(groupSize)}`;
     return `мин. ${minPeople} ${people(minPeople || 1)}`;
   }
-  if (minPeople && groupSize) return `min. ${minPeople} · ${groupSize} people`;
-  if (groupSize) return groupSize === 1 ? "1 person" : `${groupSize} people`;
-  return minPeople === 1 ? "min. 1 person" : `min. ${minPeople} people`;
+  if (minPeople && groupSize) {
+    return tourFill(tourUi(locale, "min. {min} · {n} people", "მინ. {min} · {n} ადამიანი", "мин. {min} · {n} человек"), {
+      min: minPeople,
+      n: groupSize,
+    });
+  }
+  if (groupSize) return tourPeopleNote(locale, groupSize);
+  return tourFill(tourUi(locale, "min. {n} people", "მინ. {n} ადამიანი", "мин. {n} человек"), { n: minPeople || 1 });
 }
 
 export function tourPerPersonPriceLabel(locale: string, price: string): string {
   if (locale === "ka") return `${price} ერთ ადამიანზე`;
   if (locale === "ru") return `${price} за человека`;
-  return `${price} per person`;
+  return tourFill(tourUi(locale, "{price} per person", "{price} ერთ ადამიანზე", "{price} за человека"), { price });
 }
 
 function asRow(details: unknown): Record<string, unknown> | null {

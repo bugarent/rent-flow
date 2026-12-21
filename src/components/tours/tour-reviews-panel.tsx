@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { uiLocaleTag, uiText } from "@/lib/i18n/ui-text";
+import { tourUi, uiLocaleTag } from "@/lib/tours/tour-ui";
 import {
   commentCountLabel,
   ratingCountLabel,
@@ -41,7 +41,7 @@ export function TourReviewsPanel({
   summary: TourReviewSummary;
   reviews: PublicTourReview[];
 }) {
-  const tx = (en: string, ka: string, ru: string) => uiText(locale, en, ka, ru);
+  const tx = (en: string, ka: string, ru: string) => tourUi(locale, en, ka, ru);
   const [score, setScore] = useState("all");
   const [language, setLanguage] = useState("all");
   const [period, setPeriod] = useState("all");
@@ -116,7 +116,7 @@ export function TourReviewsPanel({
             <select className={fieldClass} value={language} onChange={(event) => setLanguage(event.target.value)}>
               <option value="all">{tx("All languages", "ყველა ენა", "Все языки")}</option>
               {languages.map((item) => (
-                <option key={item} value={item}>{item === "ka" ? "ქართული" : item === "ru" ? "Русский" : "English"}</option>
+                <option key={item} value={item}>{item === "ka" ? "ქართული" : item === "ru" ? "Русский" : item === "en" ? "English" : item}</option>
               ))}
             </select>
           </label>

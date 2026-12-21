@@ -1,6 +1,6 @@
 "use client";
 
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourFill, tourUi } from "@/lib/tours/tour-ui";
 import { cn } from "@/lib/utils";
 
 export const TOUR_TITLE_MAX = 40;
@@ -22,7 +22,8 @@ export function tourDayLabel(locale: string, days: number) {
       n10 === 1 && n !== 11 ? "день" : n10 >= 2 && n10 <= 4 && (n < 12 || n > 14) ? "дня" : "дней";
     return `${days} ${word}`;
   }
-  return days === 1 ? "1 day" : `${days} days`;
+  if (days === 1) return tourUi(locale, "1 day", "1 დღიანი", "1 день");
+  return tourFill(tourUi(locale, "{n} days", "{n} დღიანი", "{n} дней"), { n: days });
 }
 
 export function readStoredTour(details: unknown, fallbackTitle: string) {
@@ -53,9 +54,9 @@ export function TourMainInfoSection({
   titleInvalid?: boolean;
   daysInvalid?: boolean;
 }) {
-  const titleLabel = uiText(locale, "Tour title", "ტურის სათაური", "Название тура");
-  const daysLabel = uiText(locale, "Number of days", "დღეების რაოდენობა", "Количество дней");
-  const placeholder = uiText(locale, "Tour title", "ტურის სათაური", "Название тура");
+  const titleLabel = tourUi(locale, "Tour title", "ტურის სათაური", "Название тура");
+  const daysLabel = tourUi(locale, "Number of days", "დღეების რაოდენობა", "Количество дней");
+  const placeholder = tourUi(locale, "Tour title", "ტურის სათაური", "Название тура");
   const count = Array.from(title).length;
 
   return (

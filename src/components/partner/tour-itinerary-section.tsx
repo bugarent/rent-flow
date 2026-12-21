@@ -1,6 +1,6 @@
 "use client";
 
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourFill, tourUi } from "@/lib/tours/tour-ui";
 import {
   TOUR_DAY_TEXT_MAX,
   TOUR_SUMMARY_MAX,
@@ -29,21 +29,21 @@ export function TourItinerarySection({
 }) {
   const limit = Math.max(1, Math.min(30, maxDays));
   const canAdd = days.length < limit;
-  const dayPlaceholder = uiText(
+  const dayPlaceholder = tourUi(
     locale,
     "What is included in this day’s plan",
     "რა შედის ამ დღის განრიგში",
     "Что входит в программу этого дня",
   );
-  const addLabel = uiText(locale, "Add", "დამატება", "Добавить");
-  const removeLabel = uiText(locale, "Remove last day", "ბოლო დღის წაშლა", "Удалить последний день");
-  const summaryLabel = uiText(
+  const addLabel = tourUi(locale, "Add", "დამატება", "Добавить");
+  const removeLabel = tourUi(locale, "Remove last day", "ბოლო დღის წაშლა", "Удалить последний день");
+  const summaryLabel = tourUi(
     locale,
     "Short description (optional)",
     "მოკლე აღწერა (სურვილისამებრ)",
     "Краткое описание (по желанию)",
   );
-  const summaryPlaceholder = uiText(
+  const summaryPlaceholder = tourUi(
     locale,
     "A short note about the tour",
     "ტურის მოკლე აღწერა",
@@ -72,11 +72,14 @@ export function TourItinerarySection({
         </div>
       ))}
       <p className="text-xs font-semibold text-slate-500">
-        {uiText(
-          locale,
-          `You can add days up to the selected length (${limit}).`,
-          `დღეების დამატება შეგიძლიათ არჩეულ რაოდენობამდე (${limit}).`,
-          `Дни можно добавлять до выбранного количества (${limit}).`,
+        {tourFill(
+          tourUi(
+            locale,
+            "You can add days up to the selected length ({limit}).",
+            "დღეების დამატება შეგიძლიათ არჩეულ რაოდენობამდე ({limit}).",
+            "Дни можно добавлять до выбранного количества ({limit}).",
+          ),
+          { limit },
         )}
       </p>
       <div className="flex flex-wrap gap-2">

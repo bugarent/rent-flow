@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourUi } from "@/lib/tours/tour-ui";
 import {
   reviewCriterionLabel,
   TOUR_REVIEW_SCORES,
@@ -50,7 +50,7 @@ export function TourReviewInviteForm({
   token: string;
   locale: string;
 }) {
-  const tx = (en: string, ka: string, ru: string) => uiText(locale, en, ka, ru);
+  const tx = (en: string, ka: string, ru: string) => tourUi(locale, en, ka, ru);
   const [comment, setComment] = useState("");
   const [scores, setScores] = useState<TourReviewScores>({
     scorePrice: 0,
@@ -78,11 +78,11 @@ export function TourReviewInviteForm({
       const res = await fetch(`/api/tours/review/${encodeURIComponent(token)}/photos`, { method: "POST", body: form });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || typeof data.url !== "string") {
-        throw new Error(typeof data.error === "string" ? data.error : "Could not save the image");
+        throw new Error(typeof data.error === "string" ? data.error : tx("Could not save the image", "სურათი ვერ შეინახა", "Не удалось сохранить изображение"));
       }
       setPhotos((prev) => [...prev, data.url].slice(0, 6));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the image");
+      setError(err instanceof Error ? err.message : tx("Could not save the image", "სურათი ვერ შეინახა", "Не удалось сохранить изображение"));
     } finally {
       setUploading(false);
     }
@@ -103,7 +103,7 @@ export function TourReviewInviteForm({
         body: JSON.stringify({ comment, locale, photoUrls: photos, ...scores }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Could not save the review.");
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : tx("Could not save the review.", "შეფასება ვერ შეინახა.", "Не удалось сохранить отзыв."));
       setDone(true);
       setNotice(tx(
         "Thank you. The review will appear after it is checked.",
@@ -111,7 +111,7 @@ export function TourReviewInviteForm({
         "Спасибо. Отзыв появится после проверки.",
       ));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the review.");
+      setError(err instanceof Error ? err.message : tx("Could not save the review.", "შეფასება ვერ შეინახა.", "Не удалось сохранить отзыв."));
     } finally {
       setBusy(false);
     }

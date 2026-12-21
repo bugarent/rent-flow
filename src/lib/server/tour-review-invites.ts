@@ -12,6 +12,7 @@ import {
   TourReviewError,
 } from "@/lib/server/tour-reviews-store";
 import type { PublicTourReview, TourReviewScores, TourReviewSummary } from "@/lib/tours/tour-review-types";
+import { tourUi } from "@/lib/tours/tour-ui";
 
 const TOKEN_RE = /^[a-f0-9]{32,64}$/;
 
@@ -92,6 +93,17 @@ function inviteLocale(language: string) {
   const value = language.trim().toLowerCase();
   if (value === "ka" || value.includes("ქართ") || value.includes("georgian")) return "ka";
   if (value === "ru" || value.includes("рус") || value.includes("russian")) return "ru";
+  if (value === "de" || value.includes("german") || value.includes("deutsch")) return "de";
+  if (value === "es" || value.includes("spanish") || value.includes("español")) return "es";
+  if (value === "fr" || value.includes("french") || value.includes("français")) return "fr";
+  if (value === "it" || value.includes("italian") || value.includes("italiano")) return "it";
+  if (value === "nl" || value.includes("dutch") || value.includes("nederlands")) return "nl";
+  if (value === "pl" || value.includes("polish") || value.includes("polski")) return "pl";
+  if (value === "tr" || value.includes("turkish") || value.includes("türk")) return "tr";
+  if (value === "ar" || value.includes("arabic")) return "ar";
+  if (value === "zh" || value.includes("chinese")) return "zh";
+  if (value === "ko" || value.includes("korean")) return "ko";
+  if (value === "th" || value.includes("thai")) return "th";
   return "en";
 }
 
@@ -126,17 +138,29 @@ function inviteCopy(locale: string, guest: string, tourTitle: string, url: strin
       ].join("\n"),
     };
   }
+  const fill = (template: string) =>
+    template.replaceAll("{title}", tourTitle).replaceAll("{guest}", guest || "");
   return {
-    subject: `Rate your tour: ${tourTitle}`,
+    subject: fill(tourUi(locale, "Rate your tour: {title}", "შეაფასეთ ტური: {title}", "Оцените тур: {title}")),
     text: [
-      `Hello ${guest || ""},`.trim(),
+      fill(tourUi(locale, "Hello {guest},", "გამარჯობა {guest},", "Здравствуйте {guest},")).trim(),
       "",
-      `Your tour “${tourTitle}” is finished.`,
-      "Open this link to rate the tour, write a comment, and upload photos if you wish:",
+      fill(tourUi(locale, "Your tour “{title}” is finished.", "თქვენი ტური „{title}“ დასრულდა.", "Ваш тур «{title}» завершён.")),
+      tourUi(
+        locale,
+        "Open this link to rate the tour, write a comment, and upload photos if you wish:",
+        "გთხოვთ გახსნათ ეს ბმული, შეაფასოთ ტური, დაწეროთ კომენტარი და სურვილის შემთხვევაში ატვირთოთ ფოტოები:",
+        "Откройте эту ссылку, поставьте оценку, напишите комментарий и при желании загрузите фото:",
+      ),
       "",
       url,
       "",
-      "The review appears after it is checked.",
+      tourUi(
+        locale,
+        "The review appears after it is checked.",
+        "შეფასება გამოქვეყნდება შემოწმების შემდეგ.",
+        "Отзыв появится после проверки.",
+      ),
     ].join("\n"),
   };
 }

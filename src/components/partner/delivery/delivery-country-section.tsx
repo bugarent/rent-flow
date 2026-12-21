@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { worldCountryName } from "@/lib/catalog/world-countries";
+import { tourCountryName, tourFill, tourUi } from "@/lib/tours/tour-ui";
 import { cn } from "@/lib/utils";
 import type { DeliveryCopy } from "./delivery-copy";
 import { DeliveryRowsTable } from "./delivery-rows-table";
@@ -39,6 +40,12 @@ export function DeliveryCountrySection({
   const [open, setOpen] = useState(defaultOpen);
   const [pickerOpen, setPickerOpen] = useState(tourMode && defaultOpen);
   const [picked, setPicked] = useState<string[]>([]);
+  const countryName = tourMode ? tourCountryName(locale, iso2) : worldCountryName(iso2);
+  const placesLabel = tourMode
+    ? rows.length === 1
+      ? tourUi(locale, "1 place", "1 ადგილი", "1 место")
+      : tourFill(tourUi(locale, "{n} places", "{n} ადგილი", "{n} мест"), { n: rows.length })
+    : t.placesCount.replace("{n}", String(rows.length));
 
   const available = options.filter((opt) => !rows.some((row) => optionMatchesRow(opt, row)));
   const airports = available.filter((opt) => opt.kind === "airport");
@@ -111,16 +118,16 @@ export function DeliveryCountrySection({
           className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-left"
         >
           <CountryFlag iso2={iso2} className="h-[18px] w-6" />
-          <span className="truncate text-base font-extrabold text-[#0b1f4b]">{worldCountryName(iso2)}</span>
+          <span className="truncate text-base font-extrabold text-[#0b1f4b]" suppressHydrationWarning={tourMode || undefined}>{countryName}</span>
           <span className="shrink-0 text-xs font-medium text-slate-400">({iso2})</span>
           <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
-            {t.placesCount.replace("{n}", String(rows.length))}
+            {placesLabel}
           </span>
         </button>
         <button
           type="button"
           onClick={openPicker}
-          aria-label={`${t.addPlaces} — ${worldCountryName(iso2)}`}
+          aria-label={`${t.addPlaces} — ${countryName}`}
           title={t.addPlaces}
           className={cn(
             "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white shadow-sm",

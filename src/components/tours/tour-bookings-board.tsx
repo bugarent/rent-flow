@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookingsTable, type BookingsTableRow } from "@/components/bookings/bookings-table";
 import { requestAdminUnreadRefresh } from "@/lib/admin/admin-unread-events";
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourBookingsTableCopy } from "@/lib/tours/tour-bookings-table-copy";
+import { tourUi } from "@/lib/tours/tour-ui";
 import { tourBookingRange, type TourBookingView } from "@/lib/tours/tour-booking-view";
 
 type Role = "admin" | "partner";
@@ -17,7 +18,7 @@ export function TourBookingsBoard({
   role: Role;
   locale: string;
 }) {
-  const tx = (en: string, ka: string, ru: string) => uiText(locale, en, ka, ru);
+  const tx = (en: string, ka: string, ru: string) => tourUi(locale, en, ka, ru);
   const [rows, setRows] = useState(initial);
   const [unreadIds, setUnreadIds] = useState<string[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -95,7 +96,7 @@ export function TourBookingsBoard({
         body: JSON.stringify({ id, status, cancelReason }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Failed");
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : tx("Failed", "შეცდომა", "Ошибка"));
       setRows((prev) =>
         prev.map((row) => (row.id === id ? { ...row, status, cancelReason: cancelReason.trim() || row.cancelReason } : row)),
       );
@@ -105,7 +106,7 @@ export function TourBookingsBoard({
         setReason("");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed");
+      setError(err instanceof Error ? err.message : tx("Failed", "შეცდომა", "Ошибка"));
     } finally {
       setBusy("");
     }
@@ -123,6 +124,7 @@ export function TourBookingsBoard({
       <BookingsTable
         rows={tableRows}
         locale={locale}
+        copyOverride={tourBookingsTableCopy(locale)}
         currency="EUR"
         showAllPill={false}
         showFiltersButton={false}

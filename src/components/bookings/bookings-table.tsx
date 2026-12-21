@@ -173,6 +173,7 @@ export function BookingsTable({
   fitWidth = false,
   renderRowActions,
   rowClassName,
+  copyOverride,
   className,
 }: {
   rows: BookingsTableRow[];
@@ -206,9 +207,11 @@ export function BookingsTable({
   renderRowActions?: (row: BookingsTableRow) => ReactNode;
   /** Tour rows only. Car lists omit this and keep the amber attention highlight. */
   rowClassName?: (row: BookingsTableRow) => string | undefined;
+  /** Tour bookings only. Car lists omit this and keep the fleet column labels. */
+  copyOverride?: Partial<BookingsTableCopy>;
   className?: string;
 }) {
-  const copy = getBookingsTableCopy(locale);
+  const copy = copyOverride ? { ...getBookingsTableCopy(locale), ...copyOverride } : getBookingsTableCopy(locale);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<BookingsTableStatusFilter>(initialFilter);
   const [selected, setSelected] = useState<Set<string>>(new Set());

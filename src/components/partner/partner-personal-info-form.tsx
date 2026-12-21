@@ -23,6 +23,11 @@ import {
 } from "@/lib/partners/company-settings";
 import { PartnerTariffIntervalsEditor } from "@/components/partner/partner-tariff-intervals-editor";
 import { primaryBusinessSector } from "@/lib/partners/business-sectors";
+import { tourUi } from "@/lib/tours/tour-ui";
+import {
+  tourPartnerCommonCopy,
+  tourPartnerPersonalInfoCopy,
+} from "@/lib/tours/tour-partner-profile-copy";
 import { rebasePartnerAmount } from "@/lib/partners/pricing-currency";
 import {
   PartnerOffHoursPriceInput,
@@ -30,6 +35,7 @@ import {
 } from "@/components/partner/partner-off-hours-price-input";
 import { DEFAULT_FX_RATES, type FxRates } from "@/lib/fx";
 import { WORLD_COUNTRIES } from "@/lib/catalog/world-countries";
+import { tourCountryName } from "@/lib/tours/tour-ui";
 import { resolveOfficeCountryIso2 } from "@/lib/catalog/office-locations";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/config";
 import { CREATE_AUTO_BACKDROP_URL } from "@/lib/brand";
@@ -194,19 +200,6 @@ export function PartnerPersonalInfoForm({
   const { dictionary, locale } = usePartnerLocale();
   const router = useRouter();
   const isAdminReview = Boolean(adminReview);
-  const pi = dictionary.personalInfo;
-  const common = dictionary.common;
-  const sectionNavLabel = (id: (typeof PERSONAL_INFO_SECTIONS)[number]["id"]) => {
-    const map = {
-      "main-information": pi.sections.main,
-      "work-days": pi.sections.workDays,
-      "payment-deposit": pi.sections.payment,
-      tariff: pi.sections.tariff,
-      contract: pi.sections.contract,
-      "password-service": pi.sections.password,
-    } as const;
-    return map[id];
-  };
   const [active, setActive] = useState<string>(PERSONAL_INFO_SECTIONS[0].id);
   const settingsDirtyRef = useRef(false);
   const [settings, setSettings] = useState(() => ({
@@ -269,6 +262,23 @@ export function PartnerPersonalInfoForm({
     cn(isChanged(field) && "rounded-md border-2 border-red-500 bg-red-50/90 p-2");
 
   const isTourCabinet = primaryBusinessSector(settings.businessSectors) === "tour";
+  const pi = isTourCabinet
+    ? tourPartnerPersonalInfoCopy(locale, dictionary.personalInfo)
+    : dictionary.personalInfo;
+  const common = isTourCabinet
+    ? tourPartnerCommonCopy(locale, dictionary.common)
+    : dictionary.common;
+  const sectionNavLabel = (id: (typeof PERSONAL_INFO_SECTIONS)[number]["id"]) => {
+    const map = {
+      "main-information": pi.sections.main,
+      "work-days": pi.sections.workDays,
+      "payment-deposit": pi.sections.payment,
+      tariff: pi.sections.tariff,
+      contract: pi.sections.contract,
+      "password-service": pi.sections.password,
+    } as const;
+    return map[id];
+  };
   const navSections = useMemo(() => {
     const hidden = new Set(isTourCabinet ? ["work-days", "tariff", "contract"] : []);
     return PERSONAL_INFO_SECTIONS.filter((section) => {
@@ -318,18 +328,22 @@ export function PartnerPersonalInfoForm({
     return (keysBySection[sectionId] || []).some((k) => changedMap.has(k));
   };
 
-  const countryOptions = useMemo(() => requestableCountryOptions(), []);
+  const countryOptions = useMemo(() => {
+    const rows = requestableCountryOptions();
+    if (!isTourCabinet) return rows;
+    return rows.map((country) => ({ ...country, name: tourCountryName(locale, country.iso2, country.name) }));
+  }, [isTourCabinet, locale]);
 
   const committedCountries = settings.deliveryCountryIso2s ?? [];
   const countriesDirty = pendingCountryAdds.length > 0 || pendingCountryRemoves.length > 0;
 
-  const officeCountryOptions = useMemo(
-    () =>
-      WORLD_COUNTRIES.map((c) => ({ iso2: c.iso2.toUpperCase(), name: c.name })).sort((a, b) =>
-        a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
-      ),
-    [],
-  );
+  const officeCountryOptions = useMemo(() => {
+    const rows = WORLD_COUNTRIES.map((c) => ({ iso2: c.iso2.toUpperCase(), name: c.name })).sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+    );
+    if (!isTourCabinet) return rows;
+    return rows.map((c) => ({ ...c, name: tourCountryName(locale, c.iso2, c.name) }));
+  }, [isTourCabinet, locale]);
 
   const officeCountryIso2 = resolveOfficeCountryIso2(settings.country);
 
@@ -1032,6 +1046,7 @@ export function PartnerPersonalInfoForm({
           </nav>
           {!isAdminReview ? (
             <PersonalInfoCountryNav
+              tourCabinet={isTourCabinet}
               className="shrink-0 border-s border-black/15 ps-1.5"
               homeCountryIso2={
                 (settings.deliveryCountryIso2s?.[0] || officeCountryIso2 || "").toUpperCase() || undefined
@@ -1065,18 +1080,22 @@ export function PartnerPersonalInfoForm({
           title={pi.sections.main}
           trailing={partnerCode || undefined}
         >
-          {!isAdminReview ? <PartnerTelegramVerifyBanner variant="card" className="mb-3" /> : null}
+          {!isAdminReview ? (
+            <PartnerTelegramVerifyBanner variant="card" className="mb-3" tourCabinet={isTourCabinet} />
+          ) : null}
           {!isAdminReview && lastAdminNote && !pendingRemoderation ? (
             <div
               role="status"
               className="mb-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-950"
             >
               <p className="font-extrabold">
-                {locale === "ka"
-                  ? "პროფილის განახლება უარყოფილია"
-                  : locale === "ru"
-                    ? "Обновление профиля отклонено"
-                    : "Profile update rejected"}
+                {isTourCabinet
+                  ? tourUi(locale, "Profile update rejected", "პროფილის განახლება უარყოფილია", "Обновление профиля отклонено")
+                  : locale === "ka"
+                    ? "პროფილის განახლება უარყოფილია"
+                    : locale === "ru"
+                      ? "Обновление профиля отклонено"
+                      : "Profile update rejected"}
               </p>
               <p className="mt-1 leading-relaxed whitespace-pre-wrap">{lastAdminNote}</p>
               <button
@@ -1084,7 +1103,13 @@ export function PartnerPersonalInfoForm({
                 className="mt-2 text-xs font-bold text-red-800 underline"
                 onClick={() => setLastAdminNote(null)}
               >
-                {locale === "ka" ? "დახურვა" : locale === "ru" ? "Закрыть" : "Dismiss"}
+                {isTourCabinet
+                  ? tourUi(locale, "Dismiss", "დახურვა", "Закрыть")
+                  : locale === "ka"
+                    ? "დახურვა"
+                    : locale === "ru"
+                      ? "Закрыть"
+                      : "Dismiss"}
               </button>
             </div>
           ) : null}
@@ -1222,7 +1247,7 @@ export function PartnerPersonalInfoForm({
                     onChange={(e) => onOfficeCountryChange(e.target.value)}
                   >
                     {officeCountryOptions.map((c) => (
-                      <option key={c.iso2} value={c.iso2}>
+                      <option key={c.iso2} value={c.iso2} suppressHydrationWarning={isTourCabinet || undefined}>
                         {c.name}
                       </option>
                     ))}
@@ -1313,26 +1338,23 @@ export function PartnerPersonalInfoForm({
                   highlighted={isChanged("deliveryCountries") || isChanged("deliveryCountryIso2s")}
                   readOnly={isAdminReview}
                   selectClassName={inputClass}
+                  tourLocale={isTourCabinet ? locale : undefined}
                   copy={
                     isTourCabinet
                       ? {
                           ...pi,
-                          deliveryHelp:
-                            locale === "ka"
-                              ? "აირჩიეთ ქვეყნები, სადაც მუშაობთ. ქვეყნის დამატებისას „ტრანსფერის“ გვერდზე გამოჩნდება ამ ქვეყნის აეროპორტები და დიდი ქალაქები, საიდანაც ტურისტები იწყებენ ტურს."
-                              : locale === "ru"
-                                ? "Выберите страны, где вы работаете. После добавления страны на странице «Трансфер» появятся её аэропорты и крупные города, откуда туристы начинают тур."
-                                : "Select the countries where you operate. After you add a country, the Transfer page shows its airports and major cities where tourists start a tour.",
+                          deliveryHelp: tourUi(
+                            locale,
+                            "Select the countries where you operate. After you add a country, the Transfer page shows its airports and major cities where tourists start a tour.",
+                            "აირჩიეთ ქვეყნები, სადაც მუშაობთ. ქვეყნის დამატებისას „ტრანსფერის“ გვერდზე გამოჩნდება ამ ქვეყნის აეროპორტები და დიდი ქალაქები, საიდანაც ტურისტები იწყებენ ტურს.",
+                            "Выберите страны, где вы работаете. После добавления страны на странице «Трансфер» появятся её аэропорты и крупные города, откуда туристы начинают тур.",
+                          ),
                         }
                       : pi
                   }
                   deliveryLinkLabel={
                     isTourCabinet
-                      ? locale === "ka"
-                        ? "ტრანსფერი →"
-                        : locale === "ru"
-                          ? "Трансфер →"
-                          : "Transfer →"
+                      ? tourUi(locale, "Transfer →", "ტრანსფერი →", "Трансфер →")
                       : locale === "ka"
                         ? "მიწოდება →"
                         : locale === "ru"
@@ -1901,16 +1923,20 @@ export function PartnerPersonalInfoForm({
                       onClick={() => setShowOldPassword((open) => !open)}
                       aria-label={
                         showOldPassword
-                          ? locale === "ka"
-                            ? "პაროლის დამალვა"
-                            : locale === "ru"
-                              ? "Скрыть пароль"
-                              : "Hide password"
-                          : locale === "ka"
-                            ? "პაროლის ჩვენება"
-                            : locale === "ru"
-                              ? "Показать пароль"
-                              : "Show password"
+                          ? isTourCabinet
+                            ? tourUi(locale, "Hide password", "პაროლის დამალვა", "Скрыть пароль")
+                            : locale === "ka"
+                              ? "პაროლის დამალვა"
+                              : locale === "ru"
+                                ? "Скрыть пароль"
+                                : "Hide password"
+                          : isTourCabinet
+                            ? tourUi(locale, "Show password", "პაროლის ჩვენება", "Показать пароль")
+                            : locale === "ka"
+                              ? "პაროლის ჩვენება"
+                              : locale === "ru"
+                                ? "Показать пароль"
+                                : "Show password"
                       }
                     >
                       {showOldPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

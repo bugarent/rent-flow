@@ -6,6 +6,7 @@ import {
   type CountryCabinetPrefill,
 } from "@/components/partner/partner-country-cabinet-form";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import { tourUi } from "@/lib/tours/tour-ui";
 import { cn } from "@/lib/utils";
 
 type CabinetRow = {
@@ -37,14 +38,22 @@ function copyFor(locale: string) {
 export function PersonalInfoCountryNav({
   prefill,
   className,
+  tourCabinet = false,
 }: {
   prefill?: CountryCabinetPrefill;
   /** @deprecated Home ISO is resolved by the top-bar switcher API. */
   homeCountryIso2?: string;
   className?: string;
+  tourCabinet?: boolean;
 }) {
   const { locale } = usePartnerLocale();
-  const t = useMemo(() => copyFor(locale), [locale]);
+  const t = useMemo(() => {
+    if (!tourCabinet) return copyFor(locale);
+    return {
+      clone: tourUi(locale, "Clone cabinet", "მომხმარებლის კლონირება", "Клонирование кабинета"),
+      cloneShort: tourUi(locale, "Clone", "კლონირება", "Клон"),
+    };
+  }, [locale, tourCabinet]);
   const [rows, setRows] = useState<CabinetRow[]>([]);
   const [formOpen, setFormOpen] = useState(false);
 
@@ -110,6 +119,7 @@ export function PersonalInfoCountryNav({
         onClose={() => setFormOpen(false)}
         onSubmitted={reload}
         prefill={{ ...prefill, blockedCountries }}
+        tourCabinet={tourCabinet}
       />
     </>
   );

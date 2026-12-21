@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourUi } from "@/lib/tours/tour-ui";
 import { TourReviewsPanel } from "@/components/tours/tour-reviews-panel";
 import type { PublicTourReview, TourReviewSummary } from "@/lib/tours/tour-review-types";
 
@@ -33,7 +33,7 @@ export function TourReviewsModal({
   }, [open, onClose]);
 
   if (!open) return null;
-  const tx = (en: string, ka: string, ru: string) => uiText(locale, en, ka, ru);
+  const tx = (en: string, ka: string, ru: string) => tourUi(locale, en, ka, ru);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true">

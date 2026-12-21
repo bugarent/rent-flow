@@ -1,6 +1,6 @@
 "use client";
 
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourUi } from "@/lib/tours/tour-ui";
 import { eurToPartnerAmount, type PartnerDisplayCurrency } from "@/lib/partners/pricing-currency";
 import { isPartnerPricingCurrency, type PartnerPricingCurrency } from "@/lib/partners/company-settings";
 import { TOUR_PEOPLE_MAX, readTourCount } from "@/lib/tours/tour-story";
@@ -58,15 +58,15 @@ export function TourGroupPriceSection({
   minInvalid?: boolean;
   priceInvalid?: boolean;
 }) {
-  const groupLabel = uiText(locale, "People on the tour", "ტურში მონაწილე ადამიანები", "Участники тура");
-  const minLabel = uiText(
+  const groupLabel = tourUi(locale, "People on the tour", "ტურში მონაწილე ადამიანები", "Участники тура");
+  const minLabel = tourUi(
     locale,
     "Minimum number of people",
     "მინიმალური ადამიანების რაოდენობა",
     "Минимальное число людей",
   );
-  const priceLabel = uiText(locale, "Price per person", "ფასი ერთ ადამიანზე", "Цена за человека");
-  const currencyHint = uiText(
+  const priceLabel = tourUi(locale, "Price per person", "ფასი ერთ ადამიანზე", "Цена за человека");
+  const currencyHint = tourUi(
     locale,
     "This price uses the currency selected on your personal page.",
     "ფასი იწერება იმ ვალუტაში, რომელიც პირად გვერდზე გაქვთ არჩეული.",

@@ -1,6 +1,6 @@
 "use client";
 
-import { uiLocaleTag, uiText } from "@/lib/i18n/ui-text";
+import { tourUi, uiLocaleTag } from "@/lib/tours/tour-ui";
 import type { TourReviewAdminRow } from "@/lib/tours/tour-review-types";
 
 export function TourRejectedReviewsList({
@@ -12,7 +12,7 @@ export function TourRejectedReviewsList({
   reviews: TourReviewAdminRow[];
   emptyLabel?: string;
 }) {
-  const tx = (en: string, ka: string, ru: string) => uiText(locale, en, ka, ru);
+  const tx = (en: string, ka: string, ru: string) => tourUi(locale, en, ka, ru);
   if (reviews.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-slate-300 px-4 py-6 text-center text-sm text-slate-600">

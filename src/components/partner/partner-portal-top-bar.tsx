@@ -22,7 +22,7 @@ import {
   type PartnerBusinessSector,
 } from "@/lib/partners/business-sectors";
 import { CLOSE_FLOATING_UI_EVENT } from "@/lib/ui/floating-ui";
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourUi } from "@/lib/tours/tour-ui";
 import { cn } from "@/lib/utils";
 import { startSequentialPoll } from "@/lib/sequential-poll";
 
@@ -61,7 +61,11 @@ export function PartnerPortalTopBar({
   const [bookingsUnread, setBookingsUnread] = useState(0);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const addLabel =
-    primarySector === "tour" ? t.addTour : primarySector === "fleet" ? t.addCar : "";
+    primarySector === "tour"
+      ? tourUi(locale, "Add tour", "ტურის დამატება", "Добавить тур")
+      : primarySector === "fleet"
+        ? t.addCar
+        : "";
 
   useEffect(() => {
     setMenuOpen(false);
@@ -218,7 +222,7 @@ export function PartnerPortalTopBar({
     `${PARTNER_BASE}/equipment-service`,
     `${PARTNER_BASE}/integration`,
   ]);
-  const myToursLabel = uiText(locale, "My tours", "ჩემი ტურები", "Мои туры");
+  const myToursLabel = tourUi(locale, "My tours", "ჩემი ტურები", "Мои туры");
   const navItems = !primarySector
     ? []
     : (tourCabinet
@@ -233,7 +237,7 @@ export function PartnerPortalTopBar({
           }
           if (item.href === `${PARTNER_BASE}/cars/new`) return { ...item, href: `${PARTNER_BASE}/tours/new` };
           if (item.href === `${PARTNER_BASE}/delivery`) {
-            return { ...item, label: uiText(locale, "Transfer", "ტრანსფერი", "Трансфер") };
+            return { ...item, label: tourUi(locale, "Transfer", "ტრანსფერი", "Трансфер") };
           }
           return item;
         });
@@ -241,7 +245,7 @@ export function PartnerPortalTopBar({
     const bookingsAt = navItems.findIndex((item) => item.href === `${PARTNER_BASE}/bookings`);
     const reviewItem = {
       href: `${PARTNER_BASE}/tour-reviews`,
-      label: uiText(locale, "Rejected reviews", "უარყოფილი შეფასებები", "Отклонённые отзывы"),
+      label: tourUi(locale, "Rejected reviews", "უარყოფილი შეფასებები", "Отклонённые отзывы"),
       mode: "prefix" as const,
     };
     if (bookingsAt >= 0) navItems.splice(bookingsAt + 1, 0, reviewItem);
@@ -278,7 +282,7 @@ export function PartnerPortalTopBar({
               ? "bg-white/10 text-white hover:bg-white/15"
               : "bg-slate-100 text-[#0b1f4b]",
         )}
-        aria-label="Open menu"
+        aria-label={tourCabinet ? tourUi(locale, "Open menu", "მენიუს გახსნა", "Открыть меню") : "Open menu"}
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen(true)}
       >
@@ -335,6 +339,7 @@ export function PartnerPortalTopBar({
       <PartnerCountryCabinetSwitch
         variant={dark ? "dark" : "light"}
         className="ms-0.5 shrink-0"
+        tourCabinet={tourCabinet}
       />
 
       <div className="ms-auto flex shrink-0 items-center gap-1">
@@ -344,7 +349,11 @@ export function PartnerPortalTopBar({
           variant={dark ? "dark" : "light"}
           value={isPartnerPricingCurrency(pricingCurrency) ? pricingCurrency : "EUR"}
           onChange={onCurrencyChange}
-          label={dictionary.common.currency}
+          label={
+            tourCabinet
+              ? tourUi(locale, "Currency", "ვალუტა", "Валюта")
+              : dictionary.common.currency
+          }
         />
         <PartnerLanguageSelect compact flagOnly variant={dark ? "dark" : "light"} />
         <PortalSignOut
@@ -359,7 +368,12 @@ export function PartnerPortalTopBar({
         />
       </div>
 
-      <MobileNavDrawer open={menuOpen} onClose={closeMenu} title="Partner" closeLabel="Close menu">
+      <MobileNavDrawer
+        open={menuOpen}
+        onClose={closeMenu}
+        title={tourCabinet ? tourUi(locale, "Partner", "პარტნიორი", "Партнёр") : "Partner"}
+        closeLabel={tourCabinet ? tourUi(locale, "Close menu", "მენიუს დახურვა", "Закрыть меню") : "Close menu"}
+      >
         <nav className="flex flex-col gap-1" aria-label={t.other}>
           {navItems.map((item) => {
             const active = isActivePath(pathname, item.href, item.mode);

@@ -1,0 +1,166 @@
+import type { PartnerCommonCopy, PartnerPersonalInfoCopy } from "@/lib/i18n/partner-ui";
+import { TOUR_PARTNER_PROFILE_EAST } from "@/lib/tours/tour-partner-profile-copy-east";
+import { TOUR_PARTNER_PROFILE_SOUTH } from "@/lib/tours/tour-partner-profile-copy-south";
+import { TOUR_PARTNER_PROFILE_WEST } from "@/lib/tours/tour-partner-profile-copy-west";
+
+export type TourPartnerProfileCopy = {
+  common: PartnerCommonCopy;
+  personalInfo: PartnerPersonalInfoCopy;
+};
+
+const TOUR_PARTNER_PROFILE_DE: TourPartnerProfileCopy = {
+  common: {
+    save: "Speichern",
+    saving: "Wird gespeichert…",
+    delete: "Löschen",
+    remove: "Entfernen",
+    cancel: "Abbrechen",
+    upload: "Hochladen",
+    replace: "Ersetzen",
+    select: "Auswählen",
+    requiredFields: "Bitte füllen Sie die markierten Pflichtfelder aus.",
+    currency: "Währung",
+    saveFailed: "Speichern fehlgeschlagen",
+    uploadFailed: "Hochladen fehlgeschlagen",
+    dbOffline: "Datenbank nicht verfügbar. Bitte später erneut versuchen.",
+  },
+  personalInfo: {
+    subtitle: "Firmenprofil und Betrieb — jeden Abschnitt bearbeiten.",
+    sections: {
+      main: "Hauptinformationen",
+      workDays: "Arbeits- und freie Tage",
+      payment: "Zahlung und Kaution",
+      paymentMethod: "Zahlungsmethode",
+      tariff: "Tarif",
+      contract: "Vertrag",
+      password: "Passwort und Service",
+    },
+    mainInfo: "Hauptinformationen",
+    contacts: "Kontakte",
+    logo: "Logo",
+    logoHint: "Quadratisches PNG/JPG",
+    brandName: "Markenname",
+    legalName: "Rechtlicher Name",
+    firstName: "Vorname",
+    lastName: "Nachname",
+    country: "Land",
+    centralOffice: "Standort des Hauptbüros",
+    address: "Adresse des Hauptbüros",
+    clientLanguages: "Sprachen für die Kundenkommunikation",
+    deliveryCountries: "Einsatzländer",
+    deliveryHelp:
+      "Wählen Sie die Länder, in denen Sie tätig sind. Nach dem Hinzufügen eines Landes zeigt die Transfer-Seite dessen Flughäfen und große Städte, an denen Touristen eine Tour beginnen.",
+    selectCountry: "Land auswählen",
+    selectLocation: "Ort auswählen (optional)",
+    noLocations: "Für dieses Land sind noch keine Orte gelistet",
+    selectAllLocations: "Alle auswählen",
+    locationsPicked: "{n} ausgewählt",
+    locationsDone: "Fertig",
+    locationRequired: "Wählen Sie mindestens einen Ort, bevor Sie dieses Land speichern.",
+    countriesNeedLocation: "Wählen Sie für jedes Land mindestens einen Ort und drücken Sie dann Speichern.",
+    countriesNeedOne: "Wählen Sie mindestens ein Land und drücken Sie dann Speichern.",
+    countriesSavedLocal:
+      "Länder sind in der Liste. Drücken Sie Speichern auf der Seite, um das Profil zu speichern. Flughäfen und Städte fügen Sie auf der Transfer-Seite hinzu.",
+    primaryPhone: "Hauptmobilnummer",
+    secondPhone: "Zweites Telefon",
+    email: "E-Mail",
+    website: "Website",
+    workingDays: "Arbeitstage",
+    pricingCurrency: "Preiswährung",
+    currencyHelp: "Standard ist USD. Eingegebene Beträge nutzen diese Währung; die öffentliche Seite rechnet für Besucher um.",
+    prepTime: "Zeit zur Vorbereitung zwischen Buchungen",
+    prepMinutes: "Zeit in Minuten angeben",
+    publicHolidays: "Feiertage",
+    publicHolidaysHelp: "An diesen Tagen sind Buchungen nicht möglich, auch nicht gegen Aufpreis.",
+    addDate: "Datum hinzufügen",
+    holidayPrompt: "Feiertagsdatum hinzufügen (JJJJ-MM-TT)",
+    offHoursService: "Service außerhalb der Geschäftszeiten",
+    offHoursPrice: "Preis außerhalb der Geschäftszeiten",
+    paymentMethods: "Zahlungsmethoden",
+    requireCard: "Eine Kreditkarte ist erforderlich",
+    requireCardHelp: "Wenn aktiv, bleiben Angebote für Kunden ohne Kreditkarte verborgen.",
+    depositMethods: "Methoden zur Kautionshinterlegung",
+    cashRefundDays: "Rückzahlungsfrist der Barkaution (Tage)",
+    tariffHelp: "Tagesbereiche für die Preisgestaltung.",
+    minRentalPeriod: "Mindestzeitraum",
+    minRentalHelp: "Wählen Sie 1 oder 2 Tage.",
+    minRentalOne: "Mindestens 1 Tag",
+    minRentalTwo: "Mindestens 2 Tage",
+    fromDays: "Von Tagen",
+    toDays: "Bis Tagen",
+    addInterval: "Intervall hinzufügen",
+    contractHelp: "Laden Sie Ihren Vertrag hoch (PDF oder Bild).",
+    contractFile: "Vertragsdatei",
+    contractHint: "PDF, PNG oder JPG — max. 20 MB",
+    contractUploadFailed: "Vertrag konnte nicht hochgeladen werden",
+    contractRemove: "Vertrag entfernen",
+    activateOwnContract: "Meinen Vertrag aktivieren",
+    ownContractActive: "Ihr Vertrag ist für die Buchung aktiv",
+    siteContractTitle: "Website-Vertrag",
+    siteContractHelp: "Vom Administrator hochgeladener Vertrag.",
+    siteContractEnable: "Website-Vertrag aktivieren",
+    siteContractOn: "Aktiviert",
+    siteContractOff: "Deaktiviert",
+    siteContractMissing: "Der Administrator hat noch keinen Website-Vertrag hochgeladen.",
+    siteContractLockedOwn: "Deaktiviert, solange Ihr eigener Vertrag aktiv ist.",
+    siteContractAutoOn: "Automatisch aktiviert — kein eigener Vertrag hochgeladen.",
+    passwordTitle: "Passwort",
+    oldPassword: "Altes Passwort",
+    newPassword: "Neues Passwort",
+    confirmPassword: "Neues Passwort bestätigen",
+    stopService: "Service stoppen",
+    stopServiceHelp:
+      "Wenn Sie den Service stoppen, wird das Partnerkonto für neue öffentliche Angebote inaktiv. Vorhandene Daten bleiben für die Admin-Prüfung erhalten.",
+    remodeation:
+      "Profiländerungen warten auf die Prüfung durch den Admin. Sie können weiterarbeiten und neue Touren hinzufügen.",
+    locked: "Gesperrt",
+    alreadyInList: "Dieses Land ist bereits in der gespeicherten Liste.",
+    saved: "Gespeichert",
+    savedRemoderation: "Gespeichert — wartet auf erneute Prüfung",
+    savedForAdminReview: "Gespeichert. Änderungen wurden zur Prüfung an den Admin gesendet.",
+    passwordMismatch: "Neues Passwort und Bestätigung stimmen nicht überein.",
+    passwordTooShort: "Das neue Passwort muss mindestens 6 Zeichen haben.",
+    passwordNotAvailable: "Firmeneinstellungen gespeichert. Passwortänderung ist in dieser Version noch nicht verfügbar.",
+    locationsLoadError: "Orte konnten nicht geladen werden",
+    logoUploadFailed: "Logo konnte nicht hochgeladen werden",
+    saveFailed: "Speichern fehlgeschlagen",
+    pendingSave: "(Speichern ausstehend)",
+    locationAwaitingApproval: "Wartet auf Admin-Freigabe",
+    pendingRemove: "(Entfernen ausstehend)",
+    unlockedUntil: "Freigeschaltet bis",
+    fieldRequired: "Dieses Feld ist erforderlich",
+    invalidEmail: "Geben Sie eine gültige E-Mail-Adresse ein",
+    invalidWebsite: "Geben Sie eine Website ein (z. B. example.com)",
+    invalidPhone: "Geben Sie eine Telefonnummer mit Ländervorwahl ein",
+    logoRequired: "Laden Sie ein Firmenlogo hoch",
+    messengersRequired: "Wählen Sie mindestens einen Messenger für diese Nummer (WhatsApp, Telegram oder Viber)",
+    messengersHint: "Markieren Sie Apps, die auf diesem Telefon aktiv sind — sie erscheinen für Kunden nach der Buchung",
+    days: {
+      monday: "Montag",
+      tuesday: "Dienstag",
+      wednesday: "Mittwoch",
+      thursday: "Donnerstag",
+      friday: "Freitag",
+      saturday: "Samstag",
+      sunday: "Sonntag",
+    },
+  },
+};
+
+const PACKS: Record<string, TourPartnerProfileCopy> = {
+  de: TOUR_PARTNER_PROFILE_DE,
+  ...TOUR_PARTNER_PROFILE_WEST,
+  ...TOUR_PARTNER_PROFILE_SOUTH,
+  ...TOUR_PARTNER_PROFILE_EAST,
+};
+
+export function tourPartnerPersonalInfoCopy(
+  locale: string,
+  fallback: PartnerPersonalInfoCopy,
+): PartnerPersonalInfoCopy {
+  return PACKS[locale]?.personalInfo || fallback;
+}
+
+export function tourPartnerCommonCopy(locale: string, fallback: PartnerCommonCopy): PartnerCommonCopy {
+  return PACKS[locale]?.common || fallback;
+}

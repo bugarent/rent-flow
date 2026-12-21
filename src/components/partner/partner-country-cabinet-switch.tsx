@@ -7,6 +7,7 @@ import { CountryFlag } from "@/components/ui/country-flag";
 import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { worldCountryName } from "@/lib/catalog/world-countries";
+import { tourCountryName, tourUi } from "@/lib/tours/tour-ui";
 import { PARTNER_BASE } from "@/lib/routes";
 import { CLOSE_FLOATING_UI_EVENT, closeFloatingUi } from "@/lib/ui/floating-ui";
 import { cn } from "@/lib/utils";
@@ -58,12 +59,28 @@ function copyFor(locale: string) {
 export function PartnerCountryCabinetSwitch({
   className,
   variant = "dark",
+  tourCabinet = false,
 }: {
   className?: string;
   variant?: "dark" | "light";
+  tourCabinet?: boolean;
 }) {
   const { locale } = usePartnerLocale();
-  const t = useMemo(() => copyFor(locale), [locale]);
+  const t = useMemo(() => {
+    if (!tourCabinet) return copyFor(locale);
+    return {
+      cabinets: tourUi(locale, "Cabinets", "კაბინეტები", "Кабинеты"),
+      home: tourUi(locale, "Main cabinet", "ძირითადი კაბინეტი", "Основной кабинет"),
+      remove: tourUi(locale, "Delete", "წაშლა", "Удалить"),
+      removeConfirm: tourUi(
+        locale,
+        "Delete this country cabinet? The main cabinet will not be removed.",
+        "წავშალოთ ეს ქვეყნის კაბინეტი? მთავარი კაბინეტი არ წაიშლება.",
+        "Удалить этот кабинет страны? Основной кабинет не удаляется.",
+      ),
+      more: tourUi(locale, "More", "მეტი", "Ещё"),
+    };
+  }, [locale, tourCabinet]);
   const [rows, setRows] = useState<CabinetRow[]>([]);
   const [activePartnerId, setActivePartnerId] = useState<string | null>(null);
   const [parentPartnerId, setParentPartnerId] = useState<string | null>(null);
@@ -170,7 +187,11 @@ export function PartnerCountryCabinetSwitch({
   const approved = rows.filter((row) => row.status === "APPROVED" && row.childPartnerId);
   if (!loaded || !approved.length) return null;
 
-  const homeName = homeIso ? worldCountryName(homeIso) : t.home;
+  const homeName = homeIso
+    ? tourCabinet
+      ? tourCountryName(locale, homeIso)
+      : worldCountryName(homeIso)
+    : t.home;
   const onHome =
     !activePartnerId ||
     !parentPartnerId ||
@@ -178,7 +199,11 @@ export function PartnerCountryCabinetSwitch({
     !approved.some((row) => row.childPartnerId === activePartnerId);
   const activeClone = approved.find((row) => row.childPartnerId === activePartnerId);
   const triggerIso = onHome ? homeIso : activeClone?.countryIso2 || homeIso;
-  const triggerLabel = onHome ? homeName : activeClone?.countryName || homeName;
+  const triggerLabel = onHome
+    ? homeName
+    : tourCabinet && activeClone
+      ? tourCountryName(locale, activeClone.countryIso2, activeClone.countryName)
+      : activeClone?.countryName || homeName;
   const dark = variant === "dark";
 
   const openCabinet = async (partnerId: string | null) => {
@@ -311,7 +336,9 @@ export function PartnerCountryCabinetSwitch({
                     onClick={() => void openCabinet(row.childPartnerId)}
                   >
                     <CountryFlag iso2={row.countryIso2} className="h-3.5 w-5" />
-                    <span className="truncate">{row.countryName}</span>
+                    <span className="truncate">
+                      {tourCabinet ? tourCountryName(locale, row.countryIso2, row.countryName) : row.countryName}
+                    </span>
                   </button>
                   <div className="relative flex items-center pe-1">
                     <button

@@ -10,7 +10,7 @@ import { ToursBanner } from "@/components/tours/tours-banner";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { prefetchFullRoute, useIntentPrefetch } from "@/lib/client/prefetch-route";
 import { placeLabel, regionName } from "@/lib/i18n/place-label";
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourFill, tourUi } from "@/lib/tours/tour-ui";
 import { toursCatalogHeading, toursHeroImageAlt, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
 import type { PublicTourOffer, TourPlaceCard, TourReviewCounts } from "@/lib/tours/tours-catalog";
 import { tourPlacePath } from "@/lib/tours/tour-public-paths";
@@ -28,7 +28,7 @@ const fieldClass =
   "w-full min-h-11 rounded-lg border border-slate-200 bg-white px-3 text-base text-slate-900 outline-none focus:border-[#1d6fe8] focus:ring-2 focus:ring-[#1d6fe8]/20";
 
 function tourCountLabel(locale: string, count: number) {
-  if (count <= 0) return uiText(locale, "No tours yet", "ტურები ჯერ არ არის", "Туров пока нет");
+  if (count <= 0) return tourUi(locale, "No tours yet", "ტურები ჯერ არ არის", "Туров пока нет");
   if (locale === "ka") return count === 1 ? "1 ტური" : `${count} ტური`;
   if (locale === "ru") {
     const n = count % 100;
@@ -36,7 +36,8 @@ function tourCountLabel(locale: string, count: number) {
     const word = n10 === 1 && n !== 11 ? "тур" : n10 >= 2 && n10 <= 4 && (n < 12 || n > 14) ? "тура" : "туров";
     return `${count} ${word}`;
   }
-  return count === 1 ? "1 tour" : `${count} tours`;
+  if (count === 1) return tourUi(locale, "1 tour", "1 ტური", "1 тур");
+  return tourFill(tourUi(locale, "{n} tours", "{n} ტური", "{n} туров"), { n: count });
 }
 
 export function ToursExplorer({
@@ -148,7 +149,7 @@ export function ToursExplorer({
               aria-label={dictionary.home.tourDestination}
             >
               <option value="">
-                {uiText(locale, "All destinations", "ყველა მიმართულება", "Все направления")}
+                {tourUi(locale, "All destinations", "ყველა მიმართულება", "Все направления")}
               </option>
               {places.map((card) => (
                 <option key={card.code} value={card.code}>
@@ -192,12 +193,12 @@ export function ToursExplorer({
               className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#1d6fe8]"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
-              {uiText(locale, "All destinations", "ყველა მიმართულება", "Все направления")}
+              {tourUi(locale, "All destinations", "ყველა მიმართულება", "Все направления")}
             </Link>
             <h2 className="mt-3 text-xl font-extrabold text-[#0b1f4b] sm:text-2xl">
               {activePlace
                 ? placeName(activePlace)
-                : uiText(locale, "This destination is not available", "ეს მიმართულება ჯერ არ არის გააქტიურებული", "Это направление пока не включено")}
+                : tourUi(locale, "This destination is not available", "ეს მიმართულება ჯერ არ არის გააქტიურებული", "Это направление пока не включено")}
             </h2>
             <TourReviewCountLine locale={locale} reviews={activePlace?.reviews} className="mt-1 text-sm" />
             {tripDate ? (
@@ -209,7 +210,7 @@ export function ToursExplorer({
             {tours.length === 0 ? (
               <div className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center">
                 <p className="text-sm leading-relaxed text-slate-600">
-                  {uiText(
+                  {tourUi(
                     locale,
                     "No tours are published for this place yet. Open another active destination.",
                     "ამ ადგილას ტური ჯერ არ გამოქვეყნებულა. გახსენით სხვა აქტიური მიმართულება.",
@@ -265,11 +266,18 @@ export function ToursExplorer({
                       : "";
                   const startLabel =
                     startPrice > 0
-                      ? uiText(
-                          locale,
-                          `Transfer ${formatTourEuro(startPrice)} · +${formatTourEuro(tourStartShareEur(startPrice, people))} per person for ${people}`,
-                          `ტრანსფერი ${formatTourEuro(startPrice)} · +${formatTourEuro(tourStartShareEur(startPrice, people))} ერთ ადამიანზე ${people}-ზე`,
-                          `Трансфер ${formatTourEuro(startPrice)} · +${formatTourEuro(tourStartShareEur(startPrice, people))} за человека при ${people}`,
+                      ? tourFill(
+                          tourUi(
+                            locale,
+                            "Transfer {fee} · +{share} per person for {people}",
+                            "ტრანსფერი {fee} · +{share} ერთ ადამიანზე {people}-ზე",
+                            "Трансфер {fee} · +{share} за человека при {people}",
+                          ),
+                          {
+                            fee: formatTourEuro(startPrice),
+                            share: formatTourEuro(tourStartShareEur(startPrice, people)),
+                            people,
+                          },
                         )
                       : "";
                   const dateQuery = tripDate ? `date=${encodeURIComponent(tripDate)}` : "";
@@ -320,7 +328,7 @@ export function ToursExplorer({
               <p className="mt-2 text-sm font-bold text-[#0b1f4b]">{tourReviewPageLine(locale, reviewTotals)}</p>
             ) : null}
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-600">
-              {uiText(
+              {tourUi(
                 locale,
                 "Choose a city to see its tours, priced in euro.",
                 "აირჩიეთ ქალაქი და ნახეთ მისი ტურები, ფასი ევროში.",
@@ -329,7 +337,7 @@ export function ToursExplorer({
             </p>
             {places.length === 0 ? (
               <p className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-white px-4 py-10 text-center text-sm leading-relaxed text-slate-600">
-                {uiText(
+                {tourUi(
                   locale,
                   "No tour destination is active yet.",
                   "ტურის მიმართულება ჯერ არც ერთ პარტნიორს არ აქვს გააქტიურებული.",

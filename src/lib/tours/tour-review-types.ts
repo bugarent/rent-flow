@@ -1,4 +1,4 @@
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourUi } from "@/lib/tours/tour-ui";
 
 export type TourReviewStatus = "PENDING" | "PUBLISHED" | "HIDDEN" | "REJECTED";
 
@@ -86,13 +86,13 @@ export function roundReviewScore(value: number): number {
 
 export function reviewLevelLabel(locale: string, average: number, count: number): string {
   if (count <= 0 || average <= 0) {
-    return uiText(locale, "No ratings yet", "შეფასება ჯერ არ არის", "Оценок пока нет");
+    return tourUi(locale, "No ratings yet", "შეფასება ჯერ არ არის", "Оценок пока нет");
   }
-  if (average >= 9) return uiText(locale, "Excellent", "შესანიშნავი", "Отлично");
-  if (average >= 8) return uiText(locale, "Very good", "ძალიან კარგი", "Очень хорошо");
-  if (average >= 7) return uiText(locale, "Good", "კარგი", "Хорошо");
-  if (average >= 6) return uiText(locale, "Fair", "დამაკმაყოფილებელი", "Удовлетворительно");
-  return uiText(locale, "Poor", "სუსტი", "Слабо");
+  if (average >= 9) return tourUi(locale, "Excellent", "შესანიშნავი", "Отлично");
+  if (average >= 8) return tourUi(locale, "Very good", "ძალიან კარგი", "Очень хорошо");
+  if (average >= 7) return tourUi(locale, "Good", "კარგი", "Хорошо");
+  if (average >= 6) return tourUi(locale, "Fair", "დამაკმაყოფილებელი", "Удовлетворительно");
+  return tourUi(locale, "Poor", "სუსტი", "Слабо");
 }
 
 export function ratingCountLabel(locale: string, count: number): string {
@@ -103,7 +103,8 @@ export function ratingCountLabel(locale: string, count: number): string {
     const word = n10 === 1 && n !== 11 ? "оценка" : n10 >= 2 && n10 <= 4 && (n < 12 || n > 14) ? "оценки" : "оценок";
     return `${count} ${word}`;
   }
-  return count === 1 ? "1 rating" : `${count} ratings`;
+  if (count === 1) return tourUi(locale, "1 rating", "1 შეფასება", "1 оценка");
+  return tourUi(locale, "{n} ratings", "{n} შეფასება", "{n} оценок").replace("{n}", String(count));
 }
 
 export function commentCountLabel(locale: string, count: number): string {
@@ -114,12 +115,13 @@ export function commentCountLabel(locale: string, count: number): string {
     const word = n10 === 1 && n !== 11 ? "комментарий" : n10 >= 2 && n10 <= 4 && (n < 12 || n > 14) ? "комментария" : "комментариев";
     return `${count} ${word}`;
   }
-  return count === 1 ? "1 comment" : `${count} comments`;
+  if (count === 1) return tourUi(locale, "1 comment", "1 კომენტარი", "1 комментарий");
+  return tourUi(locale, "{n} comments", "{n} კომენტარი", "{n} комментариев").replace("{n}", String(count));
 }
 
 export function reviewCriterionLabel(locale: string, key: keyof TourReviewScores): string {
-  if (key === "scorePrice") return uiText(locale, "Price and quality", "ფასი და ხარისხი", "Цена и качество");
-  if (key === "scoreService") return uiText(locale, "Service", "სერვისი", "Сервис");
-  if (key === "scoreOrganization") return uiText(locale, "Organization", "ორგანიზება", "Организация");
-  return uiText(locale, "Accessibility", "ხელმისაწვდომობა", "Доступность");
+  if (key === "scorePrice") return tourUi(locale, "Price and quality", "ფასი და ხარისხი", "Цена и качество");
+  if (key === "scoreService") return tourUi(locale, "Service", "სერვისი", "Сервис");
+  if (key === "scoreOrganization") return tourUi(locale, "Organization", "ორგანიზება", "Организация");
+  return tourUi(locale, "Accessibility", "ხელმისაწვდომობა", "Доступность");
 }

@@ -1,4 +1,4 @@
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourFill, tourUi } from "@/lib/tours/tour-ui";
 import {
   commentCountLabel,
   ratingCountLabel,
@@ -18,13 +18,11 @@ export function TourReviewSummaryLine({
 }) {
   const rated = summary.ratingCount > 0;
   const reviewsWord =
-    locale === "ka"
-      ? `${summary.ratingCount} შეფასება`
-      : locale === "ru"
-        ? ratingCountLabel(locale, summary.ratingCount)
-        : summary.ratingCount === 1
-          ? "1 review"
-          : `${summary.ratingCount} reviews`;
+    locale === "ka" || locale === "ru"
+      ? ratingCountLabel(locale, summary.ratingCount)
+      : summary.ratingCount === 1
+        ? tourUi(locale, "1 review", "1 შეფასება", "1 отзыв")
+        : tourFill(tourUi(locale, "{n} reviews", "{n} შეფასება", "{n} отзывов"), { n: summary.ratingCount });
   const body = (
     <>
       <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-md bg-[#003b95] px-1.5 text-sm font-extrabold text-white">
@@ -52,7 +50,7 @@ export function TourReviewSummaryLine({
         <p className="inline-flex max-w-full flex-wrap items-center gap-x-2 gap-y-1">{body}</p>
       )}
       <p className="mt-1 text-xs text-slate-500">
-        {uiText(locale, "Score shown on a ten-point scale", "ქულა ნაჩვენებია 10-ბალიან სკალაზე", "Оценка показана по 10-балльной шкале")}
+        {tourUi(locale, "Score shown on a ten-point scale", "ქულა ნაჩვენებია 10-ბალიან სკალაზე", "Оценка показана по 10-балльной шкале")}
       </p>
     </div>
   );
@@ -79,10 +77,17 @@ export function TourReviewCountLine({
 
 export function tourReviewPageLine(locale: string, reviews?: TourReviewCounts) {
   if (!reviews || reviews.ratingCount <= 0) return "";
-  return uiText(
-    locale,
-    `${reviews.averageScore.toFixed(1)} average · ${ratingCountLabel(locale, reviews.ratingCount)} · ${commentCountLabel(locale, reviews.commentCount)}`,
-    `საშუალო ${reviews.averageScore.toFixed(1)} · ${ratingCountLabel(locale, reviews.ratingCount)} · ${commentCountLabel(locale, reviews.commentCount)}`,
-    `Средняя ${reviews.averageScore.toFixed(1)} · ${ratingCountLabel(locale, reviews.ratingCount)} · ${commentCountLabel(locale, reviews.commentCount)}`,
+  return tourFill(
+    tourUi(
+      locale,
+      "{avg} average · {ratings} · {comments}",
+      "საშუალო {avg} · {ratings} · {comments}",
+      "Средняя {avg} · {ratings} · {comments}",
+    ),
+    {
+      avg: reviews.averageScore.toFixed(1),
+      ratings: ratingCountLabel(locale, reviews.ratingCount),
+      comments: commentCountLabel(locale, reviews.commentCount),
+    },
   );
 }

@@ -4,14 +4,17 @@ import { TourReviewInviteForm } from "@/components/tours/tour-review-invite-form
 import { TourReviewsPanel } from "@/components/tours/tour-reviews-panel";
 import { getTourReviewInvite } from "@/lib/server/tour-review-invites";
 import { readPreferences } from "@/lib/server/preferences";
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourUi } from "@/lib/tours/tour-ui";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  robots: { index: false, follow: false },
-  title: "Tour review",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await readPreferences();
+  return {
+    robots: { index: false, follow: false },
+    title: tourUi(locale, "Tour review", "ტურის შეფასება", "Отзыв о туре"),
+  };
+}
 
 export default async function TourReviewInvitePage({
   params,
@@ -22,7 +25,7 @@ export default async function TourReviewInvitePage({
   const invite = await getTourReviewInvite(token);
   if (!invite) notFound();
   const pageLocale = locale || invite.locale;
-  const tx = (en: string, ka: string, ru: string) => uiText(pageLocale, en, ka, ru);
+  const tx = (en: string, ka: string, ru: string) => tourUi(pageLocale, en, ka, ru);
 
   return (
     <article className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-8">

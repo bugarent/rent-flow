@@ -11,7 +11,7 @@ import { formatTourCode } from "@/lib/ids";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 import { listRejectedTourReviewsForPartner } from "@/lib/server/tour-reviews-store";
 import { TourRejectedReviewsList } from "@/components/tours/tour-rejected-reviews-list";
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourUi } from "@/lib/tours/tour-ui";
 
 /** Rejected guest reviews for a tour partner. Fleet partners stay on the calendar. */
 export default async function PartnerTourReviewsPage() {
@@ -49,10 +49,10 @@ export default async function PartnerTourReviewsPage() {
     <div className="min-h-screen bg-[#eef2f7]">
       <div className="mx-auto w-full max-w-3xl px-4 py-5 sm:py-6">
         <h1 className="text-xl font-extrabold text-[#0b1f4b] sm:text-2xl">
-          {uiText(locale, "Rejected reviews", "უარყოფილი შეფასებები", "Отклонённые отзывы")}
+          {tourUi(locale, "Rejected reviews", "უარყოფილი შეფასებები", "Отклонённые отзывы")}
         </h1>
         <p className="mt-2 text-sm text-slate-600">
-          {uiText(
+          {tourUi(
             locale,
             "Reviews the administrator rejected stay here and are not shown on the public tour page.",
             "ადმინისტრატორის უარყოფილი შეფასებები აქ რჩება და საჯარო ტურის გვერდზე არ ჩანს.",

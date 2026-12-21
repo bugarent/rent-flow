@@ -6,6 +6,7 @@ import { usePartnerLocale } from "@/components/providers/partner-locale-context"
 import { CardImage } from "@/components/ui/site-image";
 import { PARTNER_BASE } from "@/lib/routes";
 import { tourPerPersonPriceLabel } from "@/lib/tours/tour-story";
+import { tourUi } from "@/lib/tours/tour-ui";
 import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
 import { formatBusinessSectors } from "@/lib/partners/business-sectors";
 import { cn } from "@/lib/utils";
@@ -46,15 +47,15 @@ function tourCardTone(status: string | undefined) {
 function tourStatusLabel(locale: string, status: string | undefined) {
   const value = String(status || "APPROVED").toUpperCase();
   if (value === "REJECTED") {
-    return locale === "ka" ? "უარყოფილია" : locale === "ru" ? "Отклонён" : "Rejected";
+    return tourUi(locale, "Rejected", "უარყოფილია", "Отклонён");
   }
   if (value === "PENDING_REMODERATION") {
-    return locale === "ka" ? "ცვლილება მოდერაციაზეა" : locale === "ru" ? "Изменение на модерации" : "Change in review";
+    return tourUi(locale, "Change in review", "ცვლილება მოდერაციაზეა", "Изменение на модерации");
   }
   if (value === "PENDING") {
-    return locale === "ka" ? "მოდერაციაზეა" : locale === "ru" ? "На модерации" : "In review";
+    return tourUi(locale, "In review", "მოდერაციაზეა", "На модерации");
   }
-  return locale === "ka" ? "დამტკიცებულია" : locale === "ru" ? "Одобрен" : "Approved";
+  return tourUi(locale, "Approved", "დამტკიცებულია", "Одобрен");
 }
 
 /** Landing for tour cabinets that are not car-fleet portals. */
@@ -69,14 +70,13 @@ export function PartnerSectorHome({
 }) {
   const { locale } = usePartnerLocale();
   const [tours, setTours] = useState(initialTours);
-  const title =
-    locale === "ka" ? "ჩემი ტურები" : locale === "ru" ? "Мои туры" : "My tours";
-  const body =
-    locale === "ka"
-      ? "ეს კაბინეტი განკუთვნილია არჩეული სფეროსთვის და არ ერევა ავტოპარკის პარტნიორების დაფას. სექციები ეტაპობრივად დაემატება."
-      : locale === "ru"
-        ? "Этот кабинет предназначен для выбранной сферы и не пересекается с автопарком. Разделы будут добавляться поэтапно."
-        : "This cabinet is for your selected business area and stays separate from car-fleet partners. Sections will be added step by step.";
+  const title = tourUi(locale, "My tours", "ჩემი ტურები", "Мои туры");
+  const body = tourUi(
+    locale,
+    "This cabinet is for your selected business area and stays separate from car-fleet partners. Sections will be added step by step.",
+    "ეს კაბინეტი განკუთვნილია არჩეული სფეროსთვის და არ ერევა ავტოპარკის პარტნიორების დაფას. სექციები ეტაპობრივად დაემატება.",
+    "Этот кабинет предназначен для выбранной сферы и не пересекается с автопарком. Разделы будут добавляться поэтапно.",
+  );
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-6xl overflow-x-clip bg-[#eef2f7] px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -128,7 +128,7 @@ export function PartnerSectorHome({
                         className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-red-300 px-3 text-sm font-extrabold text-red-700"
                         onClick={() => {
                           const ok = window.confirm(
-                            locale === "ka" ? "წავშალოთ ეს ტური?" : locale === "ru" ? "Удалить этот тур?" : "Delete this tour?",
+                            tourUi(locale, "Delete this tour?", "წავშალოთ ეს ტური?", "Удалить этот тур?"),
                           );
                           if (!ok) return;
                           void fetch("/api/partner/tours", {
@@ -140,7 +140,7 @@ export function PartnerSectorHome({
                           });
                         }}
                       >
-                        {locale === "ka" ? "წაშლა" : locale === "ru" ? "Удалить" : "Delete"}
+                        {tourUi(locale, "Delete", "წაშლა", "Удалить")}
                       </button>
                     </div>
                   </article>

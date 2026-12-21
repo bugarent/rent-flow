@@ -261,7 +261,71 @@ const IT: HomeMarketplaceCopy = {
   partnerToursCta: "Aggiungi i tuoi tour",
 };
 
-const COPY: Record<string, HomeMarketplaceCopy> = { en: EN, ka: KA, ru: RU, de: DE, es: ES, fr: FR, it: IT };
+const COPY: Record<string, HomeMarketplaceCopy> = {
+  en: EN,
+  ka: KA,
+  ru: RU,
+  de: DE,
+  es: ES,
+  fr: FR,
+  it: IT,
+  nl: {
+    ...EN,
+    toursEyebrow: "Tours en ervaringen",
+    toursTitle: "Uitgelichte tours en ervaringen",
+    toursSubtitle: "Excursies, dagtochten en activiteiten van betrouwbare lokale operators — boek ze samen met uw auto.",
+    toursViewAll: "Alle tours bekijken",
+    partnerToursCta: "Plaats uw tours",
+  },
+  pl: {
+    ...EN,
+    toursEyebrow: "Wycieczki i atrakcje",
+    toursTitle: "Polecane wycieczki i atrakcje",
+    toursSubtitle: "Wycieczki, wyjazdy jednodniowe i atrakcje od zaufanych lokalnych organizatorów — zarezerwuj je razem z autem.",
+    toursViewAll: "Zobacz wszystkie wycieczki",
+    partnerToursCta: "Dodaj swoje wycieczki",
+  },
+  tr: {
+    ...EN,
+    toursEyebrow: "Turlar ve deneyimler",
+    toursTitle: "Öne çıkan turlar ve deneyimler",
+    toursSubtitle: "Güvenilir yerel operatörlerden geziler, günübirlik turlar ve aktiviteler — aracınızla birlikte ayırtın.",
+    toursViewAll: "Tüm turları gör",
+    partnerToursCta: "Turlarınızı ekleyin",
+  },
+  ar: {
+    ...EN,
+    toursEyebrow: "جولات وتجارب",
+    toursTitle: "جولات وتجارب مميزة",
+    toursSubtitle: "رحلات وجولات يومية وأنشطة من منظمين محليين موثوقين — احجزها مع سيارتك.",
+    toursViewAll: "عرض كل الجولات",
+    partnerToursCta: "أضف جولاتك",
+  },
+  zh: {
+    ...EN,
+    toursEyebrow: "行程与体验",
+    toursTitle: "精选行程与体验",
+    toursSubtitle: "来自可靠当地运营商的短途游、一日游和活动 — 可与租车一起预订。",
+    toursViewAll: "查看全部行程",
+    partnerToursCta: "发布您的行程",
+  },
+  ko: {
+    ...EN,
+    toursEyebrow: "투어와 체험",
+    toursTitle: "추천 투어와 체험",
+    toursSubtitle: "신뢰할 수 있는 현지 운영자의 여행, 당일 투어, 액티비티 — 렌터카와 함께 예약하세요.",
+    toursViewAll: "모든 투어 보기",
+    partnerToursCta: "투어 등록",
+  },
+  th: {
+    ...EN,
+    toursEyebrow: "ทัวร์และประสบการณ์",
+    toursTitle: "ทัวร์และประสบการณ์แนะนำ",
+    toursSubtitle: "ทริป ทัวร์วันเดียว และกิจกรรมจากผู้จัดท้องถิ่นที่เชื่อถือได้ — จองพร้อมรถเช่าได้",
+    toursViewAll: "ดูทัวร์ทั้งหมด",
+    partnerToursCta: "ลงทัวร์ของคุณ",
+  },
+};
 
 export function homeMarketplaceCopy(locale: string | null | undefined): HomeMarketplaceCopy {
   return COPY[locale ?? "en"] ?? EN;

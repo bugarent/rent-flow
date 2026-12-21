@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { TourCardImage } from "@/components/tours/tour-card-image";
 import { TourReviewSummaryLine } from "@/components/tours/tour-review-counts";
 import { TourReviewsModal } from "@/components/tours/tour-reviews-modal";
-import { uiText } from "@/lib/i18n/ui-text";
+import { regionName } from "@/lib/i18n/place-label";
+import { tourFill, tourUi } from "@/lib/tours/tour-ui";
 import type { DedicatedTour } from "@/lib/tours/dedicated-catalog";
 import { EMPTY_REVIEW_SUMMARY, type PublicTourReview, type TourReviewSummary } from "@/lib/tours/tour-review-types";
 import {
@@ -121,11 +122,11 @@ export function TourBookingFlow({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || typeof data.redirect_url !== "string") {
-        throw new Error(typeof data.error === "string" ? data.error : "Payment could not start");
+        throw new Error(typeof data.error === "string" ? data.error : tourUi(locale, "Payment could not start", "გადახდა ვერ დაიწყო", "Не удалось начать оплату"));
       }
       window.location.href = data.redirect_url;
     } catch (err) {
-      setPayError(err instanceof Error ? err.message : "Payment could not start");
+      setPayError(err instanceof Error ? err.message : tourUi(locale, "Payment could not start", "გადახდა ვერ დაიწყო", "Не удалось начать оплату"));
       setPaying(false);
     }
   };
@@ -133,7 +134,7 @@ export function TourBookingFlow({
   const submit = async () => {
     setError("");
     if (!firstName.trim() || !lastName.trim() || !email.includes("@") || phone.trim().length < 6) {
-      setError(uiText(locale, "Enter your name, email and mobile phone.", "ჩაწერეთ სახელი, ელფოსტა და მობილური.", "Укажите имя, почту и телефон."));
+      setError(tourUi(locale, "Enter your name, email and mobile phone.", "ჩაწერეთ სახელი, ელფოსტა და მობილური.", "Укажите имя, почту и телефон."));
       return;
     }
     setBusy(true);
@@ -157,7 +158,7 @@ export function TourBookingFlow({
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Booking failed");
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : tourUi(locale, "Booking failed", "ჯავშანი ვერ შეიქმნა", "Не удалось создать бронь"));
       setReference(String(data.reference || ""));
       setBookingId(String(data.id || ""));
       if (data.paymentRequired) {
@@ -166,7 +167,7 @@ export function TourBookingFlow({
       }
       setStep("done");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Booking failed");
+      setError(err instanceof Error ? err.message : tourUi(locale, "Booking failed", "ჯავშანი ვერ შეიქმნა", "Не удалось создать бронь"));
     } finally {
       setBusy(false);
     }
@@ -191,25 +192,28 @@ export function TourBookingFlow({
           <h1 className="mt-4 text-2xl font-extrabold leading-tight text-[#0b1f4b] sm:text-3xl">{tour.title}</h1>
           <TourReviewSummaryLine locale={locale} summary={reviewSummary} onOpen={() => setReviewsOpen(true)} />
           <p className="mt-2 text-sm font-bold text-slate-500">
-            {tour.locationName}, {tour.countryName} · {tour.durationLabel} · {euro(perPerson)}{" "}
-            {uiText(locale, "per person", "ერთ ადამიანზე", "за человека")}
+            {tour.locationName}, {regionName(locale, tour.countryIso2, tour.countryName)} · {tour.durationLabel} · {euro(perPerson)}{" "}
+            {tourUi(locale, "per person", "ერთ ადამიანზე", "за человека")}
           </p>
           {startPriceEur > 0 ? (
             <p className="mt-1 text-sm font-bold text-[#0b1f4b]">
-              {uiText(locale, "Transfer", "ტრანსფერი", "Трансфер")} {euro(startPriceEur)}
+              {tourUi(locale, "Transfer", "ტრანსფერი", "Трансфер")} {euro(startPriceEur)}
               {" · "}
-              {uiText(
-                locale,
-                `+${euro(startShare)} per person for ${peopleForShare}`,
-                `+${euro(startShare)} ერთ ადამიანზე ${peopleForShare}-ზე`,
-                `+${euro(startShare)} за человека при ${peopleForShare}`,
+              {tourFill(
+                tourUi(
+                  locale,
+                  "+{share} per person for {people}",
+                  "+{share} ერთ ადამიანზე {people}-ზე",
+                  "+{share} за человека при {people}",
+                ),
+                { share: euro(startShare), people: peopleForShare },
               )}
             </p>
           ) : null}
           <p className="mt-3 text-sm leading-relaxed text-slate-700">{tour.description || tour.summary}</p>
 
           <section className="mt-6">
-            <h2 className="text-lg font-extrabold text-[#0b1f4b]">{uiText(locale, "What's included", "რა შედის", "Что входит")}</h2>
+            <h2 className="text-lg font-extrabold text-[#0b1f4b]">{tourUi(locale, "What's included", "რა შედის", "Что входит")}</h2>
             <ul className="mt-2 list-disc space-y-1 ps-5 text-sm leading-relaxed text-slate-700">
               {tour.includedItems.map((item) => (
                 <li key={item}>{item}</li>
@@ -217,7 +221,7 @@ export function TourBookingFlow({
             </ul>
           </section>
           <section className="mt-5">
-            <h2 className="text-lg font-extrabold text-[#0b1f4b]">{uiText(locale, "What's not included", "რა არ შედის", "Что не входит")}</h2>
+            <h2 className="text-lg font-extrabold text-[#0b1f4b]">{tourUi(locale, "What's not included", "რა არ შედის", "Что не входит")}</h2>
             <ul className="mt-2 list-disc space-y-1 ps-5 text-sm leading-relaxed text-slate-700">
               {tour.notIncludedItems.map((item) => (
                 <li key={item}>{item}</li>
@@ -225,7 +229,7 @@ export function TourBookingFlow({
             </ul>
           </section>
           <section className="mt-5">
-            <h2 className="text-lg font-extrabold text-[#0b1f4b]">{uiText(locale, "Itinerary", "მარშრუტი", "Маршрут")}</h2>
+            <h2 className="text-lg font-extrabold text-[#0b1f4b]">{tourUi(locale, "Itinerary", "მარშრუტი", "Маршрут")}</h2>
             <ol className="mt-2 space-y-2">
               {tour.itinerary.map((stop, index) => (
                 <li key={`${stop}-${index}`} className="text-sm leading-relaxed text-slate-700">
@@ -235,17 +239,17 @@ export function TourBookingFlow({
               ))}
             </ol>
             <p className="mt-3 text-sm text-slate-600">
-              <span className="font-bold text-[#0b1f4b]">{uiText(locale, "Start", "დასაწყისი", "Старт")}: </span>
+              <span className="font-bold text-[#0b1f4b]">{tourUi(locale, "Start", "დასაწყისი", "Старт")}: </span>
               {tour.startPoint}
             </p>
             <p className="mt-1 text-sm text-slate-600">
-              <span className="font-bold text-[#0b1f4b]">{uiText(locale, "End", "დასასრული", "Финиш")}: </span>
+              <span className="font-bold text-[#0b1f4b]">{tourUi(locale, "End", "დასასრული", "Финиш")}: </span>
               {tour.endPoint}
             </p>
           </section>
           {tour.additionalInfo ? (
             <section className="mt-5">
-              <h2 className="text-lg font-extrabold text-[#0b1f4b]">{uiText(locale, "Good to know", "დამატებითი ინფორმაცია", "Дополнительно")}</h2>
+              <h2 className="text-lg font-extrabold text-[#0b1f4b]">{tourUi(locale, "Good to know", "დამატებითი ინფორმაცია", "Дополнительно")}</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-700">{tour.additionalInfo}</p>
             </section>
           ) : null}
@@ -254,9 +258,9 @@ export function TourBookingFlow({
         <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-4">
           {step === "done" ? (
             <div>
-              <h2 className="text-lg font-extrabold text-[#0b1f4b]">{uiText(locale, "Booking confirmed", "ჯავშანი დადასტურებულია", "Бронь создана")}</h2>
+              <h2 className="text-lg font-extrabold text-[#0b1f4b]">{tourUi(locale, "Booking confirmed", "ჯავშანი დადასტურებულია", "Бронь создана")}</h2>
               <p className="mt-2 text-sm leading-relaxed text-slate-700">
-                {uiText(locale, "Your reference is", "თქვენი ნომერია", "Ваш номер")} <span className="font-extrabold">{reference}</span>.
+                {tourUi(locale, "Your reference is", "თქვენი ნომერია", "Ваш номер")} <span className="font-extrabold">{reference}</span>.
               </p>
               <p className="mt-2 text-sm font-bold text-[#15803d]">
                 {tour.title} · {date} · {euro(total)}
@@ -266,10 +270,10 @@ export function TourBookingFlow({
           ) : step === "pay" ? (
             <div className="space-y-3">
               <h2 className="text-lg font-extrabold text-[#0b1f4b]">
-                {uiText(locale, "Pay online", "ონლაინ გადახდა", "Онлайн-оплата")}
+                {tourUi(locale, "Pay online", "ონლაინ გადახდა", "Онлайн-оплата")}
               </h2>
               <p className="text-sm text-slate-700">
-                {uiText(locale, "Reference", "ნომერი", "Номер")} <span className="font-extrabold">{reference}</span>
+                {tourUi(locale, "Reference", "ნომერი", "Номер")} <span className="font-extrabold">{reference}</span>
               </p>
               <TourMoneyLines locale={locale} money={money} />
               {payError ? <p className="text-sm font-semibold text-red-700">{payError}</p> : null}
@@ -279,7 +283,7 @@ export function TourBookingFlow({
                 onClick={() => void startTourPayment("bog")}
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#0b1f4b] px-4 text-sm font-extrabold text-white disabled:opacity-60"
               >
-                {paying ? "…" : uiText(locale, "Pay by card", "ბარათით გადახდა", "Оплатить картой")}
+                {paying ? "…" : tourUi(locale, "Pay by card", "ბარათით გადახდა", "Оплатить картой")}
               </button>
               <button
                 type="button"
@@ -292,42 +296,45 @@ export function TourBookingFlow({
             </div>
           ) : step === "travelers" ? (
             <div className="space-y-3">
-              <h2 className="text-lg font-extrabold text-[#0b1f4b]">{uiText(locale, "Traveler details", "მგზავრის მონაცემები", "Данные путешественника")}</h2>
-              <Field label={uiText(locale, "First name", "სახელი", "Имя")} value={firstName} onChange={setFirstName} />
-              <Field label={uiText(locale, "Last name", "გვარი", "Фамилия")} value={lastName} onChange={setLastName} />
-              <Field label="Email" value={email} onChange={setEmail} type="email" />
-              <Field label={uiText(locale, "Mobile phone", "მობილური", "Телефон")} value={phone} onChange={setPhone} type="tel" />
-              <Field label={uiText(locale, "Traveler names", "მგზავრების სახელები", "Имена путешественников")} value={travelerNames} onChange={setTravelerNames} />
+              <h2 className="text-lg font-extrabold text-[#0b1f4b]">{tourUi(locale, "Traveler details", "მგზავრის მონაცემები", "Данные путешественника")}</h2>
+              <Field label={tourUi(locale, "First name", "სახელი", "Имя")} value={firstName} onChange={setFirstName} />
+              <Field label={tourUi(locale, "Last name", "გვარი", "Фамилия")} value={lastName} onChange={setLastName} />
+              <Field label={tourUi(locale, "Email", "ელფოსტა", "Почта")} value={email} onChange={setEmail} type="email" />
+              <Field label={tourUi(locale, "Mobile phone", "მობილური", "Телефон")} value={phone} onChange={setPhone} type="tel" />
+              <Field label={tourUi(locale, "Traveler names", "მგზავრების სახელები", "Имена путешественников")} value={travelerNames} onChange={setTravelerNames} />
               <label className="block">
-                <span className="mb-1 block text-xs font-bold text-slate-600">{uiText(locale, "Special requirements", "განსაკუთრებული მოთხოვნები", "Особые пожелания")}</span>
+                <span className="mb-1 block text-xs font-bold text-slate-600">{tourUi(locale, "Special requirements", "განსაკუთრებული მოთხოვნები", "Особые пожелания")}</span>
                 <textarea className={fieldClass} rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
               </label>
               {error ? <p className="text-sm font-semibold text-red-700">{error}</p> : null}
               {startPriceEur > 0 ? (
                 <p className="text-sm font-bold text-[#0b1f4b]">
-                  {uiText(locale, "Transfer", "ტრანსფერი", "Трансфер")} {euro(startPriceEur)}
+                  {tourUi(locale, "Transfer", "ტრანსფერი", "Трансфер")} {euro(startPriceEur)}
                   {" · "}
-                  {uiText(
-                    locale,
-                    `+${euro(startShare)} per person`,
-                    `+${euro(startShare)} ერთ ადამიანზე`,
-                    `+${euro(startShare)} за человека`,
+                  {tourFill(
+                    tourUi(
+                      locale,
+                      "+{share} per person",
+                      "+{share} ერთ ადამიანზე",
+                      "+{share} за человека",
+                    ),
+                    { share: euro(startShare) },
                   )}
                 </p>
               ) : null}
               <TourMoneyLines locale={locale} money={money} />
               <button type="button" disabled={busy} onClick={submit} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#15803d] px-4 text-sm font-extrabold text-white disabled:opacity-60">
-                {busy ? "…" : uiText(locale, "Confirm booking", "ჯავშნის დადასტურება", "Подтвердить бронь")}
+                {busy ? "…" : tourUi(locale, "Confirm booking", "ჯავშნის დადასტურება", "Подтвердить бронь")}
               </button>
               <button type="button" onClick={() => setStep("choose")} className="inline-flex min-h-11 w-full items-center justify-center text-sm font-bold text-[#1d6fe8]">
-                {uiText(locale, "Back", "უკან", "Назад")}
+                {tourUi(locale, "Back", "უკან", "Назад")}
               </button>
             </div>
           ) : (
             <div className="space-y-3">
-              <h2 className="text-lg font-extrabold text-[#0b1f4b]">{uiText(locale, "Choose tickets", "აირჩიეთ ბილეთი", "Выберите билет")}</h2>
+              <h2 className="text-lg font-extrabold text-[#0b1f4b]">{tourUi(locale, "Choose tickets", "აირჩიეთ ბილეთი", "Выберите билет")}</h2>
               <label className="block">
-                <span className="mb-1 block text-xs font-bold text-slate-600">{uiText(locale, "Date", "თარიღი", "Дата")}</span>
+                <span className="mb-1 block text-xs font-bold text-slate-600">{tourUi(locale, "Date", "თარიღი", "Дата")}</span>
                 <input
                   type="date"
                   className={fieldClass}
@@ -343,7 +350,7 @@ export function TourBookingFlow({
                   }}
                 />
                 <span className="mt-1 block text-xs font-semibold text-slate-500">
-                  {uiText(
+                  {tourUi(
                     locale,
                     "Choose a date and time at least 24 hours from now.",
                     "აირჩიეთ თარიღი და დრო მიმდინარე დროიდან მინიმუმ 24 საათის შემდეგ.",
@@ -352,7 +359,7 @@ export function TourBookingFlow({
                 </span>
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-bold text-slate-600">{uiText(locale, "Time", "დრო", "Время")}</span>
+                <span className="mb-1 block text-xs font-bold text-slate-600">{tourUi(locale, "Time", "დრო", "Время")}</span>
                 <select className={fieldClass} value={timeslot} onChange={(event) => setTimeslot(event.target.value)}>
                   {openSlots.map((slot) => (
                     <option key={slot} value={slot}>{slot}</option>
@@ -360,7 +367,7 @@ export function TourBookingFlow({
                 </select>
               </label>
               <label className="block">
-                <span className="mb-1 block text-xs font-bold text-slate-600">{uiText(locale, "Language", "ენა", "Язык")}</span>
+                <span className="mb-1 block text-xs font-bold text-slate-600">{tourUi(locale, "Language", "ენა", "Язык")}</span>
                 <select className={fieldClass} value={language} onChange={(event) => setLanguage(event.target.value)}>
                   {tour.languages.map((item) => (
                     <option key={item} value={item}>{item}</option>
@@ -384,17 +391,20 @@ export function TourBookingFlow({
                 ))}
               </ul>
               <p className="text-sm font-bold text-slate-600">
-                {euro(perPerson)} {uiText(locale, "per person", "ერთ ადამიანზე", "за человека")}
+                {euro(perPerson)} {tourUi(locale, "per person", "ერთ ადამიანზე", "за человека")}
               </p>
               {startPriceEur > 0 ? (
                 <p className="text-sm font-bold text-[#0b1f4b]">
-                  {uiText(locale, "Transfer", "ტრანსფერი", "Трансфер")} {euro(startPriceEur)}
+                  {tourUi(locale, "Transfer", "ტრანსფერი", "Трансфер")} {euro(startPriceEur)}
                   {" · "}
-                  {uiText(
-                    locale,
-                    `+${euro(startShare)} per person for ${peopleForShare}`,
-                    `+${euro(startShare)} ერთ ადამიანზე ${peopleForShare}-ზე`,
-                    `+${euro(startShare)} за человека при ${peopleForShare}`,
+                  {tourFill(
+                    tourUi(
+                      locale,
+                      "+{share} per person for {people}",
+                      "+{share} ერთ ადამიანზე {people}-ზე",
+                      "+{share} за человека при {people}",
+                    ),
+                    { share: euro(startShare), people: peopleForShare },
                   )}
                 </p>
               ) : null}
@@ -406,12 +416,12 @@ export function TourBookingFlow({
                 disabled={total <= 0 || !date || !timeslot}
                 onClick={() => {
                   if (!date || !timeslot || total <= 0) {
-                    setError(uiText(locale, "Choose a date and at least one ticket.", "აირჩიეთ თარიღი და ერთი ბილეთი მაინც.", "Выберите дату и хотя бы один билет."));
+                    setError(tourUi(locale, "Choose a date and at least one ticket.", "აირჩიეთ თარიღი და ერთი ბილეთი მაინც.", "Выберите дату и хотя бы один билет."));
                     return;
                   }
                   if (!bookableTourTimeslots(date, tour.timeslots, tour.countryIso2).includes(timeslot)) {
                     setError(
-                      uiText(
+                      tourUi(
                         locale,
                         "Choose a date and time at least 24 hours from now.",
                         "აირჩიეთ თარიღი და დრო მიმდინარე დროიდან მინიმუმ 24 საათის შემდეგ.",
@@ -424,7 +434,7 @@ export function TourBookingFlow({
                   setStep("travelers");
                 }}
               >
-                {uiText(locale, "Continue", "გაგრძელება", "Далее")}
+                {tourUi(locale, "Continue", "გაგრძელება", "Далее")}
               </button>
             </div>
           )}
@@ -451,50 +461,50 @@ function TourMoneyLines({
   return (
     <div className="space-y-1 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">
       <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
-        <span>{uiText(locale, "Tickets", "ბილეთები", "Билеты")}</span>
+        <span>{tourUi(locale, "Tickets", "ბილეთები", "Билеты")}</span>
         <span className="font-bold">{euro(money.ticketsEur)}</span>
       </p>
       {money.partnerDiscountPercent > 0 ? (
         <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
           <span>
-            {uiText(locale, "Tour discount", "ტურის ფასდაკლება", "Скидка тура")} {money.partnerDiscountPercent}%
+            {tourUi(locale, "Tour discount", "ტურის ფასდაკლება", "Скидка тура")} {money.partnerDiscountPercent}%
           </span>
           <span className="font-bold">−{euro(money.partnerDiscountEur)}</span>
         </p>
       ) : null}
       {money.startPriceEur > 0 ? (
         <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
-          <span>{uiText(locale, "Transfer", "ტრანსფერი", "Трансфер")}</span>
+          <span>{tourUi(locale, "Transfer", "ტრანსფერი", "Трансфер")}</span>
           <span className="font-bold">{euro(money.startPriceEur)}</span>
         </p>
       ) : null}
       {money.siteDiscountPercent > 0 ? (
         <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
           <span>
-            {uiText(locale, "Site discount", "საიტის ფასდაკლება", "Скидка сайта")} {money.siteDiscountPercent}%
+            {tourUi(locale, "Site discount", "საიტის ფასდაკლება", "Скидка сайта")} {money.siteDiscountPercent}%
           </span>
           <span className="font-bold">−{euro(money.siteDiscountEur)}</span>
         </p>
       ) : null}
       {money.cardSurchargeEur > 0 ? (
         <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5">
-          <span>{uiText(locale, "Card fee", "ბარათის საფასური", "Комиссия карты")}</span>
+          <span>{tourUi(locale, "Card fee", "ბარათის საფასური", "Комиссия карты")}</span>
           <span className="font-bold">{euro(money.cardSurchargeEur)}</span>
         </p>
       ) : null}
       <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 font-extrabold text-[#0b1f4b]">
-        <span>{uiText(locale, "Total", "ჯამი", "Итого")}</span>
+        <span>{tourUi(locale, "Total", "ჯამი", "Итого")}</span>
         <span>{euro(money.chargedEur)}</span>
       </p>
       <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 font-extrabold text-[#15803d]">
         <span>
-          {uiText(locale, "Pay online now", "ახლა ონლაინ გადასახდელი", "Оплатить онлайн сейчас")}
+          {tourUi(locale, "Pay online now", "ახლა ონლაინ გადასახდელი", "Оплатить онлайн сейчас")}
           {money.depositPercent > 0 ? ` (${money.depositPercent}%)` : ""}
         </span>
         <span>{euro(money.onlineEur)}</span>
       </p>
       <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 font-extrabold text-[#0b1f4b]">
-        <span>{uiText(locale, "Pay the tour operator in cash at the start", "ტუროპერატორს ტურის დაწყებისას ხელზე", "Туроператору наличными в начале тура")}</span>
+        <span>{tourUi(locale, "Pay the tour operator in cash at the start", "ტუროპერატორს ტურის დაწყებისას ხელზე", "Туроператору наличными в начале тура")}</span>
         <span>{euro(money.cashDueEur)}</span>
       </p>
     </div>

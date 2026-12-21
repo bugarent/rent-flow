@@ -60,8 +60,25 @@ export function businessSectorLabels(
   }
   return {
     fleet: "Fleet registration",
-    tour: "Tour registration",
+    tour: locale === "en" || !locale ? "Tour registration" : tourRegistrationLabel(locale),
   };
+}
+
+function tourRegistrationLabel(locale: string) {
+  const labels: Record<string, string> = {
+    de: "Tour-Registrierung",
+    es: "Registro de tours",
+    fr: "Inscription circuit",
+    it: "Registrazione tour",
+    nl: "Tourregistratie",
+    pl: "Rejestracja wycieczek",
+    tr: "Tur kaydı",
+    ar: "تسجيل الجولات",
+    zh: "行程注册",
+    ko: "투어 등록",
+    th: "ลงทะเบียนทัวร์",
+  };
+  return labels[locale] || "Tour registration";
 }
 
 export function formatBusinessSectors(

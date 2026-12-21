@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, Trash2 } from "lucide-react";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { worldCountryName } from "@/lib/catalog/world-countries";
+import { tourCountryName } from "@/lib/tours/tour-ui";
 import { PARTNER_BASE } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,7 @@ export function PartnerOperatingCountriesField({
   readOnly,
   selectClassName,
   copy,
+  tourLocale,
   deliveryLinkLabel,
   saveLabel,
   removeLabel,
@@ -50,6 +52,8 @@ export function PartnerOperatingCountriesField({
   readOnly?: boolean;
   selectClassName: string;
   copy: Copy;
+  /** When set, country names follow the tour cabinet language. Fleet callers omit this. */
+  tourLocale?: string;
   deliveryLinkLabel: string;
   saveLabel: string;
   removeLabel: string;
@@ -60,6 +64,8 @@ export function PartnerOperatingCountriesField({
   onSave: () => void;
 }) {
   const visible = committed.filter((iso) => !pendingRemoves.includes(iso));
+  const countryLabel = (iso2: string) =>
+    tourLocale ? tourCountryName(tourLocale, iso2) : worldCountryName(iso2);
 
   return (
     <div>
@@ -93,7 +99,7 @@ export function PartnerOperatingCountriesField({
               {options
                 .filter((c) => !visible.includes(c.iso2) && !pendingAdds.includes(c.iso2))
                 .map((c) => (
-                  <option key={c.iso2} value={c.iso2}>
+                  <option key={c.iso2} value={c.iso2} suppressHydrationWarning={tourLocale ? true : undefined}>
                     {c.name}
                   </option>
                 ))}
@@ -121,7 +127,7 @@ export function PartnerOperatingCountriesField({
           >
             <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold text-slate-800">
               <CountryFlag iso2={iso2} />
-              <span className="truncate">{worldCountryName(iso2)}</span>
+              <span className="truncate" suppressHydrationWarning={tourLocale ? true : undefined}>{countryLabel(iso2)}</span>
               <span className="text-xs font-medium text-slate-400">({iso2})</span>
             </span>
             {readOnly ? null : (
@@ -142,7 +148,7 @@ export function PartnerOperatingCountriesField({
           >
             <span className="inline-flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-emerald-900">
               <CountryFlag iso2={iso2} />
-              <span className="truncate">{worldCountryName(iso2)}</span>
+              <span className="truncate" suppressHydrationWarning={tourLocale ? true : undefined}>{countryLabel(iso2)}</span>
               <span className="text-xs font-medium text-emerald-700/80">{copy.pendingSave}</span>
             </span>
             <button
@@ -161,7 +167,7 @@ export function PartnerOperatingCountriesField({
           >
             <span className="inline-flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold text-red-900 line-through">
               <CountryFlag iso2={iso2} />
-              <span className="truncate">{worldCountryName(iso2)}</span>
+              <span className="truncate" suppressHydrationWarning={tourLocale ? true : undefined}>{countryLabel(iso2)}</span>
               <span className="text-xs font-medium no-underline">{copy.pendingRemove}</span>
             </span>
             <button

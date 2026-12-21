@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { PartnerEurMoneyInput } from "@/components/partner/partner-eur-money-input";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { usePartnerMoney } from "@/components/providers/partner-money-context";
-import { uiText } from "@/lib/i18n/ui-text";
+import { isAutoTourPeopleNote, tourCountryName, tourMinPeopleNote, tourPeopleNote, tourUi } from "@/lib/tours/tour-ui";
+import { cityDisplayName } from "@/lib/i18n/place-label";
 import { partnerCurrencySymbol } from "@/lib/partners/pricing-currency";
 import type { DedicatedTour, TourTicketOption } from "@/lib/tours/dedicated-catalog";
 import type { TourLocationChoice } from "@/lib/tours/tour-location-options";
@@ -21,18 +22,18 @@ function peopleCount(value: unknown, fallback: number) {
 }
 
 function peopleNote(locale: string, people: number) {
-  return uiText(locale, `${people} people`, `${people} ადამიანი`, `${people} человек`);
+  return tourPeopleNote(locale, people);
 }
 
 function isAutoPeopleNote(note: string) {
-  return /^\d+\s+(people|ადამიანი|человек)$/i.test(note.trim());
+  return isAutoTourPeopleNote(note);
 }
 
 function withTicketDefaults(tour: DedicatedTour, locale: string): DedicatedTour {
   const minPeople = peopleCount(tour.minPeople, 1);
   const source = tour.tickets.length
     ? tour.tickets
-    : [{ id: "adult", title: "Adult", note: "", priceEur: tour.priceEur, people: minPeople }];
+    : [{ id: "adult", title: tourUi(locale, "Adult", "ზრდასრული", "Взрослый"), note: "", priceEur: tour.priceEur, people: minPeople }];
   const tickets = source.map((ticket, index) => {
     const people = peopleCount(ticket.people, minPeople);
     const note = !ticket.note.trim() || isAutoPeopleNote(ticket.note) ? peopleNote(locale, people) : ticket.note;
@@ -66,9 +67,10 @@ export function TourListingEditor({
   const [busy, setBusy] = useState(false);
   const groups: { country: string; items: TourLocationChoice[] }[] = [];
   for (const loc of locations) {
+    const country = tourCountryName(locale, loc.countryIso2, loc.country);
     const last = groups[groups.length - 1];
-    if (last && last.country === loc.country) last.items.push(loc);
-    else groups.push({ country: loc.country, items: [loc] });
+    if (last && last.country === country) last.items.push(loc);
+    else groups.push({ country, items: [loc] });
   }
 
   const patch = (partial: Partial<DedicatedTour>) => setTour((prev) => ({ ...prev, ...partial }));
@@ -85,12 +87,12 @@ export function TourListingEditor({
         body.append("kind", "tour");
         const res = await fetch("/api/partners/uploads", { method: "POST", body });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.url) throw new Error(typeof data.error === "string" ? data.error : "Upload failed");
+        if (!res.ok || !data.url) throw new Error(typeof data.error === "string" ? data.error : tourUi(locale, "Upload failed", "ატვირთვა ვერ მოხერხდა", "Не удалось загрузить"));
         urls.push(String(data.url));
       }
       patch({ imageUrls: urls });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed");
+      setError(err instanceof Error ? err.message : tourUi(locale, "Upload failed", "ატვირთვა ვერ მოხერხდა", "Не удалось загрузить"));
     } finally {
       setBusy(false);
     }
@@ -99,7 +101,7 @@ export function TourListingEditor({
   const removeTour = async () => {
     if (!initial.slug) return;
     const ok = window.confirm(
-      uiText(locale, "Delete this tour?", "წავშალოთ ეს ტური?", "Удалить этот тур?"),
+      tourUi(locale, "Delete this tour?", "წავშალოთ ეს ტური?", "Удалить этот тур?"),
     );
     if (!ok) return;
     setError("");
@@ -111,11 +113,11 @@ export function TourListingEditor({
         body: JSON.stringify({ slug: initial.slug }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Delete failed");
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : tourUi(locale, "Delete failed", "წაშლა ვერ მოხერხდა", "Не удалось удалить"));
       router.push(`${PARTNER_BASE}/tours`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Delete failed");
+      setError(err instanceof Error ? err.message : tourUi(locale, "Delete failed", "წაშლა ვერ მოხერხდა", "Не удалось удалить"));
       setBusy(false);
     }
   };
@@ -137,11 +139,11 @@ export function TourListingEditor({
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Save failed");
+      if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : tourUi(locale, "Save failed", "შენახვა ვერ მოხერხდა", "Не удалось сохранить"));
       router.push(`${PARTNER_BASE}/tours`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : tourUi(locale, "Save failed", "შენახვა ვერ მოხერხდა", "Не удалось сохранить"));
       setBusy(false);
     }
   };
@@ -150,17 +152,17 @@ export function TourListingEditor({
     <div className="mx-auto w-full max-w-3xl space-y-4 px-3 py-4 sm:px-4">
       <h1 className="text-2xl font-extrabold text-[#0b1f4b]">
         {initial.slug
-          ? uiText(locale, "Edit tour", "ტურის რედაქტირება", "Редактировать тур")
-          : uiText(locale, "Add a tour", "ტურის დამატება", "Добавить тур")}
+          ? tourUi(locale, "Edit tour", "ტურის რედაქტირება", "Редактировать тур")
+          : tourUi(locale, "Add a tour", "ტურის დამატება", "Добавить тур")}
       </h1>
       {initial.moderationStatus === "REJECTED" ? (
         <p className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
-          {uiText(locale, "Rejected", "უარყოფილია", "Отклонён")}
+          {tourUi(locale, "Rejected", "უარყოფილია", "Отклонён")}
           {initial.rejectionNote ? `: ${initial.rejectionNote}` : ""}
         </p>
       ) : initial.moderationStatus === "PENDING" || initial.moderationStatus === "PENDING_REMODERATION" ? (
         <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
-          {uiText(
+          {tourUi(
             locale,
             "This tour is waiting for review. It appears on the public page after approval.",
             "ეს ტური მოდერაციას ელოდება. საჯარო გვერდზე დამტკიცების შემდეგ გამოჩნდება.",
@@ -169,13 +171,13 @@ export function TourListingEditor({
         </p>
       ) : null}
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-base font-extrabold text-[#0b1f4b]">{uiText(locale, "Basic information", "ძირითადი ინფორმაცია", "Основное")}</h2>
+        <h2 className="text-base font-extrabold text-[#0b1f4b]">{tourUi(locale, "Basic information", "ძირითადი ინფორმაცია", "Основное")}</h2>
         <label className="block">
-          <span className="mb-1 block text-xs font-bold">{uiText(locale, "Title", "სათაური", "Название")}</span>
+          <span className="mb-1 block text-xs font-bold">{tourUi(locale, "Title", "სათაური", "Название")}</span>
           <input className={fieldClass} value={tour.title} onChange={(event) => patch({ title: event.target.value })} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-bold">{uiText(locale, "Location", "მდებარეობა", "Локация")}</span>
+          <span className="mb-1 block text-xs font-bold">{tourUi(locale, "Location", "მდებარეობა", "Локация")}</span>
           <select
             className={fieldClass}
             value={tour.locationId}
@@ -188,8 +190,8 @@ export function TourListingEditor({
             {groups.map((group) => (
               <optgroup key={group.country} label={group.country}>
                 {group.items.map((loc) => (
-                  <option key={loc.id} value={loc.id}>
-                    {loc.city}
+                  <option key={loc.id} value={loc.id} suppressHydrationWarning>
+                    {cityDisplayName(locale, loc.city)}
                   </option>
                 ))}
               </optgroup>
@@ -197,13 +199,13 @@ export function TourListingEditor({
           </select>
           <span className="mt-1 block text-sm text-slate-500">
             {locations.length
-              ? uiText(
+              ? tourUi(
                   locale,
                   "Cities and regions of your operating countries.",
                   "ოპერირების ქვეყნების ქალაქები და რეგიონები.",
                   "Города и регионы стран, где вы работаете.",
                 )
-              : uiText(
+              : tourUi(
                   locale,
                   "Add an operating country on your profile to choose a city.",
                   "ქალაქის ასარჩევად პროფილში დაამატეთ ოპერირების ქვეყანა.",
@@ -212,12 +214,12 @@ export function TourListingEditor({
           </span>
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-bold">{uiText(locale, "Full description", "სრული აღწერა", "Полное описание")}</span>
+          <span className="mb-1 block text-xs font-bold">{tourUi(locale, "Full description", "სრული აღწერა", "Полное описание")}</span>
           <textarea
             className={fieldClass}
             rows={4}
             value={tour.description}
-            placeholder={uiText(
+            placeholder={tourUi(
               locale,
               "Write what the tour is, where it goes, how long it lasts, and what guests will see.",
               "ჩაწერეთ რა ტურია, სად მიდის, რამდენ ხანს გრძელდება და რას ნახავენ სტუმრები.",
@@ -228,7 +230,7 @@ export function TourListingEditor({
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-bold">
-            {uiText(locale, "Price", "ფასი", "Цена")}, {currencyMark}
+            {tourUi(locale, "Price", "ფასი", "Цена")}, {currencyMark}
           </span>
           <div className="w-full [&>div]:flex [&>div]:w-full [&>div]:items-center">
           <PartnerEurMoneyInput
@@ -246,7 +248,7 @@ export function TourListingEditor({
           />
           </div>
           <span className="mt-1 block text-sm text-slate-500">
-            {uiText(
+            {tourUi(
               locale,
               "This price uses the currency selected on your personal page.",
               "ფასი იწერება იმ ვალუტაში, რომელიც პირად გვერდზე გაქვთ არჩეული.",
@@ -255,33 +257,33 @@ export function TourListingEditor({
           </span>
         </label>
         <ListEditor
-          title={uiText(locale, "Times", "დროები", "Время")}
+          title={tourUi(locale, "Times", "დროები", "Время")}
           items={tour.timeslots}
           onChange={(timeslots) => patch({ timeslots })}
         />
       </section>
 
-      <ListEditor title={uiText(locale, "What's included", "რა შედის", "Что входит")} items={tour.includedItems} onChange={(includedItems) => patch({ includedItems })} />
-      <ListEditor title={uiText(locale, "What's not included", "რა არ შედის", "Что не входит")} items={tour.notIncludedItems} onChange={(notIncludedItems) => patch({ notIncludedItems })} />
-      <ListEditor title={uiText(locale, "Itinerary", "მარშრუტი", "Маршрут")} items={tour.itinerary} onChange={(itinerary) => patch({ itinerary })} />
+      <ListEditor title={tourUi(locale, "What's included", "რა შედის", "Что входит")} items={tour.includedItems} onChange={(includedItems) => patch({ includedItems })} />
+      <ListEditor title={tourUi(locale, "What's not included", "რა არ შედის", "Что не входит")} items={tour.notIncludedItems} onChange={(notIncludedItems) => patch({ notIncludedItems })} />
+      <ListEditor title={tourUi(locale, "Itinerary", "მარშრუტი", "Маршрут")} items={tour.itinerary} onChange={(itinerary) => patch({ itinerary })} />
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <label className="block">
-          <span className="mb-1 block text-xs font-bold">{uiText(locale, "Start point", "დასაწყისი", "Старт")}</span>
+          <span className="mb-1 block text-xs font-bold">{tourUi(locale, "Start point", "დასაწყისი", "Старт")}</span>
           <input className={fieldClass} value={tour.startPoint} onChange={(event) => patch({ startPoint: event.target.value })} />
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-bold">{uiText(locale, "End point", "დასასრული", "Финиш")}</span>
+          <span className="mb-1 block text-xs font-bold">{tourUi(locale, "End point", "დასასრული", "Финиш")}</span>
           <input className={fieldClass} value={tour.endPoint} onChange={(event) => patch({ endPoint: event.target.value })} />
         </label>
-        <ListEditor title={uiText(locale, "Languages", "ენები", "Языки")} items={tour.languages} onChange={(languages) => patch({ languages })} />
+        <ListEditor title={tourUi(locale, "Languages", "ენები", "Языки")} items={tour.languages} onChange={(languages) => patch({ languages })} />
         <label className="block">
-          <span className="mb-1 block text-xs font-bold">{uiText(locale, "Additional information", "დამატებითი ინფორმაცია", "Дополнительно")}</span>
+          <span className="mb-1 block text-xs font-bold">{tourUi(locale, "Additional information", "დამატებითი ინფორმაცია", "Дополнительно")}</span>
           <textarea
             className={fieldClass}
             rows={3}
             value={tour.additionalInfo}
-            placeholder={uiText(
+            placeholder={tourUi(
               locale,
               "Shoes, fitness, voucher, children, weather — anything guests should know.",
               "ფეხსაცმელი, ფიზიკური მომზადება, ვაუჩერი, ბავშვები, ამინდი — რაც სტუმარმა უნდა იცოდეს.",
@@ -294,15 +296,10 @@ export function TourListingEditor({
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-base font-extrabold text-[#0b1f4b]">
-          {uiText(locale, "Tickets", "ბილეთები", "Билеты")}, {currencyMark}
+          {tourUi(locale, "Tickets", "ბილეთები", "Билеты")}, {currencyMark}
         </h2>
         <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm leading-relaxed text-slate-700">
-          {uiText(
-            locale,
-            `This tour needs at least ${peopleCount(tour.minPeople, 1)} ${peopleCount(tour.minPeople, 1) === 1 ? "person" : "people"}.`,
-            `ამ ტურისთვის აუცილებელია მინიმუმ ${peopleCount(tour.minPeople, 1)} ადამიანი.`,
-            `Для этого тура нужно минимум ${peopleCount(tour.minPeople, 1)} ${peopleCount(tour.minPeople, 1) === 1 ? "человек" : "человека"}.`,
-          )}
+          {tourMinPeopleNote(locale, peopleCount(tour.minPeople, 1))}
         </p>
         <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-800">
           <input
@@ -319,12 +316,12 @@ export function TourListingEditor({
               patch({ minPeople, tickets });
             }}
           />
-          {uiText(locale, "Guests can buy one ticket", "ერთი ბილეთის შეძენა შესაძლებელია", "Можно купить один билет")}
+          {tourUi(locale, "Guests can buy one ticket", "ერთი ბილეთის შეძენა შესაძლებელია", "Можно купить один билет")}
         </label>
         {peopleCount(tour.minPeople, 1) > 1 ? (
           <label className="block">
             <span className="mb-1 block text-xs font-bold">
-              {uiText(locale, "People required for this tour", "ტურისთვის აუცილებელი ადამიანები", "Сколько человек нужно для тура")}
+              {tourUi(locale, "People required for this tour", "ტურისთვის აუცილებელი ადამიანები", "Сколько человек нужно для тура")}
             </span>
             <input
               className={fieldClass}
@@ -368,7 +365,7 @@ export function TourListingEditor({
                 ...tour.tickets,
                 {
                   id: `ticket-${tour.tickets.length + 1}`,
-                  title: "Adult",
+                  title: tourUi(locale, "Adult", "ზრდასრული", "Взрослый"),
                   note: peopleNote(locale, people),
                   priceEur: tour.priceEur,
                   people,
@@ -377,20 +374,20 @@ export function TourListingEditor({
             });
           }}
         >
-          {uiText(locale, "Add ticket", "ბილეთის დამატება", "Добавить билет")}
+          {tourUi(locale, "Add ticket", "ბილეთის დამატება", "Добавить билет")}
         </button>
       </section>
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-base font-extrabold text-[#0b1f4b]">{uiText(locale, "Photos", "ფოტოები", "Фото")}</h2>
+        <h2 className="text-base font-extrabold text-[#0b1f4b]">{tourUi(locale, "Photos", "ფოტოები", "Фото")}</h2>
         <input type="file" accept="image/*" multiple className="block w-full text-sm" onChange={(event) => void upload(event.target.files)} />
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {tour.imageUrls.map((url) => (
             <li key={url} className="min-w-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt={tour.title || "Tour photo"} className="aspect-[16/10] w-full rounded-lg object-cover" />
+              <img src={url} alt={tour.title || tourUi(locale, "Tour photo", "ტურის ფოტო", "Фото тура")} className="aspect-[16/10] w-full rounded-lg object-cover" />
               <button type="button" className="mt-1 min-h-11 text-sm font-bold text-red-700" onClick={() => patch({ imageUrls: tour.imageUrls.filter((item) => item !== url) })}>
-                {uiText(locale, "Remove", "წაშლა", "Удалить")}
+                {tourUi(locale, "Remove", "წაშლა", "Удалить")}
               </button>
             </li>
           ))}
@@ -400,11 +397,11 @@ export function TourListingEditor({
       {error ? <p className="text-sm font-semibold text-red-700">{error}</p> : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <button type="button" disabled={busy} onClick={() => void save()} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#15803d] px-4 text-sm font-extrabold text-white disabled:opacity-60 sm:w-auto">
-          {busy ? "…" : uiText(locale, "Save tour", "ტურის შენახვა", "Сохранить тур")}
+          {busy ? "…" : tourUi(locale, "Save tour", "ტურის შენახვა", "Сохранить тур")}
         </button>
         {initial.slug ? (
           <button type="button" disabled={busy} onClick={() => void removeTour()} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-red-300 bg-white px-4 text-sm font-extrabold text-red-700 disabled:opacity-60 sm:w-auto">
-            {uiText(locale, "Delete tour", "ტურის წაშლა", "Удалить тур")}
+            {tourUi(locale, "Delete tour", "ტურის წაშლა", "Удалить тур")}
           </button>
         ) : null}
       </div>
@@ -429,12 +426,12 @@ function TicketRow({
   return (
     <div className="grid gap-2 rounded-xl border border-slate-100 p-3 sm:grid-cols-2">
       <label className="block min-w-0">
-        <span className="mb-1 block text-xs font-bold">{uiText(locale, "Ticket", "ბილეთი", "Билет")}</span>
+        <span className="mb-1 block text-xs font-bold">{tourUi(locale, "Ticket", "ბილეთი", "Билет")}</span>
         <input className={fieldClass} value={ticket.title} onChange={(event) => onChange({ ...ticket, title: event.target.value })} />
       </label>
       <label className="block min-w-0">
         <span className="mb-1 block text-xs font-bold">
-          {uiText(locale, "People needed", "მონაწილეობისთვის საჭირო ადამიანები", "Сколько человек нужно")}
+          {tourUi(locale, "People needed", "მონაწილეობისთვის საჭირო ადამიანები", "Сколько человек нужно")}
         </span>
         <input
           className={fieldClass}
@@ -448,11 +445,11 @@ function TicketRow({
         />
       </label>
       <label className="block min-w-0 sm:col-span-2">
-        <span className="mb-1 block text-xs font-bold">{uiText(locale, "Note", "შენიშვნა", "Примечание")}</span>
+        <span className="mb-1 block text-xs font-bold">{tourUi(locale, "Note", "შენიშვნა", "Примечание")}</span>
         <input className={fieldClass} value={ticket.note} onChange={(event) => onChange({ ...ticket, note: event.target.value })} />
       </label>
       <label className="block min-w-0">
-        <span className="mb-1 block text-xs font-bold">{uiText(locale, "Price", "ფასი", "Цена")}</span>
+        <span className="mb-1 block text-xs font-bold">{tourUi(locale, "Price", "ფასი", "Цена")}</span>
         <div className="w-full [&>div]:flex [&>div]:w-full [&>div]:items-center">
           <PartnerEurMoneyInput
             eurValue={ticket.priceEur > 0 ? String(ticket.priceEur) : ""}
@@ -464,7 +461,7 @@ function TicketRow({
       </label>
       {canRemove ? (
         <button type="button" className="min-h-11 self-end rounded-md px-3 text-sm font-bold text-red-700" onClick={onRemove}>
-          {uiText(locale, "Remove", "წაშლა", "Удалить")}
+          {tourUi(locale, "Remove", "წაშლა", "Удалить")}
         </button>
       ) : null}
     </div>

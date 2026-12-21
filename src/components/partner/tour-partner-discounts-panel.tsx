@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourUi } from "@/lib/tours/tour-ui";
 
 export function TourPartnerDiscountsPanel() {
   const { locale } = usePartnerLocale();
-  const tx = (en: string, ka: string, ru: string) => uiText(locale, en, ka, ru);
+  const tx = (en: string, ka: string, ru: string) => tourUi(locale, en, ka, ru);
   const [percent, setPercent] = useState(0);
   const [siteDiscount, setSiteDiscount] = useState(0);
   const [deposit, setDeposit] = useState(0);
@@ -41,11 +41,11 @@ export function TourPartnerDiscountsPanel() {
         body: JSON.stringify({ percent }),
       });
       const data = (await res.json().catch(() => ({}))) as { error?: string; percent?: number };
-      if (!res.ok) throw new Error(data.error || "Save failed");
+      if (!res.ok) throw new Error(data.error || tx("Save failed", "შენახვა ვერ მოხერხდა", "Не удалось сохранить"));
       if (typeof data.percent === "number") setPercent(data.percent);
       setMessage(tx("Tour discount saved.", "ტურის ფასდაკლება შენახულია.", "Скидка тура сохранена."));
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Save failed");
+      setMessage(err instanceof Error ? err.message : tx("Save failed", "შენახვა ვერ მოხერხდა", "Не удалось сохранить"));
     } finally {
       setBusy(false);
     }

@@ -5,19 +5,64 @@ import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { PARTNER_BASE } from "@/lib/routes";
+import { tourUi } from "@/lib/tours/tour-ui";
 import { cn } from "@/lib/utils";
 
 type Props = {
   /** Compact top-of-portal warning; full card for Basic information / personal info. */
   variant?: "banner" | "card";
   className?: string;
+  tourCabinet?: boolean;
 };
 
 const DEFAULT_BOT_URL = "https://t.me/rentairportcarsbot";
 
-export function PartnerTelegramVerifyBanner({ variant = "banner", className }: Props) {
+export function PartnerTelegramVerifyBanner({ variant = "banner", className, tourCabinet = false }: Props) {
   const { locale, dictionary } = usePartnerLocale();
-  const t = dictionary.telegram;
+  const t = tourCabinet
+    ? {
+        verifiedShort: tourUi(locale, "Telegram verified", "Telegram დადასტურებულია", "Telegram подтверждён"),
+        verifiedHelp: tourUi(
+          locale,
+          "Booking notifications will be sent to Telegram.",
+          "ჯავშნის შეტყობინებები გაიგზავნება Telegram-ზე.",
+          "Уведомления о бронированиях будут приходить в Telegram.",
+        ),
+        unverifiedBanner: tourUi(
+          locale,
+          "Activate Telegram to receive booking alerts.",
+          "ჯავშნის შეტყობინებებისთვის გააქტიურეთ Telegram.",
+          "Активируйте Telegram для уведомлений о бронированиях.",
+        ),
+        verifyButton: tourUi(locale, "Activate Telegram", "Telegram-ის გააქტიურება", "Активировать Telegram"),
+        cardTitle: tourUi(locale, "Telegram integration", "Telegram ინტეგრაცია", "Интеграция Telegram"),
+        cardBody: tourUi(
+          locale,
+          "Activate to link your partner account with the RentAirportCars Telegram bot. Press Start in the bot — you will be added automatically and receive booking alerts here.",
+          "გააქტიურეთ, რომ პარტნიორის ანგარიში RentAirportCars-ის Telegram ბოტს დაუკავშიროთ. ბოტში დააჭირეთ Start — ავტომატურად დაემატებით და ჯავშნის შეტყობინებებს აქ მიიღებთ.",
+          "Активируйте, чтобы связать партнёрский аккаунт с ботом RentAirportCars в Telegram. Нажмите Start в боте — вы будете добавлены автоматически и получите уведомления о бронированиях.",
+        ),
+        openBot: tourUi(locale, "Open Telegram bot", "Telegram ბოტის გახსნა", "Открыть Telegram-бота"),
+        statusUnavailable: tourUi(
+          locale,
+          "Telegram status unavailable",
+          "Telegram-ის სტატუსი მიუწვდომელია",
+          "Статус Telegram недоступен",
+        ),
+        activateFailed: tourUi(
+          locale,
+          "Could not start Telegram link",
+          "Telegram-ის დაკავშირება ვერ დაიწყო",
+          "Не удалось начать привязку Telegram",
+        ),
+        activateRequired: tourUi(
+          locale,
+          "Activate Telegram to receive booking alerts",
+          "ჯავშნის შეტყობინებებისთვის გააქტიურეთ Telegram",
+          "Активируйте Telegram для уведомлений о бронированиях",
+        ),
+      }
+    : dictionary.telegram;
   /** null = still loading (banner only); card always paints after first paint */
   const [verified, setVerified] = useState<boolean | null>(variant === "card" ? false : null);
   const [username, setUsername] = useState<string | null>(null);
