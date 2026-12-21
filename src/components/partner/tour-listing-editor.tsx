@@ -1,15 +1,50 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { PartnerEurMoneyInput } from "@/components/partner/partner-eur-money-input";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import { usePartnerMoney } from "@/components/providers/partner-money-context";
 import { uiText } from "@/lib/i18n/ui-text";
-import type { DedicatedTour } from "@/lib/tours/dedicated-catalog";
+import { partnerCurrencySymbol } from "@/lib/partners/pricing-currency";
+import type { DedicatedTour, TourTicketOption } from "@/lib/tours/dedicated-catalog";
 import type { TourLocationChoice } from "@/lib/tours/tour-location-options";
 import { PARTNER_BASE } from "@/lib/routes";
 
 const fieldClass =
   "w-full min-h-11 rounded-md border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none focus:border-[#5b4a8a]";
+
+function peopleCount(value: unknown, fallback: number) {
+  const n = Math.trunc(Number(value));
+  if (Number.isFinite(n) && n >= 1) return Math.min(500, n);
+  return Math.max(1, fallback);
+}
+
+function peopleNote(locale: string, people: number) {
+  return uiText(locale, `${people} people`, `${people} ადამიანი`, `${people} человек`);
+}
+
+function isAutoPeopleNote(note: string) {
+  return /^\d+\s+(people|ადამიანი|человек)$/i.test(note.trim());
+}
+
+function withTicketDefaults(tour: DedicatedTour, locale: string): DedicatedTour {
+  const minPeople = peopleCount(tour.minPeople, 1);
+  const source = tour.tickets.length
+    ? tour.tickets
+    : [{ id: "adult", title: "Adult", note: "", priceEur: tour.priceEur, people: minPeople }];
+  const tickets = source.map((ticket, index) => {
+    const people = peopleCount(ticket.people, minPeople);
+    const note = !ticket.note.trim() || isAutoPeopleNote(ticket.note) ? peopleNote(locale, people) : ticket.note;
+    return {
+      ...ticket,
+      people,
+      note,
+      priceEur: index === 0 ? tour.priceEur : ticket.priceEur,
+    };
+  });
+  return { ...tour, minPeople: peopleCount(tickets[0]?.people, minPeople), tickets };
+}
 
 export function TourListingEditor({
   initial,
@@ -20,7 +55,13 @@ export function TourListingEditor({
 }) {
   const router = useRouter();
   const { locale } = usePartnerLocale();
-  const [tour, setTour] = useState(initial);
+  const { pricingCurrency } = usePartnerMoney();
+  const currencyMark = `${partnerCurrencySymbol(pricingCurrency)} ${pricingCurrency}`;
+  const [tour, setTour] = useState(() => withTicketDefaults(initial, locale));
+
+  useEffect(() => {
+    setTour((prev) => withTicketDefaults(prev, locale));
+  }, [locale]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const groups: { country: string; items: TourLocationChoice[] }[] = [];
@@ -83,10 +124,17 @@ export function TourListingEditor({
     setError("");
     setBusy(true);
     try {
+      const payload = withTicketDefaults(
+        {
+          ...tour,
+          summary: tour.summary.trim() || tour.description.trim().slice(0, 180),
+        },
+        locale,
+      );
       const res = await fetch("/api/partner/tours", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(tour),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Save failed");
@@ -149,31 +197,37 @@ export function TourListingEditor({
           </span>
         </label>
         <label className="block">
-          <span className="mb-1 block text-xs font-bold">{uiText(locale, "Category", "თემა", "Тема")}</span>
-          <input className={fieldClass} value={tour.category} onChange={(event) => patch({ category: event.target.value })} />
-        </label>
-        <label className="block">
-          <span className="mb-1 block text-xs font-bold">{uiText(locale, "Short summary", "მოკლე აღწერა", "Кратко")}</span>
-          <textarea className={fieldClass} rows={2} value={tour.summary} onChange={(event) => patch({ summary: event.target.value })} />
-        </label>
-        <label className="block">
           <span className="mb-1 block text-xs font-bold">{uiText(locale, "Full description", "სრული აღწერა", "Полное описание")}</span>
           <textarea className={fieldClass} rows={4} value={tour.description} onChange={(event) => patch({ description: event.target.value })} />
         </label>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold">{uiText(locale, "Duration", "ხანგრძლივობა", "Длительность")}</span>
-            <input className={fieldClass} value={tour.durationLabel} onChange={(event) => patch({ durationLabel: event.target.value })} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold">{uiText(locale, "Hours", "საათი", "Часы")}</span>
-            <input className={fieldClass} inputMode="decimal" value={String(tour.durationHours)} onChange={(event) => patch({ durationHours: Number(event.target.value) || 0 })} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold">{uiText(locale, "Price from, EUR €", "ფასი, EUR €", "Цена, EUR €")}</span>
-            <input className={fieldClass} inputMode="decimal" value={String(tour.priceEur)} onChange={(event) => patch({ priceEur: Number(event.target.value) || 0 })} />
-          </label>
-        </div>
+        <label className="block">
+          <span className="mb-1 block text-xs font-bold">
+            {uiText(locale, "Price", "ფასი", "Цена")}, {currencyMark}
+          </span>
+          <div className="w-full [&>div]:flex [&>div]:w-full [&>div]:items-center">
+          <PartnerEurMoneyInput
+            eurValue={tour.priceEur > 0 ? String(tour.priceEur) : ""}
+            symbolOutside
+            className={fieldClass}
+            onEurChange={(eur) => {
+              const priceEur = Number(eur) || 0;
+              setTour((prev) => {
+                const tickets = [...prev.tickets];
+                if (tickets[0]) tickets[0] = { ...tickets[0], priceEur };
+                return { ...prev, priceEur, tickets };
+              });
+            }}
+          />
+          </div>
+          <span className="mt-1 block text-sm text-slate-500">
+            {uiText(
+              locale,
+              "This price uses the currency selected on your personal page.",
+              "ფასი იწერება იმ ვალუტაში, რომელიც პირად გვერდზე გაქვთ არჩეული.",
+              "Цена записывается в валюте, выбранной на личной странице.",
+            )}
+          </span>
+        </label>
         <ListEditor
           title={uiText(locale, "Times", "დროები", "Время")}
           items={tour.timeslots}
@@ -202,33 +256,43 @@ export function TourListingEditor({
       </section>
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-base font-extrabold text-[#0b1f4b]">{uiText(locale, "Tickets, EUR €", "ბილეთები, EUR €", "Билеты, EUR €")}</h2>
+        <h2 className="text-base font-extrabold text-[#0b1f4b]">
+          {uiText(locale, "Tickets", "ბილეთები", "Билеты")}, {currencyMark}
+        </h2>
         {tour.tickets.map((ticket, index) => (
-          <div key={`${ticket.id}-${index}`} className="grid gap-2 sm:grid-cols-[1fr_1fr_7rem_auto]">
-            <input className={fieldClass} value={ticket.title} onChange={(event) => {
+          <TicketRow
+            key={`${ticket.id}-${index}`}
+            locale={locale}
+            ticket={ticket}
+            canRemove={tour.tickets.length > 1}
+            onChange={(next) => {
               const tickets = [...tour.tickets];
-              tickets[index] = { ...ticket, title: event.target.value };
-              patch({ tickets });
-            }} />
-            <input className={fieldClass} value={ticket.note} onChange={(event) => {
-              const tickets = [...tour.tickets];
-              tickets[index] = { ...ticket, note: event.target.value };
-              patch({ tickets });
-            }} />
-            <input className={fieldClass} inputMode="decimal" value={String(ticket.priceEur)} onChange={(event) => {
-              const tickets = [...tour.tickets];
-              tickets[index] = { ...ticket, priceEur: Number(event.target.value) || 0 };
-              patch({ tickets });
-            }} />
-            <button type="button" className="min-h-11 rounded-md px-3 text-sm font-bold text-red-700" onClick={() => patch({ tickets: tour.tickets.filter((_, i) => i !== index) })}>
-              {uiText(locale, "Remove", "წაშლა", "Удалить")}
-            </button>
-          </div>
+              tickets[index] = next;
+              const minPeople = index === 0 ? peopleCount(next.people, tour.minPeople) : tour.minPeople;
+              const priceEur = index === 0 ? next.priceEur : tour.priceEur;
+              patch({ tickets, minPeople, priceEur });
+            }}
+            onRemove={() => patch({ tickets: tour.tickets.filter((_, i) => i !== index) })}
+          />
         ))}
         <button
           type="button"
           className="min-h-11 rounded-md border px-3 text-sm font-bold"
-          onClick={() => patch({ tickets: [...tour.tickets, { id: `ticket-${tour.tickets.length + 1}`, title: "Adult", note: "", priceEur: tour.priceEur }] })}
+          onClick={() => {
+            const people = peopleCount(tour.minPeople, 1);
+            patch({
+              tickets: [
+                ...tour.tickets,
+                {
+                  id: `ticket-${tour.tickets.length + 1}`,
+                  title: "Adult",
+                  note: peopleNote(locale, people),
+                  priceEur: tour.priceEur,
+                  people,
+                },
+              ],
+            });
+          }}
         >
           {uiText(locale, "Add ticket", "ბილეთის დამატება", "Добавить билет")}
         </button>
@@ -261,6 +325,67 @@ export function TourListingEditor({
           </button>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+function TicketRow({
+  locale,
+  ticket,
+  canRemove,
+  onChange,
+  onRemove,
+}: {
+  locale: string;
+  ticket: TourTicketOption;
+  canRemove: boolean;
+  onChange: (ticket: TourTicketOption) => void;
+  onRemove: () => void;
+}) {
+  const people = peopleCount(ticket.people, 1);
+  return (
+    <div className="grid gap-2 rounded-xl border border-slate-100 p-3 sm:grid-cols-2 lg:grid-cols-[1fr_7rem_1fr_8rem_auto]">
+      <label className="block min-w-0">
+        <span className="mb-1 block text-xs font-bold">{uiText(locale, "Ticket", "ბილეთი", "Билет")}</span>
+        <input className={fieldClass} value={ticket.title} onChange={(event) => onChange({ ...ticket, title: event.target.value })} />
+      </label>
+      <label className="block min-w-0">
+        <span className="mb-1 block text-xs font-bold">
+          {uiText(locale, "People needed", "მონაწილეობისთვის საჭირო ადამიანები", "Сколько человек нужно")}
+        </span>
+        <input
+          className={fieldClass}
+          inputMode="numeric"
+          value={String(people)}
+          onChange={(event) => {
+            const next = peopleCount(event.target.value.replace(/\D/g, ""), people);
+            const note = !ticket.note.trim() || isAutoPeopleNote(ticket.note) ? peopleNote(locale, next) : ticket.note;
+            onChange({ ...ticket, people: next, note });
+          }}
+        />
+      </label>
+      <label className="block min-w-0 sm:col-span-2 lg:col-span-1">
+        <span className="mb-1 block text-xs font-bold">{uiText(locale, "Note", "შენიშვნა", "Примечание")}</span>
+        <input className={fieldClass} value={ticket.note} onChange={(event) => onChange({ ...ticket, note: event.target.value })} />
+      </label>
+      <label className="block min-w-0">
+        <span className="mb-1 block text-xs font-bold">{uiText(locale, "Price", "ფასი", "Цена")}</span>
+        <div className="w-full [&>div]:flex [&>div]:w-full [&>div]:items-center">
+          <PartnerEurMoneyInput
+            eurValue={ticket.priceEur > 0 ? String(ticket.priceEur) : ""}
+            symbolOutside
+            className={fieldClass}
+            onEurChange={(eur) => onChange({ ...ticket, priceEur: Number(eur) || 0 })}
+          />
+        </div>
+      </label>
+      {canRemove ? (
+        <button type="button" className="min-h-11 rounded-md px-3 text-sm font-bold text-red-700 lg:self-end" onClick={onRemove}>
+          {uiText(locale, "Remove", "წაშლა", "Удалить")}
+        </button>
+      ) : (
+        <span className="hidden lg:block" />
+      )}
     </div>
   );
 }

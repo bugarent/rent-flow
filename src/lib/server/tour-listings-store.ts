@@ -29,11 +29,13 @@ function asTickets(value: unknown): TourTicketOption[] {
       const price = Number(row.priceEur);
       const title = String(row.title || "").trim();
       if (!title || !Number.isFinite(price) || price < 0) return null;
+      const people = Math.trunc(Number(row.people));
       return {
         id: String(row.id || title).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-"),
         title,
         note: String(row.note || "").trim(),
         priceEur: Math.round(price * 100) / 100,
+        ...(Number.isFinite(people) && people >= 1 ? { people: Math.min(500, people) } : {}),
       };
     })
     .filter((item): item is TourTicketOption => Boolean(item));

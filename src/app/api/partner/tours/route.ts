@@ -56,15 +56,30 @@ function readTour(body: unknown, partnerCode: string, locations: TourLocationCho
           const ticketPrice = Number(ticket.priceEur);
           const ticketTitle = String(ticket.title || "").trim();
           if (!ticketTitle || !Number.isFinite(ticketPrice) || ticketPrice < 0) return null;
+          const people = Math.trunc(Number(ticket.people));
           return {
             id: String(ticket.id || ticketTitle).toLowerCase().replace(/[^a-z0-9]+/g, "-"),
             title: ticketTitle,
             note: String(ticket.note || ""),
             priceEur: ticketPrice,
+            ...(Number.isFinite(people) && people >= 1 ? { people: Math.min(500, people) } : {}),
           };
         })
         .filter((item): item is DedicatedTour["tickets"][number] => Boolean(item))
     : [];
+  const description = String(row.description || "").trim();
+  const summary = String(row.summary || "").trim() || description.slice(0, 180);
+  const minPeople = Math.max(
+    1,
+    Math.min(500, Math.trunc(Number(row.minPeople) || Number(tickets[0]?.people) || 1)),
+  );
+  const savedTickets = tickets.length
+    ? tickets.map((ticket, index) => ({
+        ...ticket,
+        people: ticket.people || minPeople,
+        priceEur: index === 0 && !(ticket.priceEur > 0) ? price : ticket.priceEur,
+      }))
+    : [{ id: "adult", title: "Adult", note: `${minPeople}`, priceEur: price, people: minPeople }];
   return {
     id: slug,
     slug,
@@ -73,9 +88,9 @@ function readTour(body: unknown, partnerCode: string, locations: TourLocationCho
     countryName: location.country,
     locationName: location.city,
     title,
-    summary: String(row.summary || "").trim(),
-    description: String(row.description || "").trim(),
-    category: String(row.category || "city").trim(),
+    summary,
+    description,
+    category: String(row.category || "city").trim() || "city",
     durationLabel: String(row.durationLabel || "").trim() || "4h",
     durationHours: Number(row.durationHours) || 4,
     priceEur: price,
@@ -87,11 +102,11 @@ function readTour(body: unknown, partnerCode: string, locations: TourLocationCho
     startPoint: String(row.startPoint || "").trim(),
     endPoint: String(row.endPoint || "").trim(),
     additionalInfo: String(row.additionalInfo || "").trim(),
-    tickets: tickets.length ? tickets : [{ id: "adult", title: "Adult", note: "Per person", priceEur: price }],
+    tickets: savedTickets,
     imageUrls: list(row.imageUrls),
     imageAlt: `${title} — ${location.city}`,
     groupSize: Math.max(1, Math.min(500, Math.trunc(Number(row.groupSize) || 12))),
-    minPeople: Math.max(1, Math.min(500, Math.trunc(Number(row.minPeople) || 1))),
+    minPeople,
     partnerCode,
   };
 }
@@ -123,7 +138,7 @@ export async function POST(request: Request) {
     }
   }
   const tour = readTour(body, partner.partnerCode, locations);
-  if (!tour) return NextResponse.json({ error: "Enter a title, location and EUR price" }, { status: 400 });
+  if (!tour) return NextResponse.json({ error: "Enter a title, location and price" }, { status: 400 });
   try {
     const existing = await prisma.tourListing.findUnique({
       where: { slug: tour.slug },

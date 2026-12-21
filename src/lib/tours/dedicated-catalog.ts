@@ -18,6 +18,8 @@ export type TourTicketOption = {
   title: string;
   note: string;
   priceEur: number;
+  /** People this ticket is for. The first ticket also sets the tour minimum. */
+  people?: number;
 };
 
 export type DedicatedTour = {
@@ -429,7 +431,7 @@ export function dedicatedPublicCatalog(): { places: TourPlaceCard[]; tours: Publ
 
 export function emptyDedicatedTour(locationId = "tbilisi"): DedicatedTour {
   const loc = LOCATIONS.find((item) => item.id === locationId) || LOCATIONS[1];
-  return makeTour(
+  const tour = makeTour(
     { id: loc.id, code: loc.code, city: loc.city, country: loc.country, iso: loc.iso, langs: LANGS[loc.iso] || ["English"] },
     {
       slug: "",
@@ -443,4 +445,9 @@ export function emptyDedicatedTour(locationId = "tbilisi"): DedicatedTour {
       stops: ["First stop"],
     },
   );
+  const people = Math.max(1, tour.minPeople || 1);
+  return {
+    ...tour,
+    tickets: [{ id: "adult", title: "Adult", note: "", priceEur: tour.priceEur, people }],
+  };
 }
