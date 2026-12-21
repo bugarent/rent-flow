@@ -189,6 +189,38 @@ function applyLocal(
   }
 }
 
+async function prismaCarsById(ids: string[]) {
+  const unique = [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
+  const map = new Map<string, { title: string; partnerName: string; partnerCode: string }>();
+  if (!unique.length) return map;
+  try {
+    const rows = await prisma.car.findMany({
+      where: { id: { in: unique } },
+      select: {
+        id: true,
+        title: true,
+        make: true,
+        model: true,
+        year: true,
+        registrationNumber: true,
+        partner: { select: { companyName: true, sequentialNumber: true } },
+      },
+    });
+    for (const row of rows) {
+      const title = row.title || [row.make, row.model, row.year].filter(Boolean).join(" ") || "—";
+      const plate = row.registrationNumber ? ` · ${row.registrationNumber}` : "";
+      map.set(row.id, {
+        title: `${title}${plate}`,
+        partnerName: row.partner.companyName || "—",
+        partnerCode: formatPartnerCode(row.partner.sequentialNumber) || "",
+      });
+    }
+  } catch (error) {
+    console.warn("[admin/booking-customers] cars", error);
+  }
+  return map;
+}
+
 async function partnerNames(): Promise<Map<string, { name: string; code: string }>> {
   const map = new Map<string, { name: string; code: string }>();
   try {
@@ -330,11 +362,18 @@ export async function loadBookingCustomers(): Promise<{
     const fileCars = await listFileCars();
     const fileCarById = new Map(fileCars.map((car) => [car.id, car]));
     const fileRows = await listAllFileBookings();
+    const dbCars = await prismaCarsById(
+      fileRows.filter((row) => !fileCarById.has(row.carId)).map((row) => row.carId),
+    );
     for (const row of fileRows) {
       const messengers = (row.guestMessengers?.length ? row.guestMessengers : [row.guestMessenger]).filter(Boolean);
       const car = fileCarById.get(row.carId);
+      const dbCar = dbCars.get(row.carId);
       const partner = car ? partners.get(car.partnerId) : undefined;
-      const carTitle = car?.title || [car?.make, car?.model, car?.year].filter(Boolean).join(" ") || row.carId;
+      const carTitle =
+        (car ? car.title || [car.make, car.model, car.year].filter(Boolean).join(" ") : "") ||
+        dbCar?.title ||
+        row.carId;
       hits.push({
         at: row.createdAt,
         bookingId: row.id,
@@ -359,8 +398,8 @@ export async function loadBookingCustomers(): Promise<{
           paidEur: money(row.depositPaidEur),
           balanceDueEur: money(row.balanceDueEur),
           itemTitle: carTitle,
-          partnerName: partner?.name || car?.partnerName || "—",
-          partnerCode: partner?.code || "",
+          partnerName: partner?.name || car?.partnerName || dbCar?.partnerName || "—",
+          partnerCode: partner?.code || dbCar?.partnerCode || "",
           pickupPlace: place(row.pickupAirportIata, row.pickupAddress),
           dropoffPlace: place(row.dropoffAirportIata, row.dropoffAddress),
           flightNumber: row.flightNumber || "",
