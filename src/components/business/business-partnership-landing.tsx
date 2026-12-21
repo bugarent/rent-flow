@@ -190,15 +190,15 @@ export function BusinessPartnershipLanding() {
       {/* Apply form */}
       <section
         id="bp-apply"
-        className="relative scroll-mt-20 overflow-hidden bg-[#0b1f4b] bg-cover bg-center"
+        className="relative scroll-mt-20 overflow-hidden bg-[#0b1f4b] bg-cover bg-bottom"
         style={{ backgroundImage: "url(/images/business-partner-backdrop.webp)" }}
       >
-        <div className="absolute inset-0 bg-[#071426]/60" aria-hidden />
-        <div className="relative mx-auto max-w-3xl px-4 py-12 sm:py-16 lg:max-w-6xl lg:py-5">
-          <h2 className="text-center text-xl font-extrabold text-white sm:text-2xl lg:text-xl">
+        <div className="absolute inset-0 bg-[#071426]/35" aria-hidden />
+        <div className="relative mx-auto max-w-3xl px-4 py-12 sm:py-16 lg:max-w-6xl lg:pb-24 lg:pt-5">
+          <h2 className="text-center text-xl font-extrabold text-white drop-shadow sm:text-2xl lg:text-xl">
             {t.applyTitle}
           </h2>
-          <p className="mt-2 text-center text-sm text-white/85 lg:mt-1">{t.applyBody}</p>
+          <p className="mt-2 text-center text-sm text-white drop-shadow lg:mt-1">{t.applyBody}</p>
           <BusinessPartnerApplyForm t={t} />
         </div>
       </section>

@@ -252,7 +252,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
 
   return (
     <form
-      className="mt-8 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 lg:mt-3 lg:grid-cols-3 lg:gap-x-5 lg:p-4"
+      className="mt-8 grid gap-4 rounded-2xl border border-white/40 bg-white/95 p-5 shadow-xl backdrop-blur-sm sm:p-6 lg:mt-3 lg:grid-cols-3 lg:gap-x-5 lg:p-4"
       onSubmit={(ev) => void onSubmit(ev)}
       noValidate
     >
