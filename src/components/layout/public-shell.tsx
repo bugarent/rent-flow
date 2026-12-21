@@ -32,10 +32,12 @@ export function PublicShell({
     return <div className="flex min-h-full flex-1 flex-col overflow-x-clip">{children}</div>;
   }
 
-  const isHome = pathname === "/";
+  /** Transparent header over a full-bleed photo: homepage and the tours pages. */
+  const overlayHeader =
+    pathname === "/" || pathname === "/tours" || pathname.startsWith("/tours/place/");
 
   return (
-    <PublicChrome contact={contact} isHome={isHome} footerExtra={footerExtra}>
+    <PublicChrome contact={contact} overlayHeader={overlayHeader} footerExtra={footerExtra}>
       {children}
     </PublicChrome>
   );

@@ -32,9 +32,7 @@ import { cn } from "@/lib/utils";
 import { knownText } from "@/lib/i18n/known-record-text";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 import { placeLabel, regionName } from "@/lib/i18n/place-label";
-import { HeroModeTabs, type HeroSearchMode } from "@/components/search/hero-search-parts";
-import { HeroToursSearch } from "@/components/search/hero-tours-search";
-import { warmTourPlaces } from "@/components/search/use-tour-places";
+import { HeroModeTabs } from "@/components/search/hero-search-parts";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { useSearchOptions } from "@/components/search/use-search-options";
 import { useCrossBorderReturns } from "@/components/search/use-cross-border-returns";
@@ -810,7 +808,6 @@ export function AirportSearch({
   const pendingCategorySlug = usePendingHomeCategorySlug();
   const pendingCategoryName = usePendingHomeCategoryName();
   const [searchAttention, setSearchAttention] = useState(false);
-  const [mode, setMode] = useState<HeroSearchMode>("cars");
 
   useEffect(() => {
     const onFocus = () => {
@@ -1082,11 +1079,8 @@ export function AirportSearch({
   return (
     <div className="w-full min-w-0">
         <HeroModeTabs
-          mode={mode}
-          onChange={setMode}
           carsLabel={dictionary.home.searchModeCars}
           toursLabel={dictionary.home.searchModeTours}
-          onToursIntent={warmTourPlaces}
         />
     <div
       className={cn(
@@ -1096,7 +1090,6 @@ export function AirportSearch({
       )}
     >
 
-      {mode === "tours" ? <HeroToursSearch ctaClassName={ctaButtonClass} /> : (
       <form onSubmit={submit}>
       {categoryHint ? (
         <p
@@ -1287,7 +1280,6 @@ export function AirportSearch({
         />
       ) : null}
       </form>
-      )}
     </div>
     </div>
   );

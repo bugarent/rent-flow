@@ -84,6 +84,8 @@ export function ToursExplorer({
 
   useEffect(() => {
     const warm = () => {
+      // Cars switch: have the car search page ready before the first click.
+      prefetchFullRoute(router, "/");
       if (activePlace) {
         for (const tour of tours.slice(0, 8)) {
           if (tour.slug) prefetchFullRoute(router, `/tours/${tour.slug}`);

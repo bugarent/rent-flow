@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
  */
 export function ToursBanner({ children, imageAlt }: { children: ReactNode; imageAlt: string }) {
   return (
-    <section className="relative isolate h-[14.5rem] overflow-hidden bg-[#12304f] min-[769px]:h-[18rem]">
+    <section className="relative isolate h-[17rem] overflow-hidden bg-[#12304f] min-[769px]:h-[21rem]">
       <picture className="pointer-events-none absolute inset-0">
         <source srcSet="/images/tours/tour-hike.avif" type="image/avif" />
         <img
@@ -26,9 +26,9 @@ export function ToursBanner({ children, imageAlt }: { children: ReactNode; image
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#071426]/16 via-transparent to-transparent"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#071426]/55 via-[#071426]/10 to-transparent"
       />
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col px-4 pb-16 pt-5 min-[769px]:pb-14 min-[769px]:pt-8">
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-6xl flex-col px-4 pb-16 pt-[4.5rem] min-[769px]:pb-14 min-[769px]:pt-28">
         {children}
       </div>
     </section>
