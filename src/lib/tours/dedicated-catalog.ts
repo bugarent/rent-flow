@@ -448,6 +448,7 @@ export function emptyDedicatedTour(locationId = "tbilisi"): DedicatedTour {
   const people = Math.max(1, tour.minPeople || 1);
   return {
     ...tour,
+    description: "",
     tickets: [{ id: "adult", title: "Adult", note: "", priceEur: tour.priceEur, people }],
   };
 }

@@ -344,7 +344,7 @@ function TicketRow({
 }) {
   const people = peopleCount(ticket.people, 1);
   return (
-    <div className="grid gap-2 rounded-xl border border-slate-100 p-3 sm:grid-cols-2 lg:grid-cols-[1fr_7rem_1fr_8rem_auto]">
+    <div className="grid gap-2 rounded-xl border border-slate-100 p-3 sm:grid-cols-2">
       <label className="block min-w-0">
         <span className="mb-1 block text-xs font-bold">{uiText(locale, "Ticket", "ბილეთი", "Билет")}</span>
         <input className={fieldClass} value={ticket.title} onChange={(event) => onChange({ ...ticket, title: event.target.value })} />
@@ -364,7 +364,7 @@ function TicketRow({
           }}
         />
       </label>
-      <label className="block min-w-0 sm:col-span-2 lg:col-span-1">
+      <label className="block min-w-0 sm:col-span-2">
         <span className="mb-1 block text-xs font-bold">{uiText(locale, "Note", "შენიშვნა", "Примечание")}</span>
         <input className={fieldClass} value={ticket.note} onChange={(event) => onChange({ ...ticket, note: event.target.value })} />
       </label>
@@ -380,12 +380,10 @@ function TicketRow({
         </div>
       </label>
       {canRemove ? (
-        <button type="button" className="min-h-11 rounded-md px-3 text-sm font-bold text-red-700 lg:self-end" onClick={onRemove}>
+        <button type="button" className="min-h-11 self-end rounded-md px-3 text-sm font-bold text-red-700" onClick={onRemove}>
           {uiText(locale, "Remove", "წაშლა", "Удалить")}
         </button>
-      ) : (
-        <span className="hidden lg:block" />
-      )}
+      ) : null}
     </div>
   );
 }
