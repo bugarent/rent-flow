@@ -20,6 +20,10 @@ import { cn } from "@/lib/utils";
 export const headerChipClass =
   "inline-flex h-11 min-h-11 shrink-0 items-center gap-2 rounded-md border border-white/70 bg-white/90 px-4 text-sm font-semibold leading-none text-[#0b1f4b] shadow-[0_1px_2px_rgba(15,23,42,0.08)] hover:bg-white sm:h-11 sm:gap-2.5 sm:px-5 sm:text-[15px]";
 
+/** Home hero header: translucent glass pill over the photo (no white box). */
+export const headerGlassChipClass =
+  "inline-flex h-10 min-h-10 shrink-0 items-center gap-2 rounded-lg border border-white/30 bg-white/15 px-3.5 text-sm font-semibold leading-none text-white shadow-none backdrop-blur-md hover:bg-white/25 sm:gap-2 sm:px-4";
+
 const CURRENCY_FLAG_ISO2: Record<Currency, string> = {
   EUR: "EU",
   USD: "US",
@@ -142,10 +146,12 @@ export function LanguageSelect({
   locale,
   onChange,
   buttonClassName,
+  overlay = false,
 }: {
   locale: Locale;
   onChange: (locale: Locale) => void;
   buttonClassName?: string;
+  overlay?: boolean;
 }) {
   return (
     <Dropdown
@@ -157,7 +163,7 @@ export function LanguageSelect({
             e.stopPropagation();
             toggle();
           }}
-          className={cn(headerChipClass, buttonClassName)}
+          className={cn(overlay ? headerGlassChipClass : headerChipClass, buttonClassName)}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label={`Language: ${LOCALE_LABELS[locale]}`}
@@ -199,10 +205,12 @@ export function CurrencySelect({
   currency,
   onChange,
   buttonClassName,
+  overlay = false,
 }: {
   currency: Currency;
   onChange: (currency: Currency) => void;
   buttonClassName?: string;
+  overlay?: boolean;
 }) {
   return (
     <Dropdown
@@ -215,7 +223,7 @@ export function CurrencySelect({
             e.stopPropagation();
             toggle();
           }}
-          className={cn(headerChipClass, buttonClassName)}
+          className={cn(overlay ? headerGlassChipClass : headerChipClass, buttonClassName)}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-label={`Currency: ${CURRENCY_LABELS[currency]}`}

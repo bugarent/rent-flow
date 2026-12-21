@@ -7,19 +7,17 @@ import { useSession, signOut } from "next-auth/react";
 import { Menu, X } from "lucide-react";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { CurrencySelect, LanguageSelect, headerChipClass } from "@/components/layout/header-selects";
+import { CurrencySelect, LanguageSelect, headerChipClass, headerGlassChipClass } from "@/components/layout/header-selects";
 import { getBusinessPartnershipCopy } from "@/lib/i18n/business-partnership-copy";
 import { BUSINESS_PARTNER_LOGIN } from "@/lib/routes";
 import { subscribeOpenManageBooking } from "@/components/layout/open-manage-booking";
 import { loadManageBookingModal, ManageBookingModal } from "@/components/layout/lazy-modals";
 import { preloadProps, usePreloadWhenIdle } from "@/lib/client/preload";
 
-const navLinkClass = `${headerChipClass} whitespace-nowrap`;
+/** Home hero header: plain white text links, no box (Bugarent style). */
+const overlayLinkClass =
+  "inline-flex h-11 shrink-0 items-center whitespace-nowrap px-2 text-sm font-bold leading-none text-white [text-shadow:0_1px_6px_rgba(0,0,0,0.45)] transition-opacity hover:opacity-80 sm:text-[15px]";
 const mobileChipClass = "max-sm:h-9 max-sm:min-h-9 max-sm:gap-1 max-sm:px-2.5 max-sm:text-xs";
-
-const helpButtonClass = headerChipClass;
-
-const loginButtonClass = `${headerChipClass} sm:px-6`;
 
 const HOME_TOP_KEY = "rac-home-top";
 
@@ -39,6 +37,9 @@ function rememberHomeTop() {
 }
 
 export function Header({ overlay = false }: { overlay?: boolean }) {
+  const navLinkClass = overlay ? overlayLinkClass : `${headerChipClass} whitespace-nowrap`;
+  const helpButtonClass = navLinkClass;
+  const loginButtonClass = overlay ? headerGlassChipClass : `${headerChipClass} sm:px-6`;
   const pathname = usePathname() || "/";
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -168,7 +169,11 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
         <div className="mx-auto flex max-w-[1240px] flex-nowrap items-center gap-1.5 px-3 py-1 sm:h-[76px] sm:gap-4 sm:px-4 sm:py-0 lg:h-[84px] lg:gap-5 lg:px-6">
           <Link
             href="/"
-            className={`${headerChipClass} h-9 min-h-9 min-w-0 flex-1 justify-start gap-1.5 px-2 sm:h-14 sm:min-h-14 sm:w-auto sm:flex-none sm:gap-3.5 sm:px-6 lg:h-[60px] lg:min-h-[60px] lg:px-7`}
+            className={
+              overlay
+                ? "inline-flex h-9 min-h-9 min-w-0 flex-1 items-center justify-start sm:h-14 sm:w-auto sm:flex-none"
+                : `${headerChipClass} h-9 min-h-9 min-w-0 flex-1 justify-start gap-1.5 px-2 sm:h-14 sm:min-h-14 sm:w-auto sm:flex-none sm:gap-3.5 sm:px-6 lg:h-[60px] lg:min-h-[60px] lg:px-7`
+            }
             onClick={(e) => {
               setOpen(false);
               rememberHomeTop();
@@ -183,7 +188,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             }}
             aria-label="Rent Airport Cars — home"
           >
-            <BrandLogo size="lg" className="max-sm:[&_img]:h-8 max-sm:[&_img]:w-8 max-sm:[&_span]:text-[12px]" />
+            <BrandLogo size="lg" light={overlay} className="max-sm:[&_img]:h-8 max-sm:[&_img]:w-8 max-sm:[&_span]:text-[12px]" />
           </Link>
 
           <div className="ms-auto flex h-8 w-auto min-w-0 items-center justify-end gap-1 sm:h-11 sm:gap-3 lg:gap-4">
@@ -199,14 +204,14 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
             <div
               className={
                 overlay
-                  ? "ms-1 flex items-center gap-1.5 border-s border-white/25 ps-2.5 sm:ms-2 sm:gap-2 sm:ps-3.5 lg:ms-3 lg:ps-4"
+                  ? "ms-1 flex items-center gap-1.5 sm:ms-2 sm:gap-2 lg:ms-3"
                   : "ms-1 flex items-center gap-1.5 border-s border-slate-200 ps-2.5 sm:ms-2 sm:gap-2 sm:ps-3.5 lg:ms-3 lg:ps-4"
               }
             >
               {!isPartnershipPage ? (
-                <CurrencySelect currency={currency} onChange={setCurrency} buttonClassName={mobileChipClass} />
+                <CurrencySelect currency={currency} onChange={setCurrency} buttonClassName={mobileChipClass} overlay={overlay} />
               ) : null}
-              <LanguageSelect locale={locale} onChange={setLocale} buttonClassName={mobileChipClass} />
+              <LanguageSelect locale={locale} onChange={setLocale} buttonClassName={mobileChipClass} overlay={overlay} />
             </div>
             {isPartnershipPage ? (
               <Link
@@ -222,7 +227,7 @@ export function Header({ overlay = false }: { overlay?: boolean }) {
               <span className="hidden md:inline-flex lg:hidden">
                 <button
                   type="button"
-                  className={`${headerChipClass} h-11 w-11 justify-center px-0`}
+                  className={`${overlay ? headerGlassChipClass : headerChipClass} h-11 w-11 justify-center px-0`}
                   aria-label={open ? dictionary.common.closeMenu : dictionary.common.openMenu}
                   onClick={() => setOpen((v) => !v)}
                 >

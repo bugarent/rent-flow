@@ -11,9 +11,12 @@ const LOGO_SRC = "/brand/rac-logo.webp?v=7";
 export function BrandLogo({
   className = "",
   size = "md",
+  light = false,
 }: {
   className?: string;
   size?: "md" | "lg" | "xl";
+  /** White wordmark for dark photo backgrounds (home hero header). */
+  light?: boolean;
 }) {
   const mark =
     size === "xl"
@@ -48,11 +51,11 @@ export function BrandLogo({
       <span
         className={`min-w-0 truncate whitespace-nowrap font-[family-name:var(--font-brand)] font-semibold leading-none tracking-[-0.02em] ${word}`}
       >
-        <span className="text-[color:var(--brand-navy)]">Rent</span>
-        <span className="text-[color:var(--brand-navy)]">{"\u00A0"}</span>
-        <span className="text-[#0a8f55]">Airport</span>
-        <span className="text-[color:var(--brand-navy)]">{"\u00A0"}</span>
-        <span className="text-[#14629a]">Cars</span>
+        <span className={light ? "text-white" : "text-[color:var(--brand-navy)]"}>Rent</span>
+        <span className={light ? "text-white" : "text-[color:var(--brand-navy)]"}>{"\u00A0"}</span>
+        <span className={light ? "text-[#34d399]" : "text-[#0a8f55]"}>Airport</span>
+        <span className={light ? "text-white" : "text-[color:var(--brand-navy)]"}>{"\u00A0"}</span>
+        <span className={light ? "text-white" : "text-[#14629a]"}>Cars</span>
       </span>
     </span>
   );
