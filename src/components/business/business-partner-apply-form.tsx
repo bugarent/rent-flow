@@ -448,7 +448,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
         >
           {t.categoryLabel}
         </p>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 lg:gap-1.5">
           {t.categories.map((item) => (
             <button
               key={item}
@@ -458,7 +458,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
                 clearInvalid("category");
               }}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-xs font-semibold",
+                "rounded-full border px-3 py-1.5 text-xs font-semibold lg:px-2.5 lg:py-1",
                 category === item
                   ? "border-[#1d6fe8] bg-[#1d6fe8] text-white"
                   : isBad("category")
