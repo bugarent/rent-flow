@@ -96,6 +96,16 @@ async function countListings(): Promise<number> {
   } catch {
     /* ignore */
   }
+  try {
+    const { listPendingTourListings } = await import("@/lib/server/tour-listings-store");
+    for (const row of await listPendingTourListings()) {
+      ids.add(`tour:${row.id}`);
+    }
+  } catch (error) {
+    if (!isDbOfflineError(error)) {
+      console.warn("[admin/moderation/unread] tour listings", error);
+    }
+  }
   return ids.size;
 }
 

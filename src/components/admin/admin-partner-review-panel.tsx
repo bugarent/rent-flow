@@ -188,6 +188,8 @@ type AdminTourCard = {
   priceEur: number;
   imageUrl: string;
   imageAlt: string;
+  moderationStatus?: string;
+  rejectionNote?: string;
 };
 
 type CarRow = {
@@ -1694,19 +1696,36 @@ export function AdminPartnerReviewPanel({
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {partnerTours.map((tour) => {
                     const price = Number.isInteger(tour.priceEur) ? `€${tour.priceEur}` : `€${Number(tour.priceEur).toFixed(2)}`;
+                    const status = String(tour.moderationStatus || "APPROVED").toUpperCase();
+                    const pending = status === "PENDING" || status === "PENDING_REMODERATION";
+                    const rejected = status === "REJECTED";
+                    const publicHref = pending || rejected ? "" : `/tours/${tour.slug}`;
                     return (
                       <li key={tour.slug} className="min-w-0">
                         <a
-                          href={`/tours/${tour.slug}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                          href={publicHref || undefined}
+                          target={publicHref ? "_blank" : undefined}
+                          rel={publicHref ? "noreferrer" : undefined}
+                          className={`flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border shadow-sm ${
+                            rejected
+                              ? "border-red-400 bg-red-50"
+                              : pending
+                                ? "border-amber-400 bg-amber-50"
+                                : "border-slate-200 bg-white"
+                          }`}
                         >
                           <div className="relative aspect-[16/10] bg-slate-100">
                             <CardImage src={tour.imageUrl} alt={tour.imageAlt || tour.title} />
                           </div>
                           <div className="flex min-w-0 flex-1 flex-col p-3">
                             <p className="line-clamp-2 text-base font-extrabold leading-snug text-[#0b1f4b]">{tour.title}</p>
+                            {pending || rejected ? (
+                              <p className={`mt-1 text-xs font-extrabold ${rejected ? "text-red-800" : "text-amber-900"}`}>
+                                {rejected
+                                  ? uiText(locale, "Rejected", "უარყოფილია", "Отклонён")
+                                  : uiText(locale, "In review", "მოდერაციაზეა", "На модерации")}
+                              </p>
+                            ) : null}
                             <p className="mt-1 text-sm text-slate-500">
                               {tour.locationName}
                               {tour.countryName ? `, ${tour.countryName}` : ""}

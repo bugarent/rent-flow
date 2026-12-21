@@ -29,7 +29,9 @@ const STATEMENTS = [
     "imageUrls" JSONB NOT NULL,
     "groupSize" INTEGER NOT NULL DEFAULT 16,
     "minPeople" INTEGER NOT NULL DEFAULT 2,
-    "status" TEXT NOT NULL DEFAULT 'APPROVED',
+    "status" TEXT NOT NULL DEFAULT 'PENDING',
+    "published" JSONB,
+    "rejectionNote" TEXT NOT NULL DEFAULT '',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "tour_listings_pkey" PRIMARY KEY ("id")
@@ -162,6 +164,12 @@ export function ensureTourTables(): Promise<void> {
         await Promise.all(tables.map((sql) => prisma.$executeRawUnsafe(sql)));
         await Promise.all(indexes.map((sql) => prisma.$executeRawUnsafe(sql)));
       }
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_listings" ADD COLUMN IF NOT EXISTS "published" JSONB`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_listings" ADD COLUMN IF NOT EXISTS "rejectionNote" TEXT NOT NULL DEFAULT ''`,
+      );
       await prisma.$executeRawUnsafe(
         `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "cancelReason" TEXT NOT NULL DEFAULT ''`,
       );

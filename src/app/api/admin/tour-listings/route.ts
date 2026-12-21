@@ -36,10 +36,41 @@ export async function GET(request: Request) {
         priceEur: tour.priceEur,
         imageUrl: tour.imageUrls[0] || "",
         imageAlt: tour.imageAlt,
+        moderationStatus: tour.moderationStatus,
+        rejectionNote: tour.rejectionNote,
       })),
     });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Failed" }, { status: 500 });
+  }
+}
+
+/** Approve or reject a tour listing. Public pages show it only after approval. */
+export async function PATCH(request: Request) {
+  const session = await requireAdminApi();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const body = await request.json().catch(() => null);
+  const id = String(body && typeof body === "object" ? (body as { id?: string }).id || "" : "").trim();
+  const status = String(body && typeof body === "object" ? (body as { status?: string }).status || "" : "").trim();
+  const rejectionNote = String(
+    body && typeof body === "object" ? (body as { rejectionNote?: string }).rejectionNote || "" : "",
+  ).trim();
+  if (!id) return NextResponse.json({ error: "Tour not found" }, { status: 400 });
+  if (status !== "APPROVED" && status !== "REJECTED") {
+    return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+  }
+  try {
+    const { moderateTourListing } = await import("@/lib/server/tour-listings-store");
+    await moderateTourListing(id, status, rejectionNote);
+    const { clearToursPageCache } = await import("@/lib/server/tours-page");
+    const { revalidatePublishedContent } = await import("@/lib/server/revalidate-public-content");
+    const { invalidateAdminModerationUnread } = await import("@/lib/server/admin-moderation-unread");
+    clearToursPageCache();
+    revalidatePublishedContent();
+    invalidateAdminModerationUnread();
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Moderation failed" }, { status: 400 });
   }
 }
 
@@ -50,15 +81,17 @@ export async function DELETE(request: Request) {
   const id = new URL(request.url).searchParams.get("id")?.trim() || "";
   if (!id) return NextResponse.json({ error: "Tour not found" }, { status: 400 });
   try {
-    const updated = await prisma.tourListing.updateMany({
-      where: { OR: [{ id }, { slug: id }] },
-      data: { status: "HIDDEN" },
-    });
-    if (!updated.count) return NextResponse.json({ error: "Tour not found" }, { status: 404 });
+    const { hideTourListingByAdmin } = await import("@/lib/server/tour-listings-store");
+    await hideTourListingByAdmin(id);
     const { clearToursPageCache } = await import("@/lib/server/tours-page");
+    const { revalidatePublishedContent } = await import("@/lib/server/revalidate-public-content");
+    const { invalidateAdminModerationUnread } = await import("@/lib/server/admin-moderation-unread");
     clearToursPageCache();
+    revalidatePublishedContent();
+    invalidateAdminModerationUnread();
     return NextResponse.json({ ok: true });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Delete failed" }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Delete failed";
+    return NextResponse.json({ error: message }, { status: message === "Tour not found" ? 404 : 500 });
   }
 }

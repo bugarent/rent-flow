@@ -5,6 +5,10 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { uiText } from "@/lib/i18n/ui-text";
 import { ModerationListingCard } from "@/components/admin/moderation-listing-card";
+import {
+  TourListingModerationCard,
+  type ModerationTourListingView,
+} from "@/components/admin/tour-listing-moderation-card";
 import { ModerationProfilesPanel } from "@/components/admin/moderation-profiles-panel";
 import { PartnersManager } from "@/components/admin/partners-manager";
 import { CountryCabinetsModeration } from "@/components/admin/country-cabinets-moderation";
@@ -34,6 +38,7 @@ export type ModerationCarView = {
 };
 
 export type { ModerationReviewView } from "@/components/admin/admin-car-reviews-panel";
+export type { ModerationTourListingView };
 
 export type ModerationProfileView = {
   id: string;
@@ -98,6 +103,7 @@ type Props = {
   partnersError: string;
   partnersDbOffline: boolean;
   cars: ModerationCarView[];
+  tourListings?: ModerationTourListingView[];
   profiles: ModerationProfileView[];
   listingsError: string;
   profilesError: string;
@@ -140,6 +146,7 @@ export function ModerationHub({
   partnersError,
   partnersDbOffline,
   cars,
+  tourListings = [],
   profiles,
   listingsError,
   profilesError,
@@ -263,6 +270,7 @@ export function ModerationHub({
   );
 
   const [removedCarIds, setRemovedCarIds] = useState<string[]>([]);
+  const [removedTourIds, setRemovedTourIds] = useState<string[]>([]);
   const [countryPendingCount, setCountryPendingCount] = useState(
     () => Math.max(0, Number(initialCountryPendingCount) || 0),
   );
@@ -297,9 +305,10 @@ export function ModerationHub({
     (car) => !removedCarIds.includes(car.id) && car.id !== doneFromUrl,
   );
   const sectorCars = visibleCars.filter((car) => carListingSector(car) === listingSector);
+  const visibleTourListings = tourListings.filter((tour) => !removedTourIds.includes(tour.id));
   const listingSectorCounts = {
     fleet: visibleCars.filter((car) => carListingSector(car) === "fleet").length,
-    tour: visibleCars.filter((car) => carListingSector(car) === "tour").length,
+    tour: visibleCars.filter((car) => carListingSector(car) === "tour").length + visibleTourListings.length,
   } as const;
 
   useEffect(() => {
@@ -372,12 +381,12 @@ export function ModerationHub({
     ...profiles.map((p) => p.id),
   ]);
   const tabCounts = {
-    listings: visibleCars.length,
+    listings: visibleCars.length + visibleTourListings.length,
     profiles: profileIds.size + countryPendingCount,
   } as const;
 
   const tabPending = {
-    listings: visibleCars.length,
+    listings: visibleCars.length + visibleTourListings.length,
     profiles:
       primaryPartners.reduce((sum, p) => sum + partnerAttention(p), 0) +
       profiles.length +
@@ -586,6 +595,17 @@ export function ModerationHub({
           )}
 
           <div className="mt-5 space-y-3">
+            {listingSector === "tour"
+              ? visibleTourListings.map((tour) => (
+                  <TourListingModerationCard
+                    key={tour.id}
+                    tour={tour}
+                    onDone={() =>
+                      setRemovedTourIds((prev) => (prev.includes(tour.id) ? prev : [...prev, tour.id]))
+                    }
+                  />
+                ))
+              : null}
             {sectorCars.map((car) => (
               <ModerationListingCard
                 key={car.id}
@@ -597,7 +617,7 @@ export function ModerationHub({
                 }
               />
             ))}
-            {sectorCars.length === 0 ? (
+            {sectorCars.length === 0 && (listingSector !== "tour" || visibleTourListings.length === 0) ? (
               <p className="text-slate-500">
                 {listingsDbOffline
                   ? labels.dbOfflineHint

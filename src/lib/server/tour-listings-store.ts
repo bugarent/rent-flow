@@ -1,6 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ensureTourTables } from "@/lib/server/tour-tables";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
@@ -102,6 +103,69 @@ function fromRow(row: {
   };
 }
 
+export type PartnerCabinetTour = DedicatedTour & {
+  moderationStatus: string;
+  rejectionNote: string;
+};
+
+type ListingRow = Parameters<typeof fromRow>[0] & {
+  status: string;
+  published?: unknown;
+  rejectionNote?: string | null;
+};
+
+function publishedTour(value: unknown): DedicatedTour | null {
+  if (!value || typeof value !== "object") return null;
+  const row = value as Partial<DedicatedTour>;
+  const slug = String(row.slug || "").trim();
+  const title = String(row.title || "").trim();
+  if (!slug || !title) return null;
+  return {
+    id: String(row.id || slug),
+    slug,
+    locationId: String(row.locationId || ""),
+    countryIso2: String(row.countryIso2 || ""),
+    countryName: String(row.countryName || ""),
+    locationName: String(row.locationName || ""),
+    title,
+    summary: String(row.summary || ""),
+    description: String(row.description || ""),
+    category: String(row.category || ""),
+    durationLabel: String(row.durationLabel || ""),
+    durationHours: Number(row.durationHours) || 0,
+    priceEur: Number(row.priceEur) || 0,
+    languages: asStringList(row.languages),
+    timeslots: asStringList(row.timeslots),
+    includedItems: asStringList(row.includedItems),
+    notIncludedItems: asStringList(row.notIncludedItems),
+    itinerary: asStringList(row.itinerary),
+    startPoint: String(row.startPoint || ""),
+    endPoint: String(row.endPoint || ""),
+    additionalInfo: String(row.additionalInfo || ""),
+    tickets: asTickets(row.tickets),
+    imageUrls: asStringList(row.imageUrls),
+    imageAlt: String(row.imageAlt || `${title}`),
+    groupSize: Number(row.groupSize) || 12,
+    minPeople: Number(row.minPeople) || 1,
+    partnerCode: String(row.partnerCode || TOUR_PARTNER_CODE),
+  };
+}
+
+/** Public guests see the approved tour, or the last approved copy while a change waits. */
+function publicFromRow(row: ListingRow): DedicatedTour | null {
+  if (row.status === "APPROVED") return fromRow(row);
+  if (row.status === "PENDING_REMODERATION" || row.status === "REJECTED") return publishedTour(row.published);
+  return null;
+}
+
+function cabinetFromRow(row: ListingRow): PartnerCabinetTour {
+  return {
+    ...fromRow(row),
+    moderationStatus: row.status || "APPROVED",
+    rejectionNote: String(row.rejectionNote || ""),
+  };
+}
+
 function toData(tour: DedicatedTour, partnerId: string) {
   return {
     id: tour.id || tour.slug,
@@ -131,7 +195,6 @@ function toData(tour: DedicatedTour, partnerId: string) {
     imageUrls: tour.imageUrls,
     groupSize: tour.groupSize,
     minPeople: tour.minPeople,
-    status: "APPROVED",
   };
 }
 
@@ -141,11 +204,12 @@ export async function listCatalogTours(): Promise<DedicatedTour[]> {
     await ensureTourTables();
     const rows = await prisma.tourListing.findMany({ orderBy: { title: "asc" } });
     for (const row of rows) {
-      if (row.status === "HIDDEN") {
+      const visible = publicFromRow(row);
+      if (!visible) {
         base.delete(row.slug);
         continue;
       }
-      base.set(row.slug, fromRow(row));
+      base.set(row.slug, visible);
     }
   } catch (error) {
     console.warn("[tour-listings] database catalog unavailable", error);
@@ -153,14 +217,14 @@ export async function listCatalogTours(): Promise<DedicatedTour[]> {
   return [...base.values()];
 }
 
-/** This partner's visible tours only. Does not load every other partner's catalog. */
-export async function listPartnerActiveTours(partnerCode: string): Promise<DedicatedTour[]> {
+/** This partner's cabinet tours, including ones waiting for review or rejected. */
+export async function listPartnerActiveTours(partnerCode: string): Promise<PartnerCabinetTour[]> {
   const code = partnerCode.trim();
   if (!code) return [];
-  const base = new Map(
+  const base = new Map<string, PartnerCabinetTour>(
     allDedicatedTours()
       .filter((tour) => tour.partnerCode === code)
-      .map((tour) => [tour.slug, tour]),
+      .map((tour) => [tour.slug, { ...tour, moderationStatus: "APPROVED", rejectionNote: "" }]),
   );
   try {
     await ensureTourTables();
@@ -170,7 +234,7 @@ export async function listPartnerActiveTours(partnerCode: string): Promise<Dedic
     });
     for (const row of rows) {
       if (row.status === "HIDDEN") base.delete(row.slug);
-      else base.set(row.slug, fromRow(row));
+      else base.set(row.slug, cabinetFromRow(row));
     }
   } catch (error) {
     console.warn("[tour-listings] partner catalog unavailable", error);
@@ -179,12 +243,17 @@ export async function listPartnerActiveTours(partnerCode: string): Promise<Dedic
 }
 
 /** Catalog tours plus this partner's published tour listings that still live on a car row. */
-export async function listPartnerCabinetTours(partnerId: string, partnerCode: string): Promise<DedicatedTour[]> {
+export async function listPartnerCabinetTours(partnerId: string, partnerCode: string): Promise<PartnerCabinetTour[]> {
   const listed = await listPartnerActiveTours(partnerCode);
   const { listUnclaimedPartnerCarTours } = await import("@/lib/server/tour-car-listings");
   const extras = await listUnclaimedPartnerCarTours(partnerId, partnerCode);
   const seen = new Set(listed.map((tour) => tour.slug));
-  return [...listed, ...extras.filter((tour) => !seen.has(tour.slug))].sort((a, b) => a.title.localeCompare(b.title));
+  return [
+    ...listed,
+    ...extras
+      .filter((tour) => !seen.has(tour.slug))
+      .map((tour) => ({ ...tour, moderationStatus: "APPROVED", rejectionNote: "" })),
+  ].sort((a, b) => a.title.localeCompare(b.title));
 }
 
 async function loadCatalogTour(slug: string): Promise<DedicatedTour | null> {
@@ -192,8 +261,7 @@ async function loadCatalogTour(slug: string): Promise<DedicatedTour | null> {
   try {
     await ensureTourTables();
     const row = await prisma.tourListing.findUnique({ where: { slug: key } });
-    if (row?.status === "HIDDEN") return null;
-    if (row) return fromRow(row);
+    if (row) return publicFromRow(row);
   } catch (error) {
     console.warn("[tour-listings] database tour unavailable", error);
   }
@@ -204,6 +272,29 @@ async function loadCatalogTour(slug: string): Promise<DedicatedTour | null> {
 }
 
 export const getCatalogTour = cache(loadCatalogTour);
+
+/** Partner edit form: the draft they submitted, including pending and rejected tours. */
+export async function getPartnerCabinetTour(
+  slug: string,
+  partnerId: string,
+  partnerCode: string,
+): Promise<PartnerCabinetTour | null> {
+  const key = slug.trim().toLowerCase();
+  if (!key) return null;
+  try {
+    await ensureTourTables();
+    const row = await prisma.tourListing.findUnique({ where: { slug: key } });
+    if (row) {
+      if (row.status === "HIDDEN") return null;
+      if (row.partnerId !== partnerId && row.partnerCode !== partnerCode) return null;
+      return cabinetFromRow(row);
+    }
+  } catch (error) {
+    console.warn("[tour-listings] partner tour unavailable", error);
+  }
+  const listed = await listPartnerCabinetTours(partnerId, partnerCode);
+  return listed.find((tour) => tour.slug === key) ?? null;
+}
 
 export async function resolveTourPartner(): Promise<{ partnerId: string; partnerCode: string } | null> {
   try {
@@ -236,7 +327,10 @@ export async function hidePartnerTour(slug: string, partnerId: string, partnerCo
     throw new Error("This tour belongs to another partner");
   }
   if (existing) {
-    await prisma.tourListing.update({ where: { slug: key }, data: { status: "HIDDEN" } });
+    await prisma.tourListing.update({
+      where: { slug: key },
+      data: { status: "HIDDEN", published: Prisma.DbNull, rejectionNote: "" },
+    });
     return;
   }
   const { getUnclaimedCarTour } = await import("@/lib/server/tour-car-listings");
@@ -251,6 +345,32 @@ export async function hidePartnerTour(slug: string, partnerId: string, partnerCo
   await prisma.tourListing.create({ data: { ...data, status: "HIDDEN" } });
 }
 
+/** Admin delete: hide the listing so it leaves the public tours page. */
+export async function hideTourListingByAdmin(id: string) {
+  await ensureTourTables();
+  const key = id.trim();
+  if (!key) throw new Error("Tour not found");
+  const row = await prisma.tourListing.findFirst({ where: { OR: [{ id: key }, { slug: key }] } });
+  if (row) {
+    await prisma.tourListing.update({
+      where: { id: row.id },
+      data: { status: "HIDDEN", published: Prisma.DbNull, rejectionNote: "" },
+    });
+    return;
+  }
+  const seed = findDedicatedTour(key.toLowerCase());
+  if (!seed) throw new Error("Tour not found");
+  const owner = await resolveTourPartner();
+  const partnerId = owner?.partnerId || "tour-1112";
+  const partnerCode = seed.partnerCode || owner?.partnerCode || TOUR_PARTNER_CODE;
+  const data = toData({ ...seed, partnerCode }, partnerId);
+  await prisma.tourListing.create({ data: { ...data, status: "HIDDEN" } });
+}
+
+function snapshotOf(tour: DedicatedTour) {
+  return { ...tour };
+}
+
 export async function savePartnerTour(tour: DedicatedTour, partnerId: string, partnerCode: string) {
   await ensureTourTables();
   const data = toData({ ...tour, partnerCode }, partnerId);
@@ -262,10 +382,60 @@ export async function savePartnerTour(tour: DedicatedTour, partnerId: string, pa
   }
   const car = await prisma.car.findUnique({ where: { id: tour.slug }, select: { partnerId: true } });
   if (car && car.partnerId !== partnerId) throw new Error("This tour belongs to another partner");
+
+  const seed = findDedicatedTour(tour.slug);
+  let status = "PENDING";
+  let published: unknown = existing?.published ?? null;
+  if (!existing && seed && seed.partnerCode === partnerCode) {
+    published = snapshotOf(seed);
+    status = "PENDING_REMODERATION";
+  } else if (existing?.status === "APPROVED") {
+    published = snapshotOf(fromRow(existing));
+    status = "PENDING_REMODERATION";
+  } else if (existing?.status === "PENDING_REMODERATION") {
+    status = "PENDING_REMODERATION";
+  } else if (existing?.status === "REJECTED") {
+    status = existing.published ? "PENDING_REMODERATION" : "PENDING";
+  } else if (existing?.status === "HIDDEN") {
+    published = null;
+    status = "PENDING";
+  }
+
   return prisma.tourListing.upsert({
     where: { slug: tour.slug },
-    create: data,
-    update: patch,
+    create: { ...data, status, published: published == null ? undefined : (published as Prisma.InputJsonValue), rejectionNote: "" },
+    update: {
+      ...patch,
+      status,
+      published: published == null ? Prisma.DbNull : (published as Prisma.InputJsonValue),
+      rejectionNote: "",
+    },
+  });
+}
+
+export async function listPendingTourListings() {
+  await ensureTourTables();
+  return prisma.tourListing.findMany({
+    where: { status: { in: ["PENDING", "PENDING_REMODERATION"] } },
+    orderBy: { updatedAt: "desc" },
+  });
+}
+
+export async function moderateTourListing(id: string, status: "APPROVED" | "REJECTED", rejectionNote = "") {
+  await ensureTourTables();
+  const key = id.trim();
+  const row = await prisma.tourListing.findFirst({ where: { OR: [{ id: key }, { slug: key }] } });
+  if (!row) throw new Error("Tour not found");
+  if (status === "REJECTED" && !rejectionNote.trim()) throw new Error("Write the rejection reason");
+  if (status === "APPROVED") {
+    return prisma.tourListing.update({
+      where: { id: row.id },
+      data: { status: "APPROVED", published: Prisma.DbNull, rejectionNote: "" },
+    });
+  }
+  return prisma.tourListing.update({
+    where: { id: row.id },
+    data: { status: "REJECTED", rejectionNote: rejectionNote.trim() },
   });
 }
 

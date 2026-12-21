@@ -12,7 +12,7 @@ import type { TourLocationChoice } from "@/lib/tours/tour-location-options";
 import { PARTNER_BASE } from "@/lib/routes";
 
 const fieldClass =
-  "w-full min-h-11 rounded-md border border-slate-300 bg-white px-3 text-base text-slate-900 outline-none focus:border-[#5b4a8a]";
+  "w-full min-h-11 rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#5b4a8a]";
 
 function peopleCount(value: unknown, fallback: number) {
   const n = Math.trunc(Number(value));
@@ -50,7 +50,7 @@ export function TourListingEditor({
   initial,
   locations,
 }: {
-  initial: DedicatedTour;
+  initial: DedicatedTour & { moderationStatus?: string; rejectionNote?: string };
   locations: TourLocationChoice[];
 }) {
   const router = useRouter();
@@ -153,6 +153,21 @@ export function TourListingEditor({
           ? uiText(locale, "Edit tour", "ტურის რედაქტირება", "Редактировать тур")
           : uiText(locale, "Add a tour", "ტურის დამატება", "Добавить тур")}
       </h1>
+      {initial.moderationStatus === "REJECTED" ? (
+        <p className="rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">
+          {uiText(locale, "Rejected", "უარყოფილია", "Отклонён")}
+          {initial.rejectionNote ? `: ${initial.rejectionNote}` : ""}
+        </p>
+      ) : initial.moderationStatus === "PENDING" || initial.moderationStatus === "PENDING_REMODERATION" ? (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-950">
+          {uiText(
+            locale,
+            "This tour is waiting for review. It appears on the public page after approval.",
+            "ეს ტური მოდერაციას ელოდება. საჯარო გვერდზე დამტკიცების შემდეგ გამოჩნდება.",
+            "Этот тур ждёт проверки. На публичной странице он появится после одобрения.",
+          )}
+        </p>
+      ) : null}
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
         <h2 className="text-base font-extrabold text-[#0b1f4b]">{uiText(locale, "Basic information", "ძირითადი ინფორმაცია", "Основное")}</h2>
         <label className="block">
@@ -198,7 +213,18 @@ export function TourListingEditor({
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-bold">{uiText(locale, "Full description", "სრული აღწერა", "Полное описание")}</span>
-          <textarea className={fieldClass} rows={4} value={tour.description} onChange={(event) => patch({ description: event.target.value })} />
+          <textarea
+            className={fieldClass}
+            rows={4}
+            value={tour.description}
+            placeholder={uiText(
+              locale,
+              "Write what the tour is, where it goes, how long it lasts, and what guests will see.",
+              "ჩაწერეთ რა ტურია, სად მიდის, რამდენ ხანს გრძელდება და რას ნახავენ სტუმრები.",
+              "Напишите, что это за тур, куда он идёт, сколько длится и что увидят гости.",
+            )}
+            onChange={(event) => patch({ description: event.target.value })}
+          />
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-bold">
@@ -251,7 +277,18 @@ export function TourListingEditor({
         <ListEditor title={uiText(locale, "Languages", "ენები", "Языки")} items={tour.languages} onChange={(languages) => patch({ languages })} />
         <label className="block">
           <span className="mb-1 block text-xs font-bold">{uiText(locale, "Additional information", "დამატებითი ინფორმაცია", "Дополнительно")}</span>
-          <textarea className={fieldClass} rows={3} value={tour.additionalInfo} onChange={(event) => patch({ additionalInfo: event.target.value })} />
+          <textarea
+            className={fieldClass}
+            rows={3}
+            value={tour.additionalInfo}
+            placeholder={uiText(
+              locale,
+              "Shoes, fitness, voucher, children, weather — anything guests should know.",
+              "ფეხსაცმელი, ფიზიკური მომზადება, ვაუჩერი, ბავშვები, ამინდი — რაც სტუმარმა უნდა იცოდეს.",
+              "Обувь, подготовка, ваучер, дети, погода — всё, что гостю нужно знать.",
+            )}
+            onChange={(event) => patch({ additionalInfo: event.target.value })}
+          />
         </label>
       </section>
 
@@ -259,6 +296,52 @@ export function TourListingEditor({
         <h2 className="text-base font-extrabold text-[#0b1f4b]">
           {uiText(locale, "Tickets", "ბილეთები", "Билеты")}, {currencyMark}
         </h2>
+        <p className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm leading-relaxed text-slate-700">
+          {uiText(
+            locale,
+            `This tour needs at least ${peopleCount(tour.minPeople, 1)} ${peopleCount(tour.minPeople, 1) === 1 ? "person" : "people"}.`,
+            `ამ ტურისთვის აუცილებელია მინიმუმ ${peopleCount(tour.minPeople, 1)} ადამიანი.`,
+            `Для этого тура нужно минимум ${peopleCount(tour.minPeople, 1)} ${peopleCount(tour.minPeople, 1) === 1 ? "человек" : "человека"}.`,
+          )}
+        </p>
+        <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-slate-800">
+          <input
+            type="checkbox"
+            className="h-5 w-5 shrink-0"
+            checked={peopleCount(tour.minPeople, 1) === 1}
+            onChange={(event) => {
+              const minPeople = event.target.checked ? 1 : 2;
+              const tickets = tour.tickets.map((ticket, index) => {
+                if (index !== 0) return ticket;
+                const note = !ticket.note.trim() || isAutoPeopleNote(ticket.note) ? peopleNote(locale, minPeople) : ticket.note;
+                return { ...ticket, people: minPeople, note };
+              });
+              patch({ minPeople, tickets });
+            }}
+          />
+          {uiText(locale, "Guests can buy one ticket", "ერთი ბილეთის შეძენა შესაძლებელია", "Можно купить один билет")}
+        </label>
+        {peopleCount(tour.minPeople, 1) > 1 ? (
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold">
+              {uiText(locale, "People required for this tour", "ტურისთვის აუცილებელი ადამიანები", "Сколько человек нужно для тура")}
+            </span>
+            <input
+              className={fieldClass}
+              inputMode="numeric"
+              value={String(peopleCount(tour.minPeople, 1))}
+              onChange={(event) => {
+                const minPeople = Math.max(2, peopleCount(event.target.value.replace(/\D/g, ""), tour.minPeople));
+                const tickets = tour.tickets.map((ticket, index) => {
+                  if (index !== 0) return ticket;
+                  const note = !ticket.note.trim() || isAutoPeopleNote(ticket.note) ? peopleNote(locale, minPeople) : ticket.note;
+                  return { ...ticket, people: minPeople, note };
+                });
+                patch({ minPeople, tickets });
+              }}
+            />
+          </label>
+        ) : null}
         {tour.tickets.map((ticket, index) => (
           <TicketRow
             key={`${ticket.id}-${index}`}

@@ -737,7 +737,9 @@ model TourListing {
   imageUrls        Json
   groupSize        Int      @default(16)
   minPeople        Int      @default(2)
-  status           String   @default("APPROVED")
+  status           String   @default("PENDING")
+  published        Json?
+  rejectionNote    String   @default("")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

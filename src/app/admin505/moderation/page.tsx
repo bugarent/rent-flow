@@ -9,6 +9,7 @@ import {
   ModerationHub,
   type ModerationCarView,
   type ModerationProfileView,
+  type ModerationTourListingView,
 } from "@/components/admin/moderation-hub";
 import { AdminLoading } from "@/components/admin/admin-page-heading";
 import { formatPartnerCode } from "@/lib/ids";
@@ -201,6 +202,41 @@ async function loadCars(): Promise<{
   }
 }
 
+async function loadPendingTourListings(): Promise<ModerationTourListingView[]> {
+  try {
+    const { listPendingTourListings } = await import("@/lib/server/tour-listings-store");
+    const rows = await listPendingTourListings();
+    const partnerIds = [...new Set(rows.map((row) => row.partnerId).filter(Boolean))];
+    const partners = partnerIds.length
+      ? await prisma.partner.findMany({
+          where: { id: { in: partnerIds } },
+          select: { id: true, companyName: true },
+        })
+      : [];
+    const partnerById = new Map(partners.map((partner) => [partner.id, partner.companyName || partner.id]));
+    return rows.map((row) => {
+      const images = Array.isArray(row.imageUrls) ? row.imageUrls.map((item) => String(item || "").trim()).filter(Boolean) : [];
+      return {
+        id: row.id,
+        slug: row.slug,
+        status: row.status,
+        title: row.title,
+        locationName: row.locationName,
+        countryName: row.countryName,
+        priceEur: Number(row.priceEur) || 0,
+        partnerId: row.partnerId,
+        partnerName: partnerById.get(row.partnerId) || row.partnerCode || row.partnerId,
+        partnerCode: row.partnerCode,
+        imageUrl: images[0] || "",
+        summary: row.summary,
+      };
+    });
+  } catch (error) {
+    console.warn("[admin/moderation tour listings]", error);
+    return [];
+  }
+}
+
 async function loadProfiles(): Promise<{
   profiles: ModerationProfileView[];
   dbOffline: boolean;
@@ -342,8 +378,9 @@ export default async function AdminModerationPage({
     redirect(`${ADMIN_BASE}/partners?section=reviews&reviewKind=cars`);
   }
   reopenDbCircuit();
-  const [listings, profileData, partnerRows, moderationUnread] = await Promise.all([
+  const [listings, tourListings, profileData, partnerRows, moderationUnread] = await Promise.all([
     loadCars(),
+    loadPendingTourListings(),
     loadProfiles(),
     loadAdminPartnerRows(),
     getAdminModerationUnread().catch(() => EMPTY_ADMIN_MODERATION_UNREAD),
@@ -357,6 +394,7 @@ export default async function AdminModerationPage({
         partnersError={partnerRows.queryError}
         partnersDbOffline={partnerRows.dbOffline}
         cars={listings.cars}
+        tourListings={tourListings}
         profiles={profileData.profiles}
         listingsError={listings.queryError}
         profilesError={profileData.queryError}

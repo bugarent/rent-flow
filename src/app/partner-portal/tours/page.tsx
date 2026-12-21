@@ -53,6 +53,8 @@ export default async function PartnerToursPage() {
         durationLabel: tour.durationLabel,
         imageUrl: tour.imageUrls[0] || "",
         imageAlt: tour.imageAlt,
+        moderationStatus: tour.moderationStatus,
+        rejectionNote: tour.rejectionNote,
       }))}
     />
   );

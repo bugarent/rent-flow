@@ -7,7 +7,7 @@ import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { formatTourCode } from "@/lib/ids";
 import type { DedicatedTour } from "@/lib/tours/dedicated-catalog";
 import { tourLocationsForCountries, type TourLocationChoice } from "@/lib/tours/tour-location-options";
-import { getCatalogTour, hidePartnerTour, listPartnerCabinetTours, savePartnerTour } from "@/lib/server/tour-listings-store";
+import { getPartnerCabinetTour, hidePartnerTour, listPartnerCabinetTours, savePartnerTour } from "@/lib/server/tour-listings-store";
 import { clearToursPageCache } from "@/lib/server/tours-page";
 
 async function tourPartner() {
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
   const postedId = body && typeof body === "object" ? String((body as { locationId?: string }).locationId || "") : "";
   const postedSlug = body && typeof body === "object" ? String((body as { slug?: string }).slug || "").trim() : "";
   if (postedSlug && postedId && !locations.some((item) => item.id === postedId)) {
-    const existing = await getCatalogTour(postedSlug);
+    const existing = await getPartnerCabinetTour(postedSlug, partner.partnerId, partner.partnerCode);
     if (existing && existing.partnerCode === partner.partnerCode && existing.locationId === postedId) {
       locations.push({
         id: existing.locationId,
@@ -150,7 +150,11 @@ export async function POST(request: Request) {
       await assignTourListingNumber([saved.id, saved.slug]);
     }
     clearToursPageCache();
-    return NextResponse.json({ slug: tour.slug });
+    const { revalidatePublishedContent } = await import("@/lib/server/revalidate-public-content");
+    const { invalidateAdminModerationUnread } = await import("@/lib/server/admin-moderation-unread");
+    revalidatePublishedContent();
+    invalidateAdminModerationUnread();
+    return NextResponse.json({ slug: tour.slug, status: saved.status });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Save failed" }, { status: 400 });
   }
@@ -165,6 +169,10 @@ export async function DELETE(request: Request) {
   try {
     await hidePartnerTour(slug, partner.partnerId, partner.partnerCode);
     clearToursPageCache();
+    const { revalidatePublishedContent } = await import("@/lib/server/revalidate-public-content");
+    const { invalidateAdminModerationUnread } = await import("@/lib/server/admin-moderation-unread");
+    revalidatePublishedContent();
+    invalidateAdminModerationUnread();
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Delete failed" }, { status: 400 });

@@ -19,7 +19,43 @@ type PartnerTourCard = {
   durationLabel: string;
   imageUrl: string;
   imageAlt: string;
+  moderationStatus?: string;
+  rejectionNote?: string;
 };
+
+function tourCardTone(status: string | undefined) {
+  const value = String(status || "APPROVED").toUpperCase();
+  if (value === "REJECTED") {
+    return {
+      article: "border-red-400 bg-red-50",
+      badge: "bg-red-600 text-white",
+    };
+  }
+  if (value === "PENDING" || value === "PENDING_REMODERATION") {
+    return {
+      article: "border-amber-400 bg-amber-50",
+      badge: "bg-amber-400 text-amber-950",
+    };
+  }
+  return {
+    article: "border-slate-200 bg-white",
+    badge: "bg-emerald-100 text-emerald-800",
+  };
+}
+
+function tourStatusLabel(locale: string, status: string | undefined) {
+  const value = String(status || "APPROVED").toUpperCase();
+  if (value === "REJECTED") {
+    return locale === "ka" ? "უარყოფილია" : locale === "ru" ? "Отклонён" : "Rejected";
+  }
+  if (value === "PENDING_REMODERATION") {
+    return locale === "ka" ? "ცვლილება მოდერაციაზეა" : locale === "ru" ? "Изменение на модерации" : "Change in review";
+  }
+  if (value === "PENDING") {
+    return locale === "ka" ? "მოდერაციაზეა" : locale === "ru" ? "На модерации" : "In review";
+  }
+  return locale === "ka" ? "დამტკიცებულია" : locale === "ru" ? "Одобрен" : "Approved";
+}
 
 /** Landing for tour cabinets that are not car-fleet portals. */
 export function PartnerSectorHome({
@@ -61,17 +97,24 @@ export function PartnerSectorHome({
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {tours.map((tour) => {
               const price = Number.isInteger(tour.priceEur) ? `€${tour.priceEur}` : `€${tour.priceEur.toFixed(2)}`;
+              const tone = tourCardTone(tour.moderationStatus);
               return (
                 <li key={tour.slug} className="min-w-0">
-                  <article className="flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <article className={cn("flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border shadow-sm", tone.article)}>
                     <Link href={`${PARTNER_BASE}/tours/${tour.slug}/edit`} className="flex min-w-0 flex-1 flex-col">
                       <div className="relative aspect-[16/10] bg-slate-100">
                         <CardImage src={tour.imageUrl} alt={tour.imageAlt || tour.title} />
                       </div>
                       <div className="flex min-w-0 flex-1 flex-col p-3">
+                        <span className={cn("mb-2 inline-flex w-fit rounded-full px-2 py-0.5 text-[11px] font-extrabold", tone.badge)}>
+                          {tourStatusLabel(locale, tour.moderationStatus)}
+                        </span>
                         <p className="text-base font-extrabold leading-snug text-[#0b1f4b]">{tour.title}</p>
                         {tour.summary ? (
                           <p className="mt-1 text-sm leading-relaxed text-slate-600">{tour.summary}</p>
+                        ) : null}
+                        {tour.moderationStatus === "REJECTED" && tour.rejectionNote ? (
+                          <p className="mt-2 text-sm font-semibold leading-relaxed text-red-800">{tour.rejectionNote}</p>
                         ) : null}
                         <p className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3 text-xs font-bold text-slate-500">
                           <span>{tour.durationLabel}</span>
