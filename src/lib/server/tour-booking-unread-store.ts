@@ -73,10 +73,9 @@ export async function unseenAdminTourBookingIds(allIds: string[]): Promise<strin
   return allIds.filter((id) => !opened.has(id));
 }
 
-/** Pending bookings the partner has not opened, confirmed, or rejected. */
+/** Bookings still waiting for the partner's answer. Opening one does not clear it; confirm or reject does. */
 export async function unseenPartnerTourBookingIds(rows: { id: string; status: string }[]): Promise<string[]> {
-  const handled = new Set((await readStore()).partnerHandledIds);
-  return rows.filter((row) => row.status === "PENDING" && !handled.has(row.id)).map((row) => row.id);
+  return rows.filter((row) => row.status === "PENDING").map((row) => row.id);
 }
 
 export async function listTourBookingUnread(audience: Audience): Promise<string[]> {

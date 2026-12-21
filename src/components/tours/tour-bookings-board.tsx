@@ -113,7 +113,8 @@ export function TourBookingsBoard({
 
   const view = (id: string) => {
     setOpenId(id);
-    void markRead(id);
+    // Partners keep the yellow alert until they confirm or reject; only admin clears it on open.
+    if (role === "admin") void markRead(id);
   };
 
   return (

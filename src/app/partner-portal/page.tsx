@@ -10,7 +10,7 @@ import { parseBusinessSectors } from "@/lib/partners/business-sectors";
 import { readPartnerPrimarySector } from "@/lib/server/partner-preferences";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 
-/** Default landing after partner login: fleet calendar, or tour bookings. */
+/** Default landing after partner login: fleet calendar, or "My tours" for tour cabinets. */
 export default async function PartnerPortalHomePage() {
   const session = await requirePartner();
   let settings = parseCompanySettings(null);
@@ -35,7 +35,7 @@ export default async function PartnerPortalHomePage() {
     (sectors.includes("tour") && !sectors.includes("fleet")) ||
     (sectors.length === 0 && remembered === "tour");
   if (tourCabinet) {
-    redirect(`${PARTNER_BASE}/bookings`);
+    redirect(`${PARTNER_BASE}/tours`);
   }
 
   return <PartnerFleetCalendar />;

@@ -49,6 +49,26 @@ export function PartnerBookingsDashboard({
     setItems(bookings);
   }, [bookings]);
 
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/partners/bookings/pending-response", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { unreadIds?: string[] } | null) => {
+        if (!cancelled && data && Array.isArray(data.unreadIds)) setPendingIds(data.unreadIds);
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, [bookings]);
+
+  const answered = (id: string) => {
+    setPendingIds((prev) => prev.filter((item) => item !== id));
+    window.dispatchEvent(new Event("rac-partner-booking-unread"));
+  };
+
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const detail = useBookingDetailView();
@@ -137,6 +157,29 @@ export function PartnerBookingsDashboard({
       setItems((prev) =>
         prev.map((row) => (row.id === b.id ? { ...row, status: "UNFULFILLED" } : row)),
       );
+      answered(b.id);
+    } catch {
+      setError(t.deleteFailed);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const confirmBooking = async (b: PartnerBookingDashRow) => {
+    setBusyId(b.id);
+    setError(null);
+    try {
+      const res = await fetch("/api/partners/bookings/pending-response", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId: b.id }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(typeof data.error === "string" ? data.error : t.deleteFailed);
+        return;
+      }
+      answered(b.id);
     } catch {
       setError(t.deleteFailed);
     } finally {
@@ -161,6 +204,9 @@ export function PartnerBookingsDashboard({
         initialFilter="paid"
         periodStatus
         phaseOrder
+        attentionRowIds={pendingIds}
+        attentionFilter="paid"
+        attentionSolid
         showPickupDue
         onView={(row) => {
           const b = byId.get(row.id);
@@ -171,10 +217,35 @@ export function PartnerBookingsDashboard({
           if (!b) return null;
           const busy = busyId === b.id;
           const partnerCancelled = b.status === "UNFULFILLED";
+          const awaiting = pendingIds.includes(b.id) && !partnerCancelled;
           const invoiceLabel =
             locale === "ka" ? "ინვოისი" : locale === "ru" ? "Инвойс" : "Invoice";
+          const confirmLabel =
+            locale === "ka" ? "დადასტურება" : locale === "ru" ? "Подтвердить" : "Confirm";
+          const rejectLabel =
+            locale === "ka" ? "უარყოფა" : locale === "ru" ? "Отклонить" : "Reject";
           return (
             <>
+              {awaiting ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void confirmBooking(b)}
+                    className="inline-flex h-8 items-center rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    {confirmLabel}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void deleteBooking(b)}
+                    className="inline-flex h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                  >
+                    {rejectLabel}
+                  </button>
+                </>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setInvoiceId(b.id)}
@@ -182,7 +253,7 @@ export function PartnerBookingsDashboard({
               >
                 {invoiceLabel}
               </button>
-              {partnerCancelled ? null : (
+              {partnerCancelled || awaiting ? null : (
                 <button
                   type="button"
                   disabled={busy}
