@@ -286,7 +286,13 @@ export function PartnersManager({
   );
   if (tourDirectory && (tabs.length !== 1 || tabs[0] !== "TOUR")) {
     setTabs(["TOUR"]);
-  } else if (mode === "directory" && !tourDirectory && tabQuery !== partnerTabQuery) {
+  } else if (
+    mode === "directory" &&
+    !tourDirectory &&
+    // Coming back from the Tour partners tab keeps this component mounted with tabs = ["TOUR"],
+    // which has no car pill and shows an empty list. Re-read the car tabs from the URL.
+    (tabQuery !== partnerTabQuery || tabs.includes("TOUR"))
+  ) {
     setTabQuery(partnerTabQuery);
     setTabs(parseDirectoryPartnerTabs(partnerTabQuery));
   }
