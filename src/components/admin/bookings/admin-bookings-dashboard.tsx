@@ -343,6 +343,8 @@ export function AdminBookingsDashboard({ bookings: initialBookings }: { bookings
         showAllPill={false}
         showFiltersButton={false}
         initialFilter="paid"
+        periodStatus
+        phaseOrder
         attentionRowIds={partnerCancelledIds}
         attentionFilter="empty"
         onView={(row) => {

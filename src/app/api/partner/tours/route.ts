@@ -125,7 +125,15 @@ export async function POST(request: Request) {
   const tour = readTour(body, partner.partnerCode, locations);
   if (!tour) return NextResponse.json({ error: "Enter a title, location and EUR price" }, { status: 400 });
   try {
-    await savePartnerTour(tour, partner.partnerId, partner.partnerCode);
+    const existing = await prisma.tourListing.findUnique({
+      where: { slug: tour.slug },
+      select: { id: true },
+    });
+    const saved = await savePartnerTour(tour, partner.partnerId, partner.partnerCode);
+    if (!existing) {
+      const { assignTourListingNumber } = await import("@/lib/server/tour-listing-numbers");
+      await assignTourListingNumber([saved.id, saved.slug]);
+    }
     clearToursPageCache();
     return NextResponse.json({ slug: tour.slug });
   } catch (error) {

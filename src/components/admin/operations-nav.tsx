@@ -11,6 +11,7 @@ import {
   AdminLanguageSelect,
 } from "@/components/admin/admin-language-select";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
+import { uiText } from "@/lib/i18n/ui-text";
 import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
 import { ADMIN_UNREAD_REFRESH_EVENT } from "@/lib/admin/admin-unread-events";
 import { publishAdminUnreadSnapshot } from "@/lib/admin/admin-unread-snapshot";
@@ -40,7 +41,7 @@ export function AdminOperationsNav({
   initialUnread?: Partial<AdminNavUnreadSeed> | null;
 }) {
   const pathname = usePathname() || ADMIN_BASE;
-  const { dictionary } = useAdminLocale();
+  const { dictionary, locale } = useAdminLocale();
   const t = dictionary.nav;
   const [menuOpen, setMenuOpen] = useState(false);
   const [unread, setUnread] = useState(() => Number(initialUnread?.chat) || 0);
@@ -185,6 +186,7 @@ export function AdminOperationsNav({
   const links = [
     { href: ADMIN_BASE, label: t.homepage, exact: true },
     { href: `${ADMIN_BASE}/cars`, label: t.cars, exact: false },
+    { href: `${ADMIN_BASE}/tours`, label: uiText(locale, "Tours", "ტურები", "Туры"), exact: false },
     {
       href: `${ADMIN_BASE}/partners`,
       label: t.partners,

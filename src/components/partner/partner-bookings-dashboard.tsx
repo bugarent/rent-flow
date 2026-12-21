@@ -160,6 +160,7 @@ export function PartnerBookingsDashboard({
         showAllPill={false}
         initialFilter="paid"
         periodStatus
+        phaseOrder
         showPickupDue
         onView={(row) => {
           const b = byId.get(row.id);

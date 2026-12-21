@@ -42,3 +42,23 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Failed" }, { status: 500 });
   }
 }
+
+/** Hide one tour listing. The row stays stored; it leaves the public tours page. */
+export async function DELETE(request: Request) {
+  const session = await requireAdminApi();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const id = new URL(request.url).searchParams.get("id")?.trim() || "";
+  if (!id) return NextResponse.json({ error: "Tour not found" }, { status: 400 });
+  try {
+    const updated = await prisma.tourListing.updateMany({
+      where: { OR: [{ id }, { slug: id }] },
+      data: { status: "HIDDEN" },
+    });
+    if (!updated.count) return NextResponse.json({ error: "Tour not found" }, { status: 404 });
+    const { clearToursPageCache } = await import("@/lib/server/tours-page");
+    clearToursPageCache();
+    return NextResponse.json({ ok: true });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Delete failed" }, { status: 500 });
+  }
+}

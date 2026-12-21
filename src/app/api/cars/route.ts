@@ -477,6 +477,15 @@ export async function POST(req: Request) {
         console.warn("[cars POST] attachNewCarToOnExtras", error);
       }
 
+      if (tourListing) {
+        try {
+          const { assignTourListingNumber } = await import("@/lib/server/tour-listing-numbers");
+          await assignTourListingNumber([car.id]);
+        } catch (error) {
+          console.warn("[cars POST] tour number", error);
+        }
+      }
+
       return NextResponse.json(
         {
           ...car,
@@ -554,6 +563,15 @@ export async function POST(req: Request) {
         });
       } catch (error) {
         console.warn("[cars POST file] attachNewCarToOnExtras", error);
+      }
+
+      if (tourListing) {
+        try {
+          const { assignTourListingNumber } = await import("@/lib/server/tour-listing-numbers");
+          await assignTourListingNumber([fileCar.id]);
+        } catch (error) {
+          console.warn("[cars POST file] tour number", error);
+        }
       }
       return NextResponse.json(
         {

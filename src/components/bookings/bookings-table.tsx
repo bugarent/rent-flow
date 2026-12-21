@@ -190,7 +190,7 @@ export function BookingsTable({
   labelEndedBookings?: boolean;
   /** Active bookings follow the rental dates: upcoming, in progress, completed. */
   periodStatus?: boolean;
-  /** Tour rows only: in progress first, then upcoming (active), then completed. Needs `periodStatus`. */
+  /** In progress first, then upcoming (active), then completed. Needs `periodStatus`. */
   phaseOrder?: boolean;
   /** Partner list: total price and the amount due when the car is picked up. */
   showPickupDue?: boolean;
