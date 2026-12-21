@@ -240,6 +240,7 @@ export function PhoneCountryField({
   onIso2Change,
   onNationalChange,
   children,
+  tone = "light",
 }: {
   label: string;
   iso2: string;
@@ -249,6 +250,8 @@ export function PhoneCountryField({
   onIso2Change: (iso2: string) => void;
   onNationalChange: (national: string) => void;
   children?: ReactNode;
+  /** "dark" = label and hint text for a dark card; the inputs stay white. */
+  tone?: "light" | "dark";
 }) {
   const { dictionary } = useSurfaceDictionary();
   const t = dictionary.partner;
@@ -256,7 +259,7 @@ export function PhoneCountryField({
 
   return (
     <div className="block text-slate-900">
-      <p className="text-sm font-semibold text-slate-800">
+      <p className={cn("text-sm font-semibold", tone === "dark" ? "text-white/90" : "text-slate-800")}>
         {label}
         {required ? <span className="text-red-500"> *</span> : null}
       </p>
@@ -281,7 +284,7 @@ export function PhoneCountryField({
         />
       </div>
       {preview ? (
-        <p className="mt-1 text-xs font-normal text-slate-500">
+        <p className={cn("mt-1 text-xs font-normal", tone === "dark" ? "text-white/65" : "text-slate-500")}>
           {t.savedAs.replace("{phone}", preview).replace("{country}", worldCountryName(iso2))}
         </p>
       ) : null}

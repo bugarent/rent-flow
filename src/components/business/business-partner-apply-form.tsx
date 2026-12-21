@@ -35,7 +35,7 @@ type InvalidField =
   | "country";
 
 const inputBase =
-  "mt-1 w-full rounded-md border px-3 py-2.5 text-sm font-normal outline-none transition lg:py-1.5";
+  "mt-1 w-full rounded-md border bg-white px-3 py-2.5 text-sm font-normal text-slate-900 outline-none transition lg:py-1.5";
 
 const COUNTRY_COPY: Record<string, { label: string; placeholder: string; required: string }> = {
   en: {
@@ -252,12 +252,12 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
 
   return (
     <form
-      className="mt-8 grid gap-4 rounded-2xl border border-white/40 bg-white/95 p-5 shadow-xl backdrop-blur-sm sm:p-6 lg:mt-3 lg:grid-cols-3 lg:gap-x-5 lg:p-4"
+      className="mt-8 grid gap-4 rounded-2xl border border-white/15 bg-[#0b1f4b]/75 p-5 text-white shadow-2xl backdrop-blur-md sm:p-6 lg:mt-3 lg:grid-cols-3 lg:gap-x-5 lg:p-4"
       onSubmit={(ev) => void onSubmit(ev)}
       noValidate
     >
       <div className="space-y-4 lg:space-y-2">
-      <label className="block text-sm font-semibold text-slate-700">
+      <label className="block text-sm font-semibold text-white/90">
         {t.fullName}
         <input
           name="fullName"
@@ -271,7 +271,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
           aria-invalid={isBad("fullName") || undefined}
         />
       </label>
-      <label className="block text-sm font-semibold text-slate-700">
+      <label className="block text-sm font-semibold text-white/90">
         {t.email}
         <input
           name="email"
@@ -287,7 +287,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
           aria-invalid={isBad("email") || undefined}
         />
       </label>
-      <label className="block text-sm font-semibold text-slate-700">
+      <label className="block text-sm font-semibold text-white/90">
         {t.password}
         <div className="relative mt-1">
           <input
@@ -314,9 +314,9 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
-        <span className="mt-1 block text-xs font-normal text-slate-500">{t.passwordHint}</span>
+        <span className="mt-1 block text-xs font-normal text-white/65">{t.passwordHint}</span>
       </label>
-      <label className="block text-sm font-semibold text-slate-700">
+      <label className="block text-sm font-semibold text-white/90">
         {t.passwordConfirm}
         <div className="relative mt-1">
           <input
@@ -350,6 +350,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
       <div>
         <PhoneCountryField
           label={t.phone.replace(/\s*\*$/, "")}
+          tone="dark"
           iso2={phoneIso2}
           national={phoneNational}
           required
@@ -367,19 +368,19 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
           className={cn(
             "mt-2 rounded-lg border px-2.5 py-2",
             isBad("messengers")
-              ? "border-2 border-red-500 bg-red-50 ring-2 ring-red-200"
-              : "border-slate-200 bg-slate-50/80",
+              ? "border-2 border-red-400 bg-red-500/15 ring-2 ring-red-400/30"
+              : "border-white/20 bg-white/10",
           )}
         >
           <legend
             className={cn(
               "px-1 text-xs font-semibold",
-              isBad("messengers") ? "text-red-600" : "text-slate-700",
+              isBad("messengers") ? "text-red-300" : "text-white/90",
             )}
           >
             {t.messengersLabel}
           </legend>
-          <p className="mb-1.5 text-[11px] font-normal leading-snug text-slate-500">
+          <p className="mb-1.5 text-[11px] font-normal leading-snug text-white/65">
             {t.messengersHint}
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -432,7 +433,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
             })}
           </div>
           {isBad("messengers") ? (
-            <span className="mt-1.5 block text-[11px] font-semibold text-red-600">
+            <span className="mt-1.5 block text-[11px] font-semibold text-red-300">
               {t.messengersRequired}
             </span>
           ) : null}
@@ -443,7 +444,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
         <p
           className={cn(
             "mb-2 text-sm font-semibold",
-            isBad("category") ? "text-red-600" : "text-slate-700",
+            isBad("category") ? "text-red-300" : "text-white/90",
           )}
         >
           {t.categoryLabel}
@@ -463,7 +464,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
                   ? "border-[#1d6fe8] bg-[#1d6fe8] text-white"
                   : isBad("category")
                     ? "border-red-400 bg-red-50 text-red-700"
-                    : "border-slate-200 bg-slate-50 text-slate-700 hover:border-sky-300",
+                    : "border-white/25 bg-white/10 text-white hover:border-sky-300",
               )}
             >
               {item}
@@ -483,6 +484,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
         locale={locale}
         invalid={isBad("country")}
         label={countryCopy.label}
+        tone="dark"
         placeholder={countryCopy.placeholder}
         required
       />
@@ -490,7 +492,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
         <p
           className={cn(
             "mb-1 text-sm font-semibold",
-            isBad("website") ? "text-red-600" : "text-slate-700",
+            isBad("website") ? "text-red-300" : "text-white/90",
           )}
         >
           {t.websiteOptional}
@@ -507,15 +509,15 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
             }}
             placeholder={noWebsite ? "" : "https://"}
             className={cn(
-              "w-full flex-1 rounded-md border px-3 py-2.5 text-sm lg:py-1.5 font-normal disabled:bg-slate-50 disabled:text-slate-400",
+              "w-full flex-1 rounded-md border bg-white px-3 py-2.5 text-sm text-slate-900 lg:py-1.5 font-normal disabled:bg-slate-50 disabled:text-slate-400",
               isBad("website") ? inputBad : "border-slate-300",
             )}
             aria-invalid={isBad("website") || undefined}
           />
           <label
             className={cn(
-              "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 sm:whitespace-nowrap lg:px-2 lg:py-1.5 lg:text-xs",
-              noWebsite ? "border-[#1d6fe8]" : "border-slate-200",
+              "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border bg-white/10 px-3 py-2.5 text-sm font-semibold text-white sm:whitespace-nowrap lg:px-2 lg:py-1.5 lg:text-xs",
+              noWebsite ? "border-[#1d6fe8]" : "border-white/25",
             )}
           >
             <input
@@ -539,7 +541,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
         <p
           className={cn(
             "mb-1 text-sm font-semibold",
-            isBad("referralCode") ? "text-red-600" : "text-slate-700",
+            isBad("referralCode") ? "text-red-300" : "text-white/90",
           )}
         >
           {t.referralCodeLabel}
@@ -560,15 +562,15 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
             placeholder={autoReferralCode ? "" : t.referralCodePlaceholder}
             autoComplete="off"
             className={cn(
-              "w-full flex-1 rounded-md border px-3 py-2.5 text-sm lg:py-1.5 font-normal uppercase tracking-wide disabled:bg-slate-50 disabled:text-slate-400",
+              "w-full flex-1 rounded-md border bg-white px-3 py-2.5 text-sm text-slate-900 lg:py-1.5 font-normal uppercase tracking-wide disabled:bg-slate-50 disabled:text-slate-400",
               isBad("referralCode") ? inputBad : "border-slate-300",
             )}
             aria-invalid={isBad("referralCode") || undefined}
           />
           <label
             className={cn(
-              "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-700 sm:whitespace-nowrap lg:px-2 lg:py-1.5 lg:text-xs",
-              autoReferralCode ? "border-[#1d6fe8]" : "border-slate-200",
+              "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-md border bg-white/10 px-3 py-2.5 text-sm font-semibold text-white sm:whitespace-nowrap lg:px-2 lg:py-1.5 lg:text-xs",
+              autoReferralCode ? "border-[#1d6fe8]" : "border-white/25",
             )}
           >
             <input
@@ -590,33 +592,33 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
         </div>
         {!autoReferralCode ? (
           <>
-            <span className="mt-1 block text-xs font-normal text-slate-500">{t.referralCodeHint}</span>
+            <span className="mt-1 block text-xs font-normal text-white/65">{t.referralCodeHint}</span>
             {codeHint === "checking" ? (
-              <span className="mt-1 block text-xs text-slate-500">{t.codeChecking}</span>
+              <span className="mt-1 block text-xs text-white/65">{t.codeChecking}</span>
             ) : null}
             {codeHint === "ok" ? (
-              <span className="mt-1 block text-xs font-semibold text-emerald-700">{t.codeAvailable}</span>
+              <span className="mt-1 block text-xs font-semibold text-emerald-300">{t.codeAvailable}</span>
             ) : null}
             {codeHint === "taken" ? (
-              <span className="mt-1 block text-xs font-semibold text-rose-600">{t.codeTaken}</span>
+              <span className="mt-1 block text-xs font-semibold text-rose-300">{t.codeTaken}</span>
             ) : null}
             {codeHint === "invalid" ? (
-              <span className="mt-1 block text-xs font-semibold text-rose-600">{t.codeInvalid}</span>
+              <span className="mt-1 block text-xs font-semibold text-rose-300">{t.codeInvalid}</span>
             ) : null}
           </>
         ) : (
-          <span className="mt-1 block text-xs font-normal text-slate-500">{t.autoReferralCodeHint}</span>
+          <span className="mt-1 block text-xs font-normal text-white/65">{t.autoReferralCodeHint}</span>
         )}
       </div>
-      <label className="block text-sm font-semibold text-slate-700">
+      <label className="block text-sm font-semibold text-white/90">
         {t.notesOptional}
         <textarea
           name="notes"
           rows={3}
-          className="mt-1 w-full resize-none rounded-md border border-slate-300 px-3 py-2 text-sm font-normal lg:py-1.5"
+          className="mt-1 w-full resize-none rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900 lg:py-1.5"
         />
       </label>
-      {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
+      {error ? <p className="text-sm font-semibold text-rose-300">{error}</p> : null}
       <button
         type="submit"
         disabled={

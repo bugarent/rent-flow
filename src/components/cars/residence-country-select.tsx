@@ -95,7 +95,10 @@ export function ResidenceCountrySelect({
   label,
   placeholder,
   required = false,
+  tone = "light",
 }: {
+  /** "dark" = label text for a dark card; the field itself stays white. */
+  tone?: "light" | "dark";
   /** ISO 3166-1 alpha-2, or empty when unset. */
   valueIso2: string;
   onChange: (iso2: string, name: string) => void;
@@ -263,7 +266,18 @@ export function ResidenceCountrySelect({
 
   return (
     <div ref={rootRef} className="relative w-full">
-      <p className={cn("mb-1 text-sm font-semibold", invalid ? "text-red-700" : "text-slate-700")}>
+      <p
+        className={cn(
+          "mb-1 text-sm font-semibold",
+          tone === "dark"
+            ? invalid
+              ? "text-red-300"
+              : "text-white/90"
+            : invalid
+              ? "text-red-700"
+              : "text-slate-700",
+        )}
+      >
         {label}
         {required ? <span className="text-[#e11d48]"> *</span> : null}
       </p>
