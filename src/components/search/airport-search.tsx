@@ -31,7 +31,10 @@ import {
 import { cn } from "@/lib/utils";
 import { knownText } from "@/lib/i18n/known-record-text";
 import { worldCountryName } from "@/lib/catalog/world-countries";
-import { placeLabel, regionName } from "@/lib/i18n/place-label";
+import { cityDisplayName, placeLabel, regionName } from "@/lib/i18n/place-label";
+import { HeroModeTabs, HeroQuickPills, type HeroSearchMode } from "@/components/search/hero-search-parts";
+import { HeroToursSearch } from "@/components/search/hero-tours-search";
+import { warmTourPlaces } from "@/components/search/use-tour-places";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { useSearchOptions } from "@/components/search/use-search-options";
 import { useCrossBorderReturns } from "@/components/search/use-cross-border-returns";
@@ -121,7 +124,7 @@ function FieldShell({
   return (
     <div
       className={cn(
-        "flex min-h-9 items-center gap-1.5 rounded-lg border px-2 py-1 shadow-[0_1px_2px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-colors sm:min-h-8",
+        "flex min-h-9 items-center gap-1.5 rounded-lg border px-2 py-1 shadow-[0_1px_2px_rgba(15,23,42,0.08)] backdrop-blur-sm transition-colors sm:min-h-8 lg:min-h-11",
         tone === "light"
           ? "border-white/60 bg-white/75 text-slate-800 focus-within:bg-white"
           : "border-white/70 bg-[#0b1f4b]/55 text-white focus-within:border-white focus-within:bg-[#0b1f4b]/70",
@@ -807,6 +810,7 @@ export function AirportSearch({
   const pendingCategorySlug = usePendingHomeCategorySlug();
   const pendingCategoryName = usePendingHomeCategoryName();
   const [searchAttention, setSearchAttention] = useState(false);
+  const [mode, setMode] = useState<HeroSearchMode>("cars");
 
   useEffect(() => {
     const onFocus = () => {
@@ -1068,6 +1072,42 @@ export function AirportSearch({
     if (href) prefetchFullRoute(router, href);
   };
 
+  /** Up to six one-tap places under the bar: the admin's popular airports first, then the biggest places. */
+  const quickPills = useMemo(() => {
+    const byCode = new Map(locationChoices.map((choice) => [choice.value.toUpperCase(), choice]));
+    const ordered: LocationChoice[] = [];
+    const seen = new Set<string>();
+    const add = (choice: LocationChoice | undefined) => {
+      if (!choice || seen.has(choice.value.toUpperCase())) return;
+      seen.add(choice.value.toUpperCase());
+      ordered.push(choice);
+    };
+    for (const code of popularKey.split(",")) add(byCode.get(code));
+    for (const choice of locationChoices) {
+      if (choice.kind !== "city") add(choice);
+    }
+    // One place per country per round, so the pills span the world rather than one country.
+    const queues = new Map<string, LocationChoice[]>();
+    for (const choice of ordered) {
+      const iso = String(choice.countryIso2 || "").toUpperCase();
+      queues.set(iso, [...(queues.get(iso) ?? []), choice]);
+    }
+    const picked: Array<{ key: string; label: string }> = [];
+    const labels = new Set<string>();
+    while (picked.length < 6 && [...queues.values()].some((q) => q.length)) {
+      for (const queue of queues.values()) {
+        const choice = queue.shift();
+        if (!choice || picked.length >= 6) continue;
+        const city = findSearchPlace(choice.value)?.cityName;
+        const label = city ? cityDisplayName(locale, city) : choice.label;
+        if (labels.has(label)) continue;
+        labels.add(label);
+        picked.push({ key: choice.value, label });
+      }
+    }
+    return picked;
+  }, [locationChoices, popularKey, locale]);
+
   const fieldClass =
     "w-full min-w-0 bg-transparent text-sm font-medium text-white outline-none placeholder:text-white/70 [appearance:auto]";
   const labelClass =
@@ -1078,32 +1118,20 @@ export function AirportSearch({
   return (
     <div
       className={cn(
-        "box-border w-full min-w-0 max-w-full overflow-x-clip rounded-2xl border border-white/30 bg-[#0b1f4b]/20 px-2.5 pb-1.5 pt-3 text-white shadow-xl backdrop-blur-[2px] transition-[box-shadow,border-color] sm:px-3 sm:pb-2 sm:pt-3.5",
+        "box-border w-full min-w-0 max-w-full overflow-x-clip rounded-2xl border border-white/30 bg-[#0b1f4b]/45 px-2.5 pb-2.5 pt-3 text-white shadow-xl backdrop-blur-md transition-[box-shadow,border-color] sm:px-3 sm:pb-3 sm:pt-3.5 lg:px-4 lg:pb-3.5 lg:pt-4",
         searchAttention &&
           "border-emerald-300 shadow-[0_0_0_3px_rgba(52,211,153,0.55),0_8px_28px_rgba(15,23,42,0.35)] animate-[home-search-pulse_1.1s_ease-in-out_3]",
       )}
     >
-      <div
-        aria-label={`${dictionary.home.searchModeCars} / ${dictionary.home.searchModeTours}`}
-        className="mb-3.5 flex w-full items-center justify-center gap-3 sm:mb-4 sm:gap-4"
-      >
-        <span
-          aria-current="page"
-          className="box-border inline-flex min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 items-center justify-center truncate rounded-lg border border-white bg-[#166534]/55 px-2.5 py-2.5 text-xs font-extrabold tracking-wide text-white shadow-sm sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]"
-        >
-          {dictionary.home.searchModeCars}
-        </span>
-        <Link
-          href="/tours"
-          onPointerEnter={() => prefetchFullRoute(router, "/tours")}
-          onFocus={() => prefetchFullRoute(router, "/tours")}
-          onTouchStart={() => prefetchFullRoute(router, "/tours")}
-          className="box-border inline-flex min-h-10 w-[45%] max-w-[45%] min-w-0 shrink-0 items-center justify-center truncate rounded-lg border border-white bg-[#0b1f4b]/45 px-2.5 py-2.5 text-xs font-extrabold tracking-wide text-white/95 hover:bg-[#0b1f4b]/60 sm:min-h-11 sm:px-3 sm:py-2.5 sm:text-[13px]"
-        >
-          {dictionary.home.searchModeTours}
-        </Link>
-      </div>
+      <HeroModeTabs
+        mode={mode}
+        onChange={setMode}
+        carsLabel={dictionary.home.searchModeCars}
+        toursLabel={dictionary.home.searchModeTours}
+        onToursIntent={warmTourPlaces}
+      />
 
+      {mode === "tours" ? <HeroToursSearch ctaClassName={ctaButtonClass} /> : (
       <form onSubmit={submit}>
       {categoryHint ? (
         <p
@@ -1118,9 +1146,9 @@ export function AirportSearch({
       ) : null}
 
       <>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex min-w-0 flex-col gap-1.5">
-              <div className="min-w-0">
+          <div className="flex flex-col gap-1.5 lg:flex-row lg:flex-wrap lg:items-end lg:gap-x-2 lg:gap-y-1">
+            <div className="flex min-w-0 flex-col gap-1.5 lg:contents">
+              <div className="min-w-0 lg:flex-[1.5_1_0%]">
                 <span className={labelClass}>{dictionary.home.pickupLocation}</span>
                 <FieldShell tone="light" icon={<PlaneTakeoff className="h-3.5 w-3.5" />}>
                   <LocationPicker
@@ -1138,7 +1166,7 @@ export function AirportSearch({
               </div>
 
               {pickupIsCity ? (
-                <label className="block min-w-0">
+                <label className="block min-w-0 lg:flex-1">
                   <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
                     <input
                       type="text"
@@ -1153,7 +1181,7 @@ export function AirportSearch({
                 </label>
               ) : null}
 
-              <div className="flex min-h-7 items-center gap-x-1 pe-0.5 ps-0.5">
+              <div className="flex min-h-7 items-center gap-x-1 pe-0.5 ps-0.5 lg:order-last lg:basis-full">
                 <label className="flex max-w-full cursor-pointer items-center gap-1.5 px-0.5">
                   <input
                     type="checkbox"
@@ -1177,7 +1205,7 @@ export function AirportSearch({
               </div>
 
               {differentDropoff ? (
-                <div className="min-w-0">
+                <div className="min-w-0 lg:flex-[1.5_1_0%]">
                   <span className={labelClass}>{dictionary.home.dropoffLocation}</span>
                   <FieldShell tone="light" icon={<MapPin className="h-3.5 w-3.5" />}>
                     <LocationPicker
@@ -1196,7 +1224,7 @@ export function AirportSearch({
               ) : null}
 
               {differentDropoff && dropoffIsCity ? (
-                <label className="block min-w-0">
+                <label className="block min-w-0 lg:flex-1">
                   <FieldShell icon={<MapPin className="h-3.5 w-3.5" />}>
                     <input
                       type="text"
@@ -1212,7 +1240,7 @@ export function AirportSearch({
               ) : null}
             </div>
 
-            <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2">
+            <div className="grid min-w-0 grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2 lg:flex-[2.4_1_0%]">
               <label className="block min-w-0">
                 <span className={labelClass}>{dictionary.home.pickupDateShort}</span>
                 <DateTimeField
@@ -1239,15 +1267,14 @@ export function AirportSearch({
                 />
               </label>
             </div>
-          </div>
 
-          <div className="mt-1.5 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
+          <div className="mt-1.5 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center lg:mt-0 lg:flex-none">
             <button
               type="submit"
               onPointerEnter={prefetchSearch}
               onFocus={prefetchSearch}
               onTouchStart={prefetchSearch}
-              className={`${ctaButtonClass} ${showIndividualBooking ? "sm:flex-1" : "sm:max-w-[50%]"}`}
+              className={`${ctaButtonClass} ${showIndividualBooking ? "sm:flex-1" : "sm:max-w-[50%]"} lg:min-h-11 lg:w-auto lg:min-w-[11rem] lg:max-w-none lg:flex-none`}
             >
               {dictionary.home.searchCta}
             </button>
@@ -1259,12 +1286,19 @@ export function AirportSearch({
                   setCustomBookingMounted(true);
                   setCustomBookingOpen(true);
                 }}
-                className={`${ctaButtonClass} sm:flex-1`}
+                className={`${ctaButtonClass} sm:flex-1 lg:min-h-11 lg:w-auto lg:flex-none`}
               >
                 {dictionary.home.customCta}
               </button>
             ) : null}
           </div>
+          </div>
+          <HeroQuickPills
+            items={quickPills}
+            activeKey={pickup}
+            onPick={(code) => setPickup(code)}
+            ariaLabel={dictionary.home.pickupLocation}
+          />
       </>
 
       {calendarField ? (
@@ -1294,6 +1328,7 @@ export function AirportSearch({
         />
       ) : null}
       </form>
+      )}
     </div>
   );
 }

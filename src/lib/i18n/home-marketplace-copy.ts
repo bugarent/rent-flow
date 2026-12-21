@@ -5,6 +5,8 @@
  */
 
 export type HomeMarketplaceCopy = {
+  heroBadge: string;
+  actionCards: ReadonlyArray<{ title: string; body: string; cta: string }>;
   heroSubtitle: string;
   valueItems: ReadonlyArray<{ title: string; body: string }>;
   airportsEyebrow: string;
@@ -22,6 +24,12 @@ export type HomeMarketplaceCopy = {
 };
 
 const EN: HomeMarketplaceCopy = {
+  heroBadge: "Worldwide Airports & Cities • Car Rental & Tours",
+  actionCards: [
+    { title: "Airport car rental", body: "Pick up at the terminal and return at another airport or city.", cta: "Search cars" },
+    { title: "Plan & book tours", body: "Browse excursions and day trips, or ask for a custom itinerary.", cta: "Explore tours" },
+    { title: "Destinations worldwide", body: "Airports and cities in many countries, on one platform.", cta: "View locations" },
+  ],
   heroSubtitle:
     "Pick up at airports and in cities worldwide, return somewhere else if you like, and add curated tours — all in one place.",
   valueItems: [
@@ -50,6 +58,12 @@ const EN: HomeMarketplaceCopy = {
 };
 
 const KA: HomeMarketplaceCopy = {
+  heroBadge: "მსოფლიო აეროპორტები და ქალაქები • მანქანები და ტურები",
+  actionCards: [
+    { title: "მანქანა აეროპორტში", body: "აიღეთ მანქანა ტერმინალთან და დააბრუნეთ სხვა აეროპორტში ან ქალაქში.", cta: "მანქანების ძებნა" },
+    { title: "დაგეგმეთ და დაჯავშნეთ ტურები", body: "ექსკურსიები და დღიური ტურები, ან ინდივიდუალური მარშრუტი.", cta: "ტურების ნახვა" },
+    { title: "მიმართულებები მსოფლიოში", body: "აეროპორტები და ქალაქები მრავალ ქვეყანაში, ერთ პლატფორმაზე.", cta: "ლოკაციები" },
+  ],
   heroSubtitle:
     "აიღეთ მანქანა მსოფლიოს აეროპორტებსა და ქალაქებში, დააბრუნეთ სხვა ადგილას და დაამატეთ საუკეთესო ტურები — ყველაფერი ერთ სივრცეში.",
   valueItems: [
@@ -78,6 +92,12 @@ const KA: HomeMarketplaceCopy = {
 };
 
 const RU: HomeMarketplaceCopy = {
+  heroBadge: "Аэропорты и города мира • Аренда авто и туры",
+  actionCards: [
+    { title: "Авто в аэропорту", body: "Заберите авто у терминала и верните в другом аэропорту или городе.", cta: "Найти авто" },
+    { title: "Планируйте и бронируйте туры", body: "Экскурсии и однодневные туры или индивидуальный маршрут.", cta: "Смотреть туры" },
+    { title: "Направления по всему миру", body: "Аэропорты и города во многих странах на одной платформе.", cta: "Локации" },
+  ],
   heroSubtitle:
     "Забирайте авто в аэропортах и городах по всему миру, возвращайте в другом месте и добавляйте лучшие туры — всё в одном сервисе.",
   valueItems: [
@@ -106,6 +126,12 @@ const RU: HomeMarketplaceCopy = {
 };
 
 const DE: HomeMarketplaceCopy = {
+  heroBadge: "Flughäfen & Städte weltweit • Mietwagen & Touren",
+  actionCards: [
+    { title: "Mietwagen am Flughafen", body: "Am Terminal abholen und an einem anderen Flughafen oder in einer Stadt zurückgeben.", cta: "Autos suchen" },
+    { title: "Touren planen & buchen", body: "Ausflüge und Tagestouren entdecken oder eine individuelle Route anfragen.", cta: "Touren ansehen" },
+    { title: "Reiseziele weltweit", body: "Flughäfen und Städte in vielen Ländern auf einer Plattform.", cta: "Standorte" },
+  ],
   heroSubtitle:
     "Holen Sie Ihr Auto an Flughäfen und in Städten weltweit ab, geben Sie es woanders zurück und buchen Sie ausgewählte Touren — alles an einem Ort.",
   valueItems: [
@@ -134,6 +160,12 @@ const DE: HomeMarketplaceCopy = {
 };
 
 const ES: HomeMarketplaceCopy = {
+  heroBadge: "Aeropuertos y ciudades del mundo • Coches y tours",
+  actionCards: [
+    { title: "Alquiler en el aeropuerto", body: "Recoge en la terminal y devuelve en otro aeropuerto o ciudad.", cta: "Buscar coches" },
+    { title: "Planifica y reserva tours", body: "Explora excursiones y rutas de un día, o pide un itinerario a medida.", cta: "Ver tours" },
+    { title: "Destinos en todo el mundo", body: "Aeropuertos y ciudades de muchos países en una sola plataforma.", cta: "Ver ubicaciones" },
+  ],
   heroSubtitle:
     "Recoge tu coche en aeropuertos y ciudades de todo el mundo, devuélvelo en otro lugar si quieres y añade tours seleccionados — todo en un solo sitio.",
   valueItems: [
@@ -162,6 +194,12 @@ const ES: HomeMarketplaceCopy = {
 };
 
 const FR: HomeMarketplaceCopy = {
+  heroBadge: "Aéroports et villes du monde • Voitures et visites",
+  actionCards: [
+    { title: "Location à l’aéroport", body: "Récupérez à l’aérogare et rendez dans un autre aéroport ou une autre ville.", cta: "Chercher une voiture" },
+    { title: "Planifiez et réservez vos visites", body: "Excursions et sorties à la journée, ou itinéraire sur mesure.", cta: "Voir les visites" },
+    { title: "Destinations dans le monde", body: "Aéroports et villes de nombreux pays sur une seule plateforme.", cta: "Voir les lieux" },
+  ],
   heroSubtitle:
     "Récupérez votre voiture dans les aéroports et les villes du monde entier, rendez-la ailleurs si vous le souhaitez et ajoutez des visites sélectionnées — tout au même endroit.",
   valueItems: [
@@ -190,6 +228,12 @@ const FR: HomeMarketplaceCopy = {
 };
 
 const IT: HomeMarketplaceCopy = {
+  heroBadge: "Aeroporti e città nel mondo • Auto e tour",
+  actionCards: [
+    { title: "Noleggio in aeroporto", body: "Ritira al terminal e restituisci in un altro aeroporto o città.", cta: "Cerca auto" },
+    { title: "Pianifica e prenota tour", body: "Escursioni e gite di un giorno, o un itinerario su misura.", cta: "Scopri i tour" },
+    { title: "Destinazioni nel mondo", body: "Aeroporti e città di molti paesi su un’unica piattaforma.", cta: "Vedi le sedi" },
+  ],
   heroSubtitle:
     "Ritira l’auto negli aeroporti e nelle città di tutto il mondo, restituiscila altrove se vuoi e aggiungi tour selezionati — tutto in un unico posto.",
   valueItems: [

@@ -3,6 +3,7 @@ import { CategorySlider } from "@/components/landing/category-slider";
 import { PopularAirports } from "@/components/landing/popular-airports";
 import { GoogleReviewsCarousel } from "@/components/landing/google-reviews-carousel";
 import { HowItWorksPanel, WhyChooseUsPanel } from "@/components/landing/why-and-how";
+import { HomeActionCards } from "@/components/landing/home-action-cards";
 import { HomeFeaturedTours } from "@/components/landing/home-featured-tours";
 import { HomePartnerCta } from "@/components/landing/home-partner-cta";
 import { HomeValueStrip } from "@/components/landing/home-value-strip";
@@ -160,6 +161,7 @@ export async function HomeBelowFold() {
     <>
       {popularAirports.length ? <JsonLd data={placesJsonLd} /> : null}
       <HomeValueStrip />
+      <HomeActionCards />
       <PopularAirports
         layout={airportsLayout}
         airports={rankedAirports.map((a, index) => ({
