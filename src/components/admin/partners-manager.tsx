@@ -890,9 +890,13 @@ export function PartnersManager({
                                   {p.partnerCodeLabel}
                                 </button>
                               ) : (
-                                <span className="block text-[10px] font-semibold text-slate-500">
+                                <button
+                                  type="button"
+                                  onClick={() => openDetail(p.id)}
+                                  className="block text-left text-sm font-extrabold text-sky-800 hover:underline"
+                                >
                                   {p.partnerCodeLabel}
-                                </span>
+                                </button>
                               )
                             ) : mode === "queue" ? (
                               <button
@@ -902,20 +906,6 @@ export function PartnersManager({
                               >
                                 Open review
                               </button>
-                            ) : null}
-                            {"sectorBadges" in p && Array.isArray((p as { sectorBadges?: string[] }).sectorBadges) ? (
-                              <span className="mt-0.5 flex flex-wrap gap-0.5">
-                                {((p as { sectorBadges: Array<"fleet" | "tour"> }).sectorBadges)
-                                  .filter((sector) => sector === "tour")
-                                  .map((sector) => (
-                                    <span
-                                      key={sector}
-                                      className="rounded bg-violet-100 px-1 py-0.5 text-[9px] font-bold text-violet-900"
-                                    >
-                                      {t.sectorTour}
-                                    </span>
-                                  ))}
-                              </span>
                             ) : null}
                           </td>
                           )}
@@ -947,9 +937,13 @@ export function PartnersManager({
                               {p.email}
                             </span>
                             {hideId && p.partnerCodeLabel ? (
-                              <span className="block text-[10px] font-semibold text-slate-500">
+                              <button
+                                type="button"
+                                onClick={() => openDetail(p.id)}
+                                className="block text-left text-sm font-extrabold text-sky-800 hover:underline"
+                              >
                                 {p.partnerCodeLabel}
-                              </span>
+                              </button>
                             ) : null}
                           </td>
                           <td className="whitespace-nowrap px-2 py-0.5 align-middle">
@@ -1223,9 +1217,13 @@ export function PartnersManager({
                             {p.partnerCodeLabel}
                           </button>
                         ) : (
-                          <p className="mt-0.5 text-[11px] font-semibold text-slate-500">
+                          <button
+                            type="button"
+                            onClick={() => openDetail(p.id)}
+                            className="mt-0.5 ms-auto block min-h-10 text-end text-sm font-extrabold text-sky-800 hover:underline"
+                          >
                             {p.partnerCodeLabel}
-                          </p>
+                          </button>
                         )
                       ) : mode === "queue" ? (
                         <button
