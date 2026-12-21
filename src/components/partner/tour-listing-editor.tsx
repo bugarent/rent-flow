@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { TourEditorBackdrop } from "@/components/partner/tour-editor-backdrop";
 import { PartnerEurMoneyInput } from "@/components/partner/partner-eur-money-input";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { usePartnerMoney } from "@/components/providers/partner-money-context";
@@ -150,8 +151,9 @@ export function TourListingEditor({
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-3 py-4 sm:px-4">
-      <h1 className="text-2xl font-extrabold text-[#0b1f4b]">
+    <div className="relative isolate mx-auto w-full max-w-3xl space-y-4 px-3 py-4 sm:px-4">
+      <TourEditorBackdrop />
+      <h1 className="w-fit max-w-full rounded-xl bg-white/85 px-3 py-1.5 text-2xl font-extrabold text-[#0b1f4b] shadow-sm backdrop-blur-sm">
         {initial.slug
           ? tourUi(locale, "Edit tour", "ტურის რედაქტირება", "Редактировать тур")
           : tourUi(locale, "Add a tour", "ტურის დამატება", "Добавить тур")}
