@@ -23,7 +23,7 @@ export function HeroModeTabs({
   const active = "border-white bg-[#15803d] shadow-sm";
   const idle = "border-white/70 bg-[#0b1f4b]/45 text-white/95 hover:bg-[#0b1f4b]/65";
   return (
-    <div role="tablist" className="mb-3 flex w-full items-center justify-center gap-3 sm:mb-3.5 lg:justify-start lg:gap-2">
+    <div role="tablist" className="mb-2.5 flex w-full items-center justify-center gap-3 sm:mb-3 lg:justify-start lg:gap-2">
       <button
         type="button"
         role="tab"
@@ -45,47 +45,6 @@ export function HeroModeTabs({
       >
         {toursLabel}
       </button>
-    </div>
-  );
-}
-
-/** Quick destination pills under the search bar; one tap fills the matching field. */
-export function HeroQuickPills({
-  items,
-  activeKey,
-  onPick,
-  ariaLabel,
-}: {
-  items: ReadonlyArray<{ key: string; label: string }>;
-  activeKey?: string;
-  onPick: (key: string) => void;
-  ariaLabel: string;
-}) {
-  if (!items.length) return null;
-  return (
-    <div
-      role="group"
-      aria-label={ariaLabel}
-      className="mt-2.5 flex w-full min-w-0 flex-nowrap gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden"
-    >
-      {items.map((item) => {
-        const on = item.key.toUpperCase() === (activeKey || "").toUpperCase();
-        return (
-          <button
-            key={item.key}
-            type="button"
-            onClick={() => onPick(item.key)}
-            className={cn(
-              "inline-flex min-h-9 shrink-0 items-center rounded-full border px-3.5 text-xs font-bold transition-colors sm:text-[13px]",
-              on
-                ? "border-white bg-white text-[#0b1f4b]"
-                : "border-white/50 bg-[#0b1f4b]/40 text-white hover:bg-[#0b1f4b]/65",
-            )}
-          >
-            {item.label}
-          </button>
-        );
-      })}
     </div>
   );
 }

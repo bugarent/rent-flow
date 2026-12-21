@@ -3,7 +3,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarDays, MapPin } from "lucide-react";
-import { HeroQuickPills } from "@/components/search/hero-search-parts";
 import { useTourPlaces } from "@/components/search/use-tour-places";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { prefetchFullRoute } from "@/lib/client/prefetch-route";
@@ -37,23 +36,6 @@ export function HeroToursSearch({ ctaClassName }: { ctaClassName: string }) {
     () => [...places].sort((a, b) => b.tourCount - a.tourCount || a.label.localeCompare(b.label)),
     [places],
   );
-  // One destination per country per round, so the pills span the world.
-  const pills = useMemo(() => {
-    const queues = new Map<string, typeof sorted>();
-    for (const p of sorted) {
-      const iso = (p.countryIso2 || "").toUpperCase();
-      queues.set(iso, [...(queues.get(iso) ?? []), p]);
-    }
-    const picked: Array<{ key: string; label: string }> = [];
-    while (picked.length < 6 && [...queues.values()].some((q) => q.length)) {
-      for (const queue of queues.values()) {
-        const p = queue.shift();
-        if (p && picked.length < 6) picked.push({ key: p.code, label: placeLabel(locale, p.label) });
-      }
-    }
-    return picked;
-  }, [sorted, locale]);
-
   const href = (code: string, day: string) => {
     const base = code ? tourPlacePath(code) : "/tours";
     return day ? `${base}?date=${encodeURIComponent(day)}` : base;
@@ -112,12 +94,6 @@ export function HeroToursSearch({ ctaClassName }: { ctaClassName: string }) {
           {dictionary.home.tourSearchCta}
         </button>
       </div>
-      <HeroQuickPills
-        items={pills}
-        activeKey={place}
-        onPick={(code) => setPlace(code)}
-        ariaLabel={dictionary.home.tourDestination}
-      />
     </form>
   );
 }

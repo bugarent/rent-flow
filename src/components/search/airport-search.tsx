@@ -31,8 +31,8 @@ import {
 import { cn } from "@/lib/utils";
 import { knownText } from "@/lib/i18n/known-record-text";
 import { worldCountryName } from "@/lib/catalog/world-countries";
-import { cityDisplayName, placeLabel, regionName } from "@/lib/i18n/place-label";
-import { HeroModeTabs, HeroQuickPills, type HeroSearchMode } from "@/components/search/hero-search-parts";
+import { placeLabel, regionName } from "@/lib/i18n/place-label";
+import { HeroModeTabs, type HeroSearchMode } from "@/components/search/hero-search-parts";
 import { HeroToursSearch } from "@/components/search/hero-tours-search";
 import { warmTourPlaces } from "@/components/search/use-tour-places";
 import { CountryFlag } from "@/components/ui/country-flag";
@@ -1072,42 +1072,6 @@ export function AirportSearch({
     if (href) prefetchFullRoute(router, href);
   };
 
-  /** Up to six one-tap places under the bar: the admin's popular airports first, then the biggest places. */
-  const quickPills = useMemo(() => {
-    const byCode = new Map(locationChoices.map((choice) => [choice.value.toUpperCase(), choice]));
-    const ordered: LocationChoice[] = [];
-    const seen = new Set<string>();
-    const add = (choice: LocationChoice | undefined) => {
-      if (!choice || seen.has(choice.value.toUpperCase())) return;
-      seen.add(choice.value.toUpperCase());
-      ordered.push(choice);
-    };
-    for (const code of popularKey.split(",")) add(byCode.get(code));
-    for (const choice of locationChoices) {
-      if (choice.kind !== "city") add(choice);
-    }
-    // One place per country per round, so the pills span the world rather than one country.
-    const queues = new Map<string, LocationChoice[]>();
-    for (const choice of ordered) {
-      const iso = String(choice.countryIso2 || "").toUpperCase();
-      queues.set(iso, [...(queues.get(iso) ?? []), choice]);
-    }
-    const picked: Array<{ key: string; label: string }> = [];
-    const labels = new Set<string>();
-    while (picked.length < 6 && [...queues.values()].some((q) => q.length)) {
-      for (const queue of queues.values()) {
-        const choice = queue.shift();
-        if (!choice || picked.length >= 6) continue;
-        const city = findSearchPlace(choice.value)?.cityName;
-        const label = city ? cityDisplayName(locale, city) : choice.label;
-        if (labels.has(label)) continue;
-        labels.add(label);
-        picked.push({ key: choice.value, label });
-      }
-    }
-    return picked;
-  }, [locationChoices, popularKey, locale]);
-
   const fieldClass =
     "w-full min-w-0 bg-transparent text-sm font-medium text-white outline-none placeholder:text-white/70 [appearance:auto]";
   const labelClass =
@@ -1116,20 +1080,21 @@ export function AirportSearch({
     "mt-1 block text-left text-[10px] font-semibold leading-none text-white/95 [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-[11px]";
 
   return (
+    <div className="w-full min-w-0">
+        <HeroModeTabs
+          mode={mode}
+          onChange={setMode}
+          carsLabel={dictionary.home.searchModeCars}
+          toursLabel={dictionary.home.searchModeTours}
+          onToursIntent={warmTourPlaces}
+        />
     <div
       className={cn(
-        "box-border w-full min-w-0 max-w-full overflow-x-clip rounded-2xl border border-white/30 bg-[#0b1f4b]/45 px-2.5 pb-2.5 pt-3 text-white shadow-xl backdrop-blur-md transition-[box-shadow,border-color] sm:px-3 sm:pb-3 sm:pt-3.5 lg:px-4 lg:pb-3.5 lg:pt-4",
+        "box-border w-full min-w-0 max-w-full overflow-x-clip rounded-2xl border border-white/30 bg-[#0b1f4b]/45 px-2.5 py-2.5 text-white shadow-xl backdrop-blur-md transition-[box-shadow,border-color] sm:px-3 sm:py-3 lg:px-4 lg:py-3.5",
         searchAttention &&
           "border-emerald-300 shadow-[0_0_0_3px_rgba(52,211,153,0.55),0_8px_28px_rgba(15,23,42,0.35)] animate-[home-search-pulse_1.1s_ease-in-out_3]",
       )}
     >
-      <HeroModeTabs
-        mode={mode}
-        onChange={setMode}
-        carsLabel={dictionary.home.searchModeCars}
-        toursLabel={dictionary.home.searchModeTours}
-        onToursIntent={warmTourPlaces}
-      />
 
       {mode === "tours" ? <HeroToursSearch ctaClassName={ctaButtonClass} /> : (
       <form onSubmit={submit}>
@@ -1149,7 +1114,29 @@ export function AirportSearch({
           <div className="flex flex-col gap-1.5 lg:flex-row lg:flex-wrap lg:items-end lg:gap-x-2 lg:gap-y-1">
             <div className="flex min-w-0 flex-col gap-1.5 lg:contents">
               <div className="min-w-0 lg:flex-[1.5_1_0%]">
-                <span className={labelClass}>{dictionary.home.pickupLocation}</span>
+                <div className="mb-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                  <span className={cn(labelClass, "mb-0")}>{dictionary.home.pickupLocation}</span>
+                  <label className="flex max-w-full cursor-pointer items-center gap-1.5">
+                  <input
+                  type="checkbox"
+                  checked={differentDropoff}
+                  onChange={(e) => {
+                  const on = e.target.checked;
+                  setDifferentDropoff(on);
+                  if (!on) {
+                  setDropoff(SAME_AS_PICKUP);
+                  setDropoffAddress("");
+                  } else if (dropoff === SAME_AS_PICKUP) {
+                  setDropoff("");
+                  }
+                  }}
+                  className="h-4 w-4 shrink-0 rounded border-white/50 bg-white/80 text-[#15803d] accent-[#15803d]"
+                  />
+                  <span className="min-w-0 text-[11px] font-semibold text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-xs">
+                  {dictionary.home.differentDropoff}
+                  </span>
+                  </label>
+                </div>
                 <FieldShell tone="light" icon={<PlaneTakeoff className="h-3.5 w-3.5" />}>
                   <LocationPicker
                     tone="light"
@@ -1181,28 +1168,6 @@ export function AirportSearch({
                 </label>
               ) : null}
 
-              <div className="flex min-h-7 items-center gap-x-1 pe-0.5 ps-0.5 lg:order-last lg:basis-full">
-                <label className="flex max-w-full cursor-pointer items-center gap-1.5 px-0.5">
-                  <input
-                    type="checkbox"
-                    checked={differentDropoff}
-                    onChange={(e) => {
-                      const on = e.target.checked;
-                      setDifferentDropoff(on);
-                      if (!on) {
-                        setDropoff(SAME_AS_PICKUP);
-                        setDropoffAddress("");
-                      } else if (dropoff === SAME_AS_PICKUP) {
-                        setDropoff("");
-                      }
-                    }}
-                    className="h-4 w-4 shrink-0 rounded border-white/50 bg-white/80 text-[#15803d] accent-[#15803d]"
-                  />
-                  <span className="min-w-0 text-[11px] font-semibold text-white [text-shadow:0_1px_2px_rgba(2,6,23,0.7)] sm:text-xs">
-                    {dictionary.home.differentDropoff}
-                  </span>
-                </label>
-              </div>
 
               {differentDropoff ? (
                 <div className="min-w-0 lg:flex-[1.5_1_0%]">
@@ -1293,12 +1258,6 @@ export function AirportSearch({
             ) : null}
           </div>
           </div>
-          <HeroQuickPills
-            items={quickPills}
-            activeKey={pickup}
-            onPick={(code) => setPickup(code)}
-            ariaLabel={dictionary.home.pickupLocation}
-          />
       </>
 
       {calendarField ? (
@@ -1329,6 +1288,7 @@ export function AirportSearch({
       ) : null}
       </form>
       )}
+    </div>
     </div>
   );
 }
