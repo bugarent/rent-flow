@@ -27,7 +27,7 @@ export function AdminPartnersSectionTabs({
       tabs={[
         {
           href: `${ADMIN_BASE}/partners`,
-          label: dictionary.nav.partners,
+          label: uiText(locale, "Car partners", "მანქანის პარტნიორები", "Партнёры авто"),
           active: section === "directory",
           badge: partnersBadge,
         },

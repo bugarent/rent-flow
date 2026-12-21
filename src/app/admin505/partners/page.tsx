@@ -118,9 +118,18 @@ export default async function AdminPartnersPage({
   ]);
   const partners = filterDirectoryPartners(partnerRows.partners);
   const tourDirectory = section === "tours";
+  // Car partners and tour partners never share a list or a country chip.
   const visiblePartners = tourDirectory
     ? partners.filter((partner) => (partner.businessSectors || []).includes("tour"))
-    : partners;
+    : partners.filter((partner) => {
+        const sectors = partner.businessSectors || [];
+        return sectors.length === 0 || sectors.includes("fleet");
+      });
+  const countryStatRows = visiblePartners.map((partner) => ({
+    status: partner.status,
+    countryIso2s: partner.countryIso2s,
+    carCount: tourDirectory ? Number(partner.tourCount) || 0 : partner.carCount,
+  }));
 
   return (
     <Suspense
@@ -132,7 +141,7 @@ export default async function AdminPartnersPage({
         <h1 className="mb-2 text-3xl font-extrabold text-[#0b1f4b]">{t.pages.partners.title}</h1>
         <AdminPartnersSectionTabs section={tourDirectory ? "tours" : "directory"} />
         <PartnerCountryStats
-          stats={partnerCountryStats(visiblePartners)}
+          stats={partnerCountryStats(countryStatRows)}
           hint={
             tourDirectory
               ? uiText(locale, "Tour partners / uploaded tours", "ტურ პარტნიორები / ატვირთული ტურები", "Тур-партнёры / загруженные туры")

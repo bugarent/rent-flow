@@ -152,15 +152,15 @@ export function BusinessPartnersShell() {
   const invoicePartners = statsPartners;
 
   const countryOptions = useMemo(() => {
-    const iso2s = new Set<string>([
-      ...settings.countryIso2s,
-      ...partners.map((p) => p.countryIso2).filter(Boolean),
-    ]);
+    // Only countries of business partners — never car or tour partner countries.
+    const iso2s = new Set<string>(
+      [...partners.map((p) => p.countryIso2), country].filter(Boolean),
+    );
     return [...iso2s]
       .filter(Boolean)
       .sort()
       .map((iso2) => ({ iso2, label: worldCountryName(iso2) }));
-  }, [settings.countryIso2s, partners]);
+  }, [partners, country]);
 
   const categoryOptions = useMemo(() => [...BUSINESS_PARTNER_CATEGORIES], []);
 

@@ -371,8 +371,7 @@ export async function loadAdminPartnerRows(): Promise<{
       counts.set(code, (counts.get(code) || 0) + 1);
     }
     partners = partners.map((row) => {
-      const tourOnly = row.businessSectors.includes("tour") && !row.businessSectors.includes("fleet");
-      if (!tourOnly) return row;
+      if (!row.businessSectors.includes("tour")) return row;
       return { ...row, tourCount: counts.get(row.tourCode || "") || 0 };
     });
   } catch (tourError) {
