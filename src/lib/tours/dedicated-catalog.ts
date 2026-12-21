@@ -449,6 +449,12 @@ export function emptyDedicatedTour(locationId = "tbilisi"): DedicatedTour {
   return {
     ...tour,
     description: "",
+    languages: ["English"],
+    includedItems: ["Local guide"],
+    notIncludedItems: ["Personal shopping and souvenirs"],
+    itinerary: ["Colosseum", "Return to the meeting point in Rome"],
+    startPoint: "Hotel pickup or the central meeting point in Rome",
+    endPoint: "Drop-off at the meeting point in Rome",
     tickets: [{ id: "adult", title: "Adult", note: "", priceEur: tour.priceEur, people }],
   };
 }
