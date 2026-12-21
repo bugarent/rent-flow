@@ -10,6 +10,7 @@ import { partnerIdsForTrip, scopeSearchCars } from "@/lib/server/search-results-
 import { loadPublicFileSearchCars } from "@/lib/server/public-file-cars";
 import { cachedSearchRead } from "@/lib/server/search-catalog";
 import { descriptionForPublicPricing, filterExtrasByCarOffers, parseCarDetails } from "@/lib/cars/car-details";
+import { plainCarDescription, slimSearchDescription } from "@/lib/cars/search-description";
 import {
   listingTariffIntervals,
   lookupPartnerMinRentalDays,
@@ -795,7 +796,7 @@ export default async function CarsPage({
               id: car.id,
               name: car.title || `${car.make} ${car.model}`,
               description:
-                car.description?.trim() ||
+                plainCarDescription(car.description) ||
                 `${car.make} ${car.model} ${car.year} for airport car rental.`,
               image: car.photos[0] || null,
               priceEur: car.dailyRateEur,
@@ -813,7 +814,7 @@ export default async function CarsPage({
       <JsonLd data={schemas} />
       {traceEnabled ? <SearchTracePanel rows={trace} /> : null}
       <CarsSearchResults
-      cars={results}
+      cars={results.map((car) => ({ ...car, description: slimSearchDescription(car.description) }))}
       categories={filterCategories}
       extrasCatalog={filterExtras}
       crossBorderFilter={crossBorderFilter}
