@@ -3,6 +3,10 @@ import { CategorySlider } from "@/components/landing/category-slider";
 import { PopularAirports } from "@/components/landing/popular-airports";
 import { GoogleReviewsCarousel } from "@/components/landing/google-reviews-carousel";
 import { HowItWorksPanel, WhyChooseUsPanel } from "@/components/landing/why-and-how";
+import { HomeFeaturedTours } from "@/components/landing/home-featured-tours";
+import { HomePartnerCta } from "@/components/landing/home-partner-cta";
+import { HomeValueStrip } from "@/components/landing/home-value-strip";
+import { loadHomeFeaturedTours } from "@/lib/server/home-featured-tours";
 import { JsonLd } from "@/components/seo/json-ld";
 import { airportLandingHref } from "@/lib/seo/airport-landing-href";
 import {
@@ -115,6 +119,7 @@ export async function HomeBelowFold() {
     infoContent,
     googleReviews,
     bookingCounts,
+    featuredTours,
     { locale },
   ] = await Promise.all([
     readOr(cachedSearchDeliveryAirports, [], SECTION_WAIT_MS),
@@ -124,6 +129,7 @@ export async function HomeBelowFold() {
     readOr(cachedHomepageInfoContent, defaultHomepageInfoContent(), SECTION_WAIT_MS),
     readOr(cachedHomepageGoogleReviews, null, SECTION_WAIT_MS),
     softTimeout(bookingCountsByPickupIata(), new Map<string, number>(), 800),
+    loadHomeFeaturedTours(3).catch(() => []),
     readPreferences(),
   ]);
 
@@ -153,16 +159,7 @@ export async function HomeBelowFold() {
   return (
     <>
       {popularAirports.length ? <JsonLd data={placesJsonLd} /> : null}
-      <CategorySlider
-        categories={categories.map((c) => ({
-          id: c.id,
-          slug: c.slug,
-          name: c.name,
-          details: c.details,
-          imageUrl: c.imageUrl,
-        }))}
-      />
-      <HowItWorksPanel content={infoContent} />
+      <HomeValueStrip />
       <PopularAirports
         layout={airportsLayout}
         airports={rankedAirports.map((a, index) => ({
@@ -176,8 +173,20 @@ export async function HomeBelowFold() {
           countryIso2: airportCountryIso2(a.iata),
         }))}
       />
+      <CategorySlider
+        categories={categories.map((c) => ({
+          id: c.id,
+          slug: c.slug,
+          name: c.name,
+          details: c.details,
+          imageUrl: c.imageUrl,
+        }))}
+      />
+      <HomeFeaturedTours tours={featuredTours} />
+      <HowItWorksPanel content={infoContent} />
       <WhyChooseUsPanel content={infoContent} />
       {googleReviews ? <GoogleReviewsCarousel {...googleReviews} /> : null}
+      <HomePartnerCta />
     </>
   );
 }

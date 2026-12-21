@@ -7,6 +7,7 @@ import type { PopularAirportCard } from "@/lib/catalog/popular-airports";
 import type { PopularAirportsLayout } from "@/lib/catalog/popular-airports-layout";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { airportCarsLabel } from "@/lib/i18n/airport-cars-label";
+import { homeMarketplaceCopy } from "@/lib/i18n/home-marketplace-copy";
 import { CardImage } from "@/components/ui/site-image";
 import { useIntentPrefetch } from "@/lib/client/prefetch-route";
 import { useHomeCountry } from "@/lib/catalog/home-country-store";
@@ -116,6 +117,7 @@ function PopularAirportsCarousel({
   layout?: PopularAirportsLayout;
 }) {
   const { dictionary, locale, dir } = usePreferences();
+  const marketCopy = homeMarketplaceCopy(locale);
   const scroller = useRef<HTMLDivElement>(null);
   const scrolling = useRef(false);
   const [paused, setPaused] = useState(false);
@@ -237,10 +239,16 @@ function PopularAirportsCarousel({
   return (
     <section id="airports" className="relative w-full min-w-0 overflow-x-clip bg-white px-4 py-12 sm:py-16">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-6 flex items-center gap-3 sm:mb-8 sm:gap-4">
-          <h2 className="min-w-0 flex-1 text-2xl font-extrabold text-[#0b1f4b] sm:text-3xl">
-            {dictionary.home.popularAirports}
-          </h2>
+        <div className="mb-6 flex flex-wrap items-end gap-3 sm:mb-8 sm:flex-nowrap sm:gap-4">
+          <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#1d6fe8]">{marketCopy.airportsEyebrow}</p>
+            <h2 className="break-words text-2xl font-extrabold leading-tight text-[#0b1f4b] sm:text-3xl">
+              {dictionary.home.popularAirports}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600 sm:text-base">
+              {marketCopy.airportsSubtitle}
+            </p>
+          </div>
           {overflowing ? (
             <div
               className="ml-auto flex shrink-0 items-center gap-2"

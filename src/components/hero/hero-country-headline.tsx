@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { usePreferences } from "@/components/providers/preferences-context";
 import type { SearchAirportOption } from "@/components/search/airport-search";
 import { useHomeCountry } from "@/lib/catalog/home-country-store";
+import { homeMarketplaceCopy } from "@/lib/i18n/home-marketplace-copy";
 import { countryHeroHeadline, worldHeroHeadline } from "@/lib/seo/country-hero-headline";
 
 /**
@@ -25,23 +26,29 @@ export function HeroCountryHeadline({ places }: { places: SearchAirportOption[] 
   // Before a country is picked: the worldwide title; Georgia's sentence stays for search engines.
   const title = country ? countryTitle : worldHeroHeadline(locale);
   const subtitle = country ? rest.join(" — ") : "";
+  const worldSubtitle = country ? "" : homeMarketplaceCopy(locale).heroSubtitle;
   return (
     <div
       key={country || "world"}
-      className="mx-auto mb-2.5 w-full rounded-2xl border border-white/15 bg-[#0b1f4b]/55 px-4 py-2.5 text-center shadow-lg backdrop-blur-md motion-safe:animate-[rac-fade-in_.35s_ease-out] sm:mb-3 sm:px-6 sm:py-3"
+      className="mx-auto mb-3 w-full px-1 text-center motion-safe:animate-[rac-fade-in_.35s_ease-out] sm:mb-4"
     >
-      <h1 className="text-pretty text-white">
-        <span className="block text-base font-extrabold leading-tight tracking-tight sm:text-xl">
+      <h1 className="text-pretty text-white [text-shadow:0_2px_14px_rgba(2,6,23,0.55)]">
+        <span className="block text-2xl font-extrabold leading-tight tracking-tight sm:text-4xl">
           {title}
         </span>
         {country ? null : <span className="sr-only"> — {text}</span>}
         {subtitle ? <span className="sr-only"> — </span> : null}
         {subtitle ? (
-          <span className="mt-1 block text-xs font-medium leading-snug text-white/85 sm:text-sm">
+          <span className="mt-1.5 block text-sm font-medium leading-snug text-white/90 sm:text-base">
             {subtitle}
           </span>
         ) : null}
       </h1>
+      {worldSubtitle ? (
+        <p className="mx-auto mt-2 max-w-2xl text-sm font-medium leading-snug text-white/90 [text-shadow:0_1px_10px_rgba(2,6,23,0.6)] sm:text-base">
+          {worldSubtitle}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,224 @@
+/**
+ * Copy for the international homepage blocks (hero subtitle, value strip, tours showcase,
+ * partner call-to-action). Locales without a translation fall back to English.
+ * Kept out of the big dictionaries so the homepage never ships the whole Dictionary to the client.
+ */
+
+export type HomeMarketplaceCopy = {
+  heroSubtitle: string;
+  valueItems: ReadonlyArray<{ title: string; body: string }>;
+  airportsEyebrow: string;
+  airportsSubtitle: string;
+  toursEyebrow: string;
+  toursTitle: string;
+  toursSubtitle: string;
+  toursViewAll: string;
+  partnerEyebrow: string;
+  partnerTitle: string;
+  partnerBody: string;
+  partnerBullets: readonly [string, string, string];
+  partnerFleetCta: string;
+  partnerToursCta: string;
+};
+
+const EN: HomeMarketplaceCopy = {
+  heroSubtitle:
+    "Pick up at airports and in cities worldwide, return somewhere else if you like, and add curated tours — all in one place.",
+  valueItems: [
+    { title: "Worldwide coverage", body: "Airports and cities across many countries" },
+    { title: "Transparent terms", body: "Prices, deposit and rules shown before you book" },
+    { title: "Trusted partners", body: "Verified local and international fleets and operators" },
+    { title: "Instant booking", body: "Reserve online in a few minutes" },
+  ],
+  airportsEyebrow: "Destinations",
+  airportsSubtitle: "Collect your car at the airport or in the city, and return it where it suits you.",
+  toursEyebrow: "Tours & experiences",
+  toursTitle: "Featured tours & experiences",
+  toursSubtitle: "Excursions, day trips and activities from trusted local operators — book them alongside your car.",
+  toursViewAll: "View all tours",
+  partnerEyebrow: "For partners",
+  partnerTitle: "Grow your business with RentAirportCars",
+  partnerBody:
+    "Local car fleets and tour operators worldwide: list your vehicles or experiences, reach international travelers and manage bookings in one cabinet.",
+  partnerBullets: [
+    "Reach travelers from around the world",
+    "Set your prices in your own currency",
+    "One simple partner cabinet",
+  ],
+  partnerFleetCta: "List your fleet",
+  partnerToursCta: "List your tours",
+};
+
+const KA: HomeMarketplaceCopy = {
+  heroSubtitle:
+    "აიღეთ მანქანა მსოფლიოს აეროპორტებსა და ქალაქებში, დააბრუნეთ სხვა ადგილას და დაამატეთ საუკეთესო ტურები — ყველაფერი ერთ სივრცეში.",
+  valueItems: [
+    { title: "მსოფლიო გაშუქება", body: "აეროპორტები და ქალაქები მრავალ ქვეყანაში" },
+    { title: "გამჭვირვალე პირობები", body: "ფასი, დეპოზიტი და წესები დაჯავშნამდე ჩანს" },
+    { title: "სანდო პარტნიორები", body: "გადამოწმებული ადგილობრივი და საერთაშორისო პარტნიორები" },
+    { title: "მყისიერი ჯავშანი", body: "დაჯავშნეთ ონლაინ რამდენიმე წუთში" },
+  ],
+  airportsEyebrow: "მიმართულებები",
+  airportsSubtitle: "აიღეთ მანქანა აეროპორტში ან ქალაქში და დააბრუნეთ თქვენთვის მოსახერხებელ ადგილას.",
+  toursEyebrow: "ტურები და გამოცდილებები",
+  toursTitle: "რჩეული ტურები და ექსკურსიები",
+  toursSubtitle: "ექსკურსიები და აქტივობები სანდო ადგილობრივი ოპერატორებისგან — დაჯავშნეთ მანქანასთან ერთად.",
+  toursViewAll: "ყველა ტური",
+  partnerEyebrow: "პარტნიორებისთვის",
+  partnerTitle: "განავითარეთ ბიზნესი RentAirportCars-თან ერთად",
+  partnerBody:
+    "ადგილობრივი ავტოპარკები და ტურ-ოპერატორები მთელი მსოფლიოდან: განათავსეთ მანქანები ან ტურები, მიიღეთ საერთაშორისო მოგზაურები და მართეთ ჯავშნები ერთ კაბინეტში.",
+  partnerBullets: [
+    "მოგზაურები მთელი მსოფლიოდან",
+    "ფასები თქვენს ვალუტაში",
+    "მარტივი პარტნიორის კაბინეტი",
+  ],
+  partnerFleetCta: "ავტოპარკის დამატება",
+  partnerToursCta: "ტურების დამატება",
+};
+
+const RU: HomeMarketplaceCopy = {
+  heroSubtitle:
+    "Забирайте авто в аэропортах и городах по всему миру, возвращайте в другом месте и добавляйте лучшие туры — всё в одном сервисе.",
+  valueItems: [
+    { title: "Покрытие по миру", body: "Аэропорты и города во многих странах" },
+    { title: "Прозрачные условия", body: "Цена, депозит и правила видны до бронирования" },
+    { title: "Надёжные партнёры", body: "Проверенные местные и международные партнёры" },
+    { title: "Мгновенная бронь", body: "Бронируйте онлайн за несколько минут" },
+  ],
+  airportsEyebrow: "Направления",
+  airportsSubtitle: "Получите авто в аэропорту или в городе и верните там, где удобно.",
+  toursEyebrow: "Туры и впечатления",
+  toursTitle: "Избранные туры и экскурсии",
+  toursSubtitle: "Экскурсии и активности от проверенных местных операторов — бронируйте вместе с авто.",
+  toursViewAll: "Все туры",
+  partnerEyebrow: "Для партнёров",
+  partnerTitle: "Развивайте бизнес вместе с RentAirportCars",
+  partnerBody:
+    "Местные автопарки и туроператоры со всего мира: размещайте авто или туры, привлекайте международных путешественников и управляйте бронированиями в одном кабинете.",
+  partnerBullets: [
+    "Путешественники со всего мира",
+    "Цены в вашей валюте",
+    "Простой кабинет партнёра",
+  ],
+  partnerFleetCta: "Добавить автопарк",
+  partnerToursCta: "Добавить туры",
+};
+
+const DE: HomeMarketplaceCopy = {
+  heroSubtitle:
+    "Holen Sie Ihr Auto an Flughäfen und in Städten weltweit ab, geben Sie es woanders zurück und buchen Sie ausgewählte Touren — alles an einem Ort.",
+  valueItems: [
+    { title: "Weltweite Abdeckung", body: "Flughäfen und Städte in vielen Ländern" },
+    { title: "Transparente Bedingungen", body: "Preis, Kaution und Regeln vor der Buchung" },
+    { title: "Vertrauenswürdige Partner", body: "Geprüfte lokale und internationale Anbieter" },
+    { title: "Sofort buchen", body: "Online in wenigen Minuten reservieren" },
+  ],
+  airportsEyebrow: "Reiseziele",
+  airportsSubtitle: "Abholung am Flughafen oder in der Stadt, Rückgabe, wo es Ihnen passt.",
+  toursEyebrow: "Touren & Erlebnisse",
+  toursTitle: "Ausgewählte Touren & Erlebnisse",
+  toursSubtitle: "Ausflüge und Aktivitäten lokaler Anbieter — zusammen mit Ihrem Mietwagen buchbar.",
+  toursViewAll: "Alle Touren",
+  partnerEyebrow: "Für Partner",
+  partnerTitle: "Wachsen Sie mit RentAirportCars",
+  partnerBody:
+    "Lokale Fahrzeugflotten und Tourveranstalter weltweit: Fahrzeuge oder Erlebnisse einstellen, internationale Reisende erreichen und Buchungen in einem Bereich verwalten.",
+  partnerBullets: [
+    "Reisende aus aller Welt",
+    "Preise in Ihrer eigenen Währung",
+    "Ein einfacher Partnerbereich",
+  ],
+  partnerFleetCta: "Flotte eintragen",
+  partnerToursCta: "Touren eintragen",
+};
+
+const ES: HomeMarketplaceCopy = {
+  heroSubtitle:
+    "Recoge tu coche en aeropuertos y ciudades de todo el mundo, devuélvelo en otro lugar si quieres y añade tours seleccionados — todo en un solo sitio.",
+  valueItems: [
+    { title: "Cobertura mundial", body: "Aeropuertos y ciudades en muchos países" },
+    { title: "Condiciones claras", body: "Precio, depósito y normas antes de reservar" },
+    { title: "Socios de confianza", body: "Flotas y operadores locales e internacionales verificados" },
+    { title: "Reserva inmediata", body: "Reserva online en pocos minutos" },
+  ],
+  airportsEyebrow: "Destinos",
+  airportsSubtitle: "Recoge el coche en el aeropuerto o en la ciudad y devuélvelo donde te convenga.",
+  toursEyebrow: "Tours y experiencias",
+  toursTitle: "Tours y experiencias destacados",
+  toursSubtitle: "Excursiones y actividades de operadores locales de confianza — resérvalas junto con tu coche.",
+  toursViewAll: "Ver todos los tours",
+  partnerEyebrow: "Para socios",
+  partnerTitle: "Haz crecer tu negocio con RentAirportCars",
+  partnerBody:
+    "Flotas de coches y operadores de tours de todo el mundo: publica tus vehículos o experiencias, llega a viajeros internacionales y gestiona las reservas en un solo panel.",
+  partnerBullets: [
+    "Viajeros de todo el mundo",
+    "Precios en tu propia moneda",
+    "Un panel de socio sencillo",
+  ],
+  partnerFleetCta: "Añadir tu flota",
+  partnerToursCta: "Añadir tus tours",
+};
+
+const FR: HomeMarketplaceCopy = {
+  heroSubtitle:
+    "Récupérez votre voiture dans les aéroports et les villes du monde entier, rendez-la ailleurs si vous le souhaitez et ajoutez des visites sélectionnées — tout au même endroit.",
+  valueItems: [
+    { title: "Couverture mondiale", body: "Aéroports et villes dans de nombreux pays" },
+    { title: "Conditions transparentes", body: "Prix, caution et règles affichés avant la réservation" },
+    { title: "Partenaires de confiance", body: "Loueurs et opérateurs locaux et internationaux vérifiés" },
+    { title: "Réservation instantanée", body: "Réservez en ligne en quelques minutes" },
+  ],
+  airportsEyebrow: "Destinations",
+  airportsSubtitle: "Récupérez la voiture à l’aéroport ou en ville et rendez-la où cela vous arrange.",
+  toursEyebrow: "Visites et expériences",
+  toursTitle: "Visites et expériences à la une",
+  toursSubtitle: "Excursions et activités d’opérateurs locaux de confiance — à réserver avec votre voiture.",
+  toursViewAll: "Toutes les visites",
+  partnerEyebrow: "Pour les partenaires",
+  partnerTitle: "Développez votre activité avec RentAirportCars",
+  partnerBody:
+    "Loueurs de voitures et opérateurs de visites du monde entier : publiez vos véhicules ou expériences, touchez des voyageurs internationaux et gérez les réservations dans un seul espace.",
+  partnerBullets: [
+    "Des voyageurs du monde entier",
+    "Des prix dans votre devise",
+    "Un espace partenaire simple",
+  ],
+  partnerFleetCta: "Ajouter votre flotte",
+  partnerToursCta: "Ajouter vos visites",
+};
+
+const IT: HomeMarketplaceCopy = {
+  heroSubtitle:
+    "Ritira l’auto negli aeroporti e nelle città di tutto il mondo, restituiscila altrove se vuoi e aggiungi tour selezionati — tutto in un unico posto.",
+  valueItems: [
+    { title: "Copertura mondiale", body: "Aeroporti e città in molti paesi" },
+    { title: "Condizioni trasparenti", body: "Prezzo, cauzione e regole prima di prenotare" },
+    { title: "Partner affidabili", body: "Flotte e operatori locali e internazionali verificati" },
+    { title: "Prenotazione immediata", body: "Prenota online in pochi minuti" },
+  ],
+  airportsEyebrow: "Destinazioni",
+  airportsSubtitle: "Ritira l’auto in aeroporto o in città e restituiscila dove preferisci.",
+  toursEyebrow: "Tour ed esperienze",
+  toursTitle: "Tour ed esperienze in evidenza",
+  toursSubtitle: "Escursioni e attività di operatori locali affidabili — prenotabili insieme all’auto.",
+  toursViewAll: "Tutti i tour",
+  partnerEyebrow: "Per i partner",
+  partnerTitle: "Fai crescere la tua attività con RentAirportCars",
+  partnerBody:
+    "Flotte locali e operatori di tour di tutto il mondo: pubblica i tuoi veicoli o le tue esperienze, raggiungi viaggiatori internazionali e gestisci le prenotazioni in un unico pannello.",
+  partnerBullets: [
+    "Viaggiatori da tutto il mondo",
+    "Prezzi nella tua valuta",
+    "Un pannello partner semplice",
+  ],
+  partnerFleetCta: "Aggiungi la tua flotta",
+  partnerToursCta: "Aggiungi i tuoi tour",
+};
+
+const COPY: Record<string, HomeMarketplaceCopy> = { en: EN, ka: KA, ru: RU, de: DE, es: ES, fr: FR, it: IT };
+
+export function homeMarketplaceCopy(locale: string | null | undefined): HomeMarketplaceCopy {
+  return COPY[locale ?? "en"] ?? EN;
+}
