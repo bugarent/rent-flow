@@ -170,7 +170,7 @@ function websiteOk(value: string) {
 
 function fieldClass(invalid: boolean) {
   return cn(
-    "mt-1 w-full rounded-md border bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none",
+    "mt-1 w-full rounded-md border bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none lg:py-1 lg:text-sm",
     invalid ? "border-red-500 bg-red-50" : "border-[#c5ced8] focus:border-sky-500",
   );
 }
@@ -213,7 +213,6 @@ export function PartnerApplicationForm({
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [businessSectors, setBusinessSectors] = useState<PartnerBusinessSector[]>([]);
-  const [sectorsOpen, setSectorsOpen] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [ok, setOk] = useState(false);
@@ -280,7 +279,6 @@ export function PartnerApplicationForm({
     setError("");
     setShowErrors(true);
     if (Object.values(invalid).some(Boolean)) {
-      if (invalid.sectors) setSectorsOpen(true);
       requestAnimationFrame(() => {
         formRef.current
           ?.querySelector("[data-invalid='true']")
@@ -333,16 +331,16 @@ export function PartnerApplicationForm({
 
   return (
     <div
-      className="fixed inset-0 z-[230] flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[230] flex items-end justify-center bg-black/45 sm:items-center sm:p-3"
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="flex h-[100dvh] max-h-[100dvh] w-full max-w-5xl flex-col xl:max-w-6xl overflow-hidden rounded-none bg-[#f4f7fb] text-slate-900 shadow-2xl sm:h-auto sm:max-h-[94dvh] sm:rounded-2xl"
+        className="flex h-[100dvh] max-h-[100dvh] w-full max-w-5xl flex-col overflow-hidden rounded-none bg-[#f4f7fb] text-slate-900 shadow-2xl sm:h-auto sm:max-h-[98dvh] sm:rounded-2xl lg:max-w-[min(96vw,1320px)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex shrink-0 items-start justify-between border-b bg-white px-4 py-3 sm:px-5">
+        <div className="flex shrink-0 items-center justify-between border-b bg-white px-4 py-2 sm:px-5 lg:py-1">
           <h2 className="min-w-0 flex-1 break-words text-lg font-extrabold text-[#0b1f4b] sm:text-xl">{t.title}</h2>
           <button type="button" className="min-h-10 shrink-0 px-2 text-sm font-semibold text-slate-500" onClick={onClose}>
             {t.close}
@@ -363,121 +361,87 @@ export function PartnerApplicationForm({
             noValidate
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-2 sm:p-3">
             {error ? <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
             <div
               data-invalid={mark("sectors") ? "true" : undefined}
               className={cn(
-                "mb-3 overflow-hidden rounded-xl border shadow-sm",
+                "mb-2 flex flex-col gap-2 rounded-xl border px-3 py-2 shadow-sm lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:py-1.5",
                 mark("sectors") ? "border-red-500 bg-red-50" : "border-slate-200 bg-white",
               )}
             >
-              <button
-                type="button"
-                className="flex w-full items-start justify-between gap-3 px-3 py-3 text-left sm:px-4"
-                aria-expanded={sectorsOpen}
-                onClick={() => setSectorsOpen((open) => !open)}
-              >
-                <span className="min-w-0">
-                  <span
-                    className={cn(
-                      "block text-sm font-extrabold sm:text-base",
-                      mark("sectors") ? "text-red-700" : "text-[#0b1f4b]",
-                    )}
-                  >
-                    {t.sectorsTitle} <span className="text-[#e11d48]">*</span>
-                  </span>
-                  <span
-                    className={cn(
-                      "mt-0.5 block text-xs leading-snug sm:text-sm",
-                      mark("sectors") ? "text-red-600" : "text-slate-600",
-                    )}
-                  >
-                    {t.sectorsHelp}
-                  </span>
-                  {!sectorsOpen && businessSectors.length ? (
-                    <span className="mt-1 block text-xs font-semibold text-emerald-800">
-                      {businessSectors.map(sectorLabel).join(" · ")}
-                    </span>
-                  ) : null}
-                </span>
-                <span
+              <div className="min-w-0">
+                <p
                   className={cn(
-                    "mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border text-slate-600 transition",
-                    mark("sectors") ? "border-red-300 bg-red-100" : "border-slate-200",
-                    sectorsOpen && !mark("sectors") && "rotate-180 bg-slate-50",
-                    sectorsOpen && mark("sectors") && "rotate-180",
-                  )}
-                  aria-hidden
-                >
-                  ▾
-                </span>
-              </button>
-              {sectorsOpen ? (
-                <div
-                  className={cn(
-                    "space-y-2 border-t px-3 py-3 sm:px-4",
-                    mark("sectors") ? "border-red-200" : "border-slate-100",
+                    "text-sm font-extrabold sm:text-base",
+                    mark("sectors") ? "text-red-700" : "text-[#0b1f4b]",
                   )}
                 >
-                  {APPLY_SECTORS.map((sector) => {
-                    const on = businessSectors.includes(sector);
-                    return (
-                      <div
-                        key={sector}
+                  {t.sectorsTitle} <span className="text-[#e11d48]">*</span>
+                </p>
+                <p
+                  className={cn(
+                    "mt-0.5 text-xs leading-snug sm:text-sm",
+                    mark("sectors") ? "text-red-600" : "text-slate-600",
+                  )}
+                >
+                  {t.sectorsHelp}
+                </p>
+                {mark("sectors") ? (
+                  <p className="mt-0.5 text-xs font-semibold text-red-700">{t.sectorsRequired}</p>
+                ) : null}
+              </div>
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:w-[30rem] lg:shrink-0">
+                {APPLY_SECTORS.map((sector) => {
+                  const on = businessSectors.includes(sector);
+                  return (
+                    <div
+                      key={sector}
+                      className={cn(
+                        "flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-lg border px-3 py-1.5 transition lg:min-h-10 lg:py-1",
+                        on
+                          ? "border-emerald-400 bg-emerald-50"
+                          : mark("sectors")
+                            ? "border-red-300 bg-white"
+                            : "border-amber-300 bg-amber-50",
+                      )}
+                    >
+                      <span
                         className={cn(
-                          "flex min-h-11 items-center justify-between gap-3 rounded-lg border px-3 py-2 transition",
-                          on
-                            ? "border-emerald-400 bg-emerald-50"
-                            : mark("sectors")
-                              ? "border-red-300 bg-white"
-                              : "border-amber-300 bg-amber-50",
+                          "min-w-0 text-sm font-semibold",
+                          on ? "text-emerald-900" : mark("sectors") ? "text-slate-800" : "text-amber-950",
+                        )}
+                      >
+                        {sectorLabel(sector)}
+                      </span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={on}
+                        aria-label={sectorLabel(sector)}
+                        onClick={() => toggleSector(sector)}
+                        className={cn(
+                          "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition",
+                          on ? "bg-emerald-500" : "bg-amber-400",
                         )}
                       >
                         <span
                           className={cn(
-                            "min-w-0 text-sm font-semibold",
-                            on ? "text-emerald-900" : mark("sectors") ? "text-slate-800" : "text-amber-950",
+                            "absolute top-1 h-6 w-6 rounded-full bg-white shadow transition",
+                            on ? "left-7" : "left-1",
                           )}
-                        >
-                          {sectorLabel(sector)}
-                        </span>
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={on}
-                          aria-label={sectorLabel(sector)}
-                          onClick={() => toggleSector(sector)}
-                          className={cn(
-                            "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition",
-                            on ? "bg-emerald-500" : "bg-amber-400",
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              "absolute top-1 h-6 w-6 rounded-full bg-white shadow transition",
-                              on ? "left-7" : "left-1",
-                            )}
-                          />
-                          <span className="sr-only">{on ? t.sectorOn : t.sectorOff}</span>
-                        </button>
-                      </div>
-                    );
-                  })}
-                  {mark("sectors") ? (
-                    <p className="text-xs font-semibold text-red-700">{t.sectorsRequired}</p>
-                  ) : null}
-                </div>
-              ) : mark("sectors") ? (
-                <p className="border-t border-red-200 px-3 py-2 text-xs font-semibold text-red-700 sm:px-4">
-                  {t.sectorsRequired}
-                </p>
-              ) : null}
+                        />
+                        <span className="sr-only">{on ? t.sectorOn : t.sectorOff}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-[#eef3f8] p-3">
-              <div className="grid gap-4 lg:grid-cols-2 lg:gap-5 xl:grid-cols-[1.35fr_1fr_0.8fr]">
-                <div className="space-y-3">
-                  <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-xl border border-slate-200 bg-[#eef3f8] p-3 lg:p-2.5">
+              <div className="grid gap-3 lg:grid-cols-[1.2fr_1.15fr_0.75fr] lg:gap-4">
+                <div className="min-w-0 space-y-3 lg:space-y-2">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:gap-2">
                     <TextField label={t.firstName} value={firstName} onChange={setFirstName} invalid={mark("firstName")} />
                     <TextField label={t.lastName} value={lastName} onChange={setLastName} invalid={mark("lastName")} />
                   </div>
@@ -505,12 +469,12 @@ export function PartnerApplicationForm({
                     invalid={mark("address")}
                   />
                   <div data-invalid={mark("languages") ? "true" : undefined}>
-                    <p className={cn("mb-1.5 text-sm font-semibold", mark("languages") ? "text-red-700" : "text-[#3a4553]")}>
+                    <p className={cn("mb-1 text-sm font-semibold", mark("languages") ? "text-red-700" : "text-[#3a4553]")}>
                       {t.languages} <span className="text-[#e11d48]">*</span>
                     </p>
                     <div
                       className={cn(
-                        "flex flex-wrap gap-1.5 rounded-md p-1",
+                        "flex flex-wrap gap-1.5 rounded-md p-1 lg:gap-1 lg:p-0.5",
                         mark("languages") && "border border-red-500 bg-red-50",
                       )}
                     >
@@ -526,7 +490,7 @@ export function PartnerApplicationForm({
                               )
                             }
                             className={cn(
-                              "min-h-10 rounded-md border px-2.5 py-1 text-xs font-semibold lg:min-h-8",
+                              "min-h-10 rounded-md border px-2.5 py-1 text-xs font-semibold lg:min-h-6 lg:px-2 lg:py-0 lg:text-[11px]",
                               on
                                 ? "border-emerald-600 bg-emerald-50 text-emerald-900"
                                 : "border-slate-200 bg-white text-slate-600",
@@ -540,21 +504,21 @@ export function PartnerApplicationForm({
                   </div>
                 </div>
 
-                <div className="space-y-3">
+                <div className="min-w-0 space-y-3 lg:space-y-2">
                   <div data-invalid={mark("countries") ? "true" : undefined}>
                     <p className={cn("mb-1.5 text-sm font-semibold", mark("countries") && !countryWaitingAdd ? "text-red-700" : "text-[#3a4553]")}>
                       {t.countries} <span className="text-[#e11d48]">*</span>
                     </p>
-                    <p className="mb-2 text-xs text-slate-500">{t.countriesHelp}</p>
+                    <p className="mb-1.5 text-xs leading-snug text-slate-500">{t.countriesHelp}</p>
                     <div
                       className={cn(
                         "rounded-md",
                         mark("countries") && !countryWaitingAdd && "border border-red-500 bg-red-50 p-2",
                       )}
                     >
-                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                      <div className="mb-1.5 flex flex-wrap items-center gap-2">
                         <select
-                          className="h-11 min-w-0 flex-1 rounded-md border border-[#c5ced8] bg-white px-3 text-base"
+                          className="h-11 min-w-0 flex-1 rounded-md border border-[#c5ced8] bg-white px-3 text-base lg:h-10 lg:text-[15px]"
                           value={addCountry}
                           onChange={(event) => setAddCountry(event.target.value)}
                         >
@@ -570,7 +534,7 @@ export function PartnerApplicationForm({
                           disabled={!addCountry}
                           onClick={addOperatingCountry}
                           className={cn(
-                            "min-h-11 rounded-md px-3 text-sm font-bold text-white",
+                            "min-h-11 rounded-md px-3 text-sm font-bold text-white lg:min-h-10",
                             countryWaitingAdd ? "bg-red-600 ring-2 ring-red-300" : "bg-[#28a745] disabled:opacity-45",
                           )}
                         >
@@ -635,8 +599,8 @@ export function PartnerApplicationForm({
                   />
                 </div>
 
-                {/* Third column on wide screens, a full-width row below on medium ones, so the form fits without scrolling. */}
-                <div className="space-y-3 lg:col-span-2 xl:col-span-1">
+                {/* Three columns from lg up, so the whole form fits on screen without scrolling. */}
+                <div className="min-w-0 space-y-3 lg:space-y-2">
                   <div data-invalid={mark("website") ? "true" : undefined}>
                     <div className="mb-1 flex flex-wrap items-center justify-between gap-x-3">
                       <p className={cn("text-sm font-semibold", mark("website") ? "text-red-700" : "text-[#3a4553]")}>
@@ -679,7 +643,7 @@ export function PartnerApplicationForm({
                 )}
               >
                 <p className="text-sm font-semibold text-[#3a4553]">{t.credentials}</p>
-                <div className="mt-1 grid gap-3 sm:grid-cols-3 xl:grid-cols-1 xl:gap-2">
+                <div className="mt-1 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 lg:gap-2">
                   <TextField
                     label={t.login}
                     value={loginEmail}
@@ -710,15 +674,15 @@ export function PartnerApplicationForm({
               </div>
             </div>
             </div>
-            <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+            <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-5 lg:flex lg:items-center lg:gap-4">
             <button
               type="submit"
               disabled={loading}
-              className="min-h-11 w-full rounded-xl bg-[#22c55e] py-3 text-base font-bold text-white hover:bg-[#16a34a] disabled:bg-slate-400"
+              className="min-h-11 w-full rounded-xl bg-[#22c55e] py-2.5 text-base font-bold text-white hover:bg-[#16a34a] disabled:bg-slate-400 lg:min-h-10 lg:flex-1 lg:py-2"
             >
               {loading ? t.submitting : t.submit}
             </button>
-            <p className="mt-2 mb-1 text-center text-sm text-slate-600">
+            <p className="mt-1.5 mb-0.5 text-center text-sm text-slate-600 lg:mb-0 lg:mt-0 lg:shrink-0">
               {t.loginPrompt}{" "}
               <a href={PARTNER_LOGIN} className="font-semibold text-sky-700 hover:underline" onClick={onClose}>
                 {t.loginLink}
@@ -797,19 +761,19 @@ function PhoneRow({
 }) {
   return (
     <div data-invalid={invalid || messengersInvalid ? "true" : undefined}>
-      <p className={cn("mb-1.5 text-sm font-semibold", invalid ? "text-red-700" : "text-[#3a4553]")}>
+      <p className={cn("mb-1.5 text-sm font-semibold lg:mb-1", invalid ? "text-red-700" : "text-[#3a4553]")}>
         {label} <span className="text-[#e11d48]">*</span>
       </p>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch lg:[&_[role=group]_button]:h-7 lg:[&_[role=group]_button]:w-7 lg:[&_button[aria-haspopup=listbox]]:min-h-10 lg:[&_button[aria-haspopup=listbox]]:w-[7.25rem]">
         <DialCodeSelect iso2={iso2} label={label} onChange={onIso2Change} invalid={invalid} />
         <div
           className={cn(
-            "flex min-h-12 min-w-0 flex-1 flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-1.5",
+            "flex min-h-12 min-w-0 flex-1 flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-1.5 lg:min-h-10 lg:py-0.5",
             invalid ? "border-red-500 bg-red-50" : "border-[#c5ced8]",
           )}
         >
           <input
-            className="min-h-11 min-w-0 flex-1 border-0 bg-transparent text-base outline-none"
+            className="min-h-11 min-w-0 flex-1 border-0 bg-transparent text-base outline-none lg:min-h-9 lg:text-[15px]"
             value={value}
             onChange={(event) => onChange(event.target.value)}
             inputMode="tel"
