@@ -127,7 +127,8 @@ export function TourBookingsBoard({
         showFiltersButton={false}
         showCheckboxes={false}
         initialFilter="paid"
-        periodStatus={role !== "admin"}
+        periodStatus
+        phaseOrder
         attentionRowIds={unreadIds}
         attentionFilter="paid"
         attentionSolid

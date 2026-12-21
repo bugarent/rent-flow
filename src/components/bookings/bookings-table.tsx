@@ -41,6 +41,29 @@ export type BookingsTableRow = {
 
 const PAGE_SIZE = 25;
 
+/** Tour rows: in progress, then upcoming (soonest first), then completed (latest first), then the rest. */
+function sortByRentalPhase(list: BookingsTableRow[]): BookingsTableRow[] {
+  const now = Date.now();
+  const time = (iso: string) => {
+    const value = new Date(iso).getTime();
+    return Number.isFinite(value) ? value : 0;
+  };
+  const rank = (row: BookingsTableRow) => {
+    if (!isActiveBookingStatus(row.status)) return 3;
+    const phase = rentalPhase(row.pickupAt, row.dropoffAt, now);
+    return phase === "current" ? 0 : phase === "upcoming" ? 1 : 2;
+  };
+  return list
+    .map((row, index) => ({ row, index, rank: rank(row) }))
+    .sort((a, b) => {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      if (a.rank === 2) return time(b.row.dropoffAt) - time(a.row.dropoffAt) || a.index - b.index;
+      if (a.rank === 3) return a.index - b.index;
+      return time(a.row.pickupAt) - time(b.row.pickupAt) || a.index - b.index;
+    })
+    .map((item) => item.row);
+}
+
 function formatDateDdMmYyyy(iso: string) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
@@ -141,6 +164,7 @@ export function BookingsTable({
   initialFilter = "all",
   labelEndedBookings = false,
   periodStatus = false,
+  phaseOrder = false,
   showPickupDue = false,
   attentionRowIds = [],
   attentionFilter,
@@ -166,6 +190,8 @@ export function BookingsTable({
   labelEndedBookings?: boolean;
   /** Active bookings follow the rental dates: upcoming, in progress, completed. */
   periodStatus?: boolean;
+  /** Tour rows only: in progress first, then upcoming (active), then completed. Needs `periodStatus`. */
+  phaseOrder?: boolean;
   /** Partner list: total price and the amount due when the car is picked up. */
   showPickupDue?: boolean;
   /** Rows that still need attention — highlighted until opened. */
@@ -192,7 +218,7 @@ export function BookingsTable({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return rows.filter((row) => {
+    const matched = rows.filter((row) => {
       if (!bookingMatchesStatusFilter(row, filter)) return false;
       if (!q) return true;
       const ref =
@@ -212,7 +238,9 @@ export function BookingsTable({
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [rows, filter, query]);
+    if (!(phaseOrder && periodStatus)) return matched;
+    return sortByRentalPhase(matched);
+  }, [rows, filter, query, phaseOrder, periodStatus]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
