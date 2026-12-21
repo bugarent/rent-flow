@@ -15,12 +15,24 @@ export function ResponsiveDataList({
   mobile: ReactNode;
   className?: string;
   /** Show cards below this Tailwind breakpoint. */
-  breakpoint?: "sm" | "md" | "lg";
+  breakpoint?: "sm" | "md" | "lg" | "xl";
 }) {
   const hideDesktop =
-    breakpoint === "sm" ? "sm:hidden" : breakpoint === "lg" ? "lg:hidden" : "md:hidden";
+    breakpoint === "sm"
+      ? "sm:hidden"
+      : breakpoint === "xl"
+        ? "xl:hidden"
+        : breakpoint === "lg"
+          ? "lg:hidden"
+          : "md:hidden";
   const showDesktop =
-    breakpoint === "sm" ? "hidden sm:block" : breakpoint === "lg" ? "hidden lg:block" : "hidden md:block";
+    breakpoint === "sm"
+      ? "hidden sm:block"
+      : breakpoint === "xl"
+        ? "hidden xl:block"
+        : breakpoint === "lg"
+          ? "hidden lg:block"
+          : "hidden md:block";
 
   return (
     <div className={cn("min-w-0", className)}>

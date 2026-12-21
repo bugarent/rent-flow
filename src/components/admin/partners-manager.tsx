@@ -778,7 +778,7 @@ export function PartnersManager({
       />
       ) : null}
       <ResponsiveDataList
-        breakpoint="lg"
+        breakpoint="xl"
         desktop={
           <div
             className={cn(

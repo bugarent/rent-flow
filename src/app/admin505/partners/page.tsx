@@ -137,7 +137,7 @@ export default async function AdminPartnersPage({
         <div className="mx-auto max-w-6xl px-4 py-10 text-sm text-slate-500">{t.common.loading}</div>
       }
     >
-      <div className="mx-auto max-w-6xl px-4 py-10">
+      <div className="mx-auto max-w-7xl px-4 py-10">
         <h1 className="mb-2 text-3xl font-extrabold text-[#0b1f4b]">{t.pages.partners.title}</h1>
         <AdminPartnersSectionTabs section={tourDirectory ? "tours" : "directory"} />
         <PartnerCountryStats
