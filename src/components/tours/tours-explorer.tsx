@@ -113,6 +113,21 @@ export function ToursExplorer({
         onSubmit={submit}
         className="relative z-10 -mt-24 mx-auto grid w-[calc(100%-2rem)] max-w-3xl grid-cols-1 gap-3 rounded-2xl border-2 border-[#0b1f4b] bg-white p-3 shadow-xl min-[769px]:-mt-16 min-[769px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] min-[769px]:items-end min-[769px]:p-4"
       >
+          <div className="flex w-full items-center justify-center gap-3 min-[769px]:col-span-3">
+            <Link
+              href="/"
+              {...prefetch("/")}
+              className="box-border inline-flex min-h-11 w-[45%] max-w-[45%] min-w-0 items-center justify-center truncate rounded-lg border border-[#0b1f4b] bg-[#0b1f4b]/85 px-3 text-[13px] font-extrabold tracking-wide text-white hover:bg-[#0b1f4b]"
+            >
+              {dictionary.home.searchModeCars}
+            </Link>
+            <span
+              aria-current="page"
+              className="box-border inline-flex min-h-11 w-[45%] max-w-[45%] min-w-0 items-center justify-center truncate rounded-lg border border-[#15803d] bg-[#15803d] px-3 text-[13px] font-extrabold tracking-wide text-white"
+            >
+              {dictionary.home.searchModeTours}
+            </span>
+          </div>
           <label className="block min-w-0">
             <span className="mb-1 block text-xs font-bold text-slate-600">{dictionary.home.tourDestination}</span>
             <select
@@ -143,7 +158,7 @@ export function ToursExplorer({
           </label>
           <button
             type="submit"
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#15803d] px-4 text-sm font-extrabold text-white hover:bg-[#166534]"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#15803d] px-4 text-sm font-extrabold uppercase tracking-wide text-white shadow-[0_3px_10px_rgba(21,128,61,0.28)] hover:bg-[#166534]"
           >
             <Search className="h-4 w-4" aria-hidden />
             {dictionary.home.tourSearchCta}

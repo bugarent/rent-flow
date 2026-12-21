@@ -16,7 +16,8 @@ export type HomeFeaturedTour = {
   ratingCount: number;
 };
 
-const WAIT_MS = 1500;
+/** Below-fold sections stream after the hero, so waiting longer than the hero data does delays nothing visible. */
+const WAIT_MS = 3500;
 
 /** Up to `limit` published tours (best reviewed first); empty when the catalog is not ready in time. */
 export async function loadHomeFeaturedTours(limit = 3): Promise<HomeFeaturedTour[]> {
