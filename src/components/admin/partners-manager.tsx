@@ -12,8 +12,6 @@ import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { uiText } from "@/lib/i18n/ui-text";
 import { PartnerRowActions } from "@/components/admin/partner-row-actions";
 import { PartnerTelegramBadge } from "@/components/admin/partner-telegram-badge";
-import { BookingCustomersPanel } from "@/components/admin/booking-customers-panel";
-import type { BookingCustomerRow } from "@/lib/admin/booking-customer-row";
 import { ADMIN_BASE } from "@/lib/routes";
 import { matchesPartnerSearch } from "@/lib/admin/partner-search";
 import {
@@ -255,14 +253,11 @@ type PartnersManagerMode = "directory" | "queue" | "primary" | "catalog";
 export function PartnersManager({
   initialPartners,
   mode = "directory",
-  customers = [],
   tourDirectory = false,
 }: {
   initialPartners: PartnerRow[];
   /** directory = approved/rejected partners; queue = pending applications for moderation */
   mode?: PartnersManagerMode;
-  /** People who have made a booking. Shown on the directory Customers tab. */
-  customers?: BookingCustomerRow[];
   /** Tour partners window. The car directory keeps its own pills. */
   tourDirectory?: boolean;
 }) {
@@ -466,10 +461,6 @@ export function PartnersManager({
     }));
   }, [filter, initialPartners, mode, tabs, query, countryFilter]);
 
-  const visibleCustomers = useMemo(
-    () => customers.filter((c) => matchesPartnerSearch([c.displayName, c.email, c.phone].join(" "), query)),
-    [customers, query],
-  );
   const searchLabel = uiText(
     locale,
     "Search: email, phone, company, first or last name",
@@ -666,7 +657,6 @@ export function PartnersManager({
             : [
             { value: "CARS", label: t.partners, group: ["CARS"] },
             { value: "REJECTED", label: t.rejected },
-            { value: "CUSTOMERS", label: t.customers },
           ];
 
   return (
@@ -703,8 +693,8 @@ export function PartnersManager({
               count: 0,
               pending: 0,
             });
-          const hasPending = item.value === "CUSTOMERS" ? false : badge.pending > 0;
-          const count = item.value === "CUSTOMERS" ? customers.length : badge.count;
+          const hasPending = badge.pending > 0;
+          const count = badge.count;
           const selected =
             mode === "directory"
               ? group.some((tab) => tabs.includes(tab))
@@ -1463,11 +1453,6 @@ export function PartnersManager({
           locale={locale}
           onClose={() => setBroadcastTargets(null)}
         />
-      ) : null}
-      {showCustomers ? (
-        <div className={showPartners ? "mt-6" : undefined}>
-          <BookingCustomersPanel customers={visibleCustomers} />
-        </div>
       ) : null}
     </div>
   );

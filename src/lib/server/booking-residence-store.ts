@@ -43,3 +43,7 @@ export async function readBookingResidence(bookingId: string): Promise<string> {
   const store = await readStore();
   return store[bookingId] || "";
 }
+
+export async function readAllBookingResidences(): Promise<Store> {
+  return readStore();
+}

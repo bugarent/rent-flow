@@ -1,3 +1,4 @@
+﻿import { Suspense } from "react";
 import { HomeHeroWithIndividualBooking } from "@/components/landing/home-hero-with-individual-booking";
 import { CategorySlider } from "@/components/landing/category-slider";
 import { PopularAirports } from "@/components/landing/popular-airports";
@@ -106,31 +107,56 @@ export async function HomeHeroSection() {
   );
 }
 
-/** Keeps the footer below the fold while the sections stream, so nothing on screen shifts. */
-export function HomeBelowFoldPlaceholder() {
-  return <div className="min-h-[100dvh] w-full" aria-hidden />;
+
+/** Light block shown while one below-fold section loads, so the page never shows a blank white gap. */
+function SectionSkeleton({ className = "h-72" }: { className?: string }) {
+  return (
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6" aria-hidden>
+      <div className={`w-full animate-pulse rounded-2xl bg-slate-200/60 ${className}`} />
+    </div>
+  );
 }
 
-export async function HomeBelowFold() {
-  const [
-    options,
-    popularAirports,
-    categories,
-    airportsLayout,
-    infoContent,
-    googleReviews,
-    bookingCounts,
-    featuredTours,
-    { locale },
-  ] = await Promise.all([
+/**
+ * Below-fold sections. Each loads in its own Suspense boundary, so static blocks show at once
+ * and one slow database read can no longer hold the whole page blank.
+ */
+export function HomeBelowFold() {
+  return (
+    <>
+      <HomeValueStrip />
+      <HomeActionCards />
+      <Suspense fallback={<SectionSkeleton className="h-96" />}>
+        <HomePopularAirportsSection />
+      </Suspense>
+      <Suspense fallback={<SectionSkeleton />}>
+        <HomeCategoriesSection />
+      </Suspense>
+      <Suspense fallback={null}>
+        <HomeToursSection />
+      </Suspense>
+      <Suspense fallback={<SectionSkeleton />}>
+        <HomeInfoSections />
+      </Suspense>
+      <HomePartnerCta />
+    </>
+  );
+}
+
+/** Only the current language and English go to the client; the full 14-language map was ~170 KB of page data. */
+function pickLocales(map: Record<string, string>, locale: string): Record<string, string> {
+  const picked: Record<string, string> = {};
+  if (map.en) picked.en = map.en;
+  if (map[locale]) picked[locale] = map[locale];
+  return picked;
+}
+
+async function HomePopularAirportsSection() {
+  const [options, popularAirports, airportsLayout, bookingCounts, { locale }] = await Promise.all([
     readOr(cachedSearchDeliveryAirports, [], SECTION_WAIT_MS),
     savedCardsOnly(cachedHomepageAirports, SAVED_CARDS_WAIT_MS),
-    savedCardsOnly(cachedHomepageCategories, SAVED_CARDS_WAIT_MS),
     readOr(cachedPopularAirportsLayout, "grid" as const, SECTION_WAIT_MS),
-    readOr(cachedHomepageInfoContent, defaultHomepageInfoContent(), SECTION_WAIT_MS),
-    readOr(cachedHomepageGoogleReviews, null, SECTION_WAIT_MS),
     softTimeout(bookingCountsByPickupIata(), new Map<string, number>(), 800),
-    loadHomeFeaturedTours(3).catch(() => []),
     readPreferences(),
   ]);
 
@@ -160,8 +186,6 @@ export async function HomeBelowFold() {
   return (
     <>
       {popularAirports.length ? <JsonLd data={placesJsonLd} /> : null}
-      <HomeValueStrip />
-      <HomeActionCards />
       <PopularAirports
         layout={airportsLayout}
         airports={rankedAirports.map((a, index) => ({
@@ -170,25 +194,45 @@ export async function HomeBelowFold() {
           city: findSearchPlace(a.iata)?.cityName || a.iata,
           image: a.imageUrl,
           rank: index + 1,
-          headings: popularCardHeadings(a.iata),
-          actions: carsInPlaceLabels(findSearchPlace(a.iata)?.cityName || a.iata),
+          headings: pickLocales(popularCardHeadings(a.iata), locale),
+          actions: pickLocales(carsInPlaceLabels(findSearchPlace(a.iata)?.cityName || a.iata), locale),
           countryIso2: airportCountryIso2(a.iata),
         }))}
       />
-      <CategorySlider
-        categories={categories.map((c) => ({
-          id: c.id,
-          slug: c.slug,
-          name: c.name,
-          details: c.details,
-          imageUrl: c.imageUrl,
-        }))}
-      />
-      <HomeFeaturedTours tours={featuredTours} />
+    </>
+  );
+}
+
+async function HomeCategoriesSection() {
+  const categories = await savedCardsOnly(cachedHomepageCategories, SAVED_CARDS_WAIT_MS);
+  return (
+    <CategorySlider
+      categories={categories.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        name: c.name,
+        details: c.details,
+        imageUrl: c.imageUrl,
+      }))}
+    />
+  );
+}
+
+async function HomeToursSection() {
+  const featuredTours = await loadHomeFeaturedTours(3).catch(() => []);
+  return <HomeFeaturedTours tours={featuredTours} />;
+}
+
+async function HomeInfoSections() {
+  const [infoContent, googleReviews] = await Promise.all([
+    readOr(cachedHomepageInfoContent, defaultHomepageInfoContent(), SECTION_WAIT_MS),
+    readOr(cachedHomepageGoogleReviews, null, SECTION_WAIT_MS),
+  ]);
+  return (
+    <>
       <HowItWorksPanel content={infoContent} />
       <WhyChooseUsPanel content={infoContent} />
       {googleReviews ? <GoogleReviewsCarousel {...googleReviews} /> : null}
-      <HomePartnerCta />
     </>
   );
 }

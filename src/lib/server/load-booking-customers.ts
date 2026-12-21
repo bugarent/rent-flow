@@ -1,19 +1,25 @@
 import "server-only";
 
-import { prisma } from "@/lib/prisma";
+import { prisma, reopenDbCircuit } from "@/lib/prisma";
 import { normalizeLogin } from "@/lib/crypto";
 import { displayInternationalPhone } from "@/lib/catalog/dial-codes";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 import { parsePartnerMessengers } from "@/lib/partner";
+import { formatBookingRef, formatPartnerCode } from "@/lib/ids";
 import { findLocalCustomerByEmail, findLocalCustomerById } from "@/lib/auth/local-customer-store";
 import { listCustomerBans } from "@/lib/server/customer-bans-store";
 import { listAllFileBookings } from "@/lib/server/customer-bookings-store";
+import { listFileCars } from "@/lib/server/partner-cars-store";
+import { readAllBookingMessengers } from "@/lib/server/booking-messengers-store";
+import { readAllBookingResidences } from "@/lib/server/booking-residence-store";
 import { isDbOfflineError, shortPrismaError } from "@/lib/server/db-errors";
-import type { BookingCustomerBooking, BookingCustomerRow } from "@/lib/admin/booking-customer-row";
+import type {
+  BookingCustomerBooking,
+  BookingCustomerKind,
+  BookingCustomerRow,
+} from "@/lib/admin/booking-customer-row";
 
 export type { BookingCustomerRow };
-
-const BOOKINGS_ON_ROW = 8;
 
 type AccountSnap = {
   id: string;
@@ -38,6 +44,7 @@ type Hit = {
   email: string;
   phone: string;
   countryIso: string;
+  dateOfBirth: string;
   messengers: string[];
   booking: BookingCustomerBooking;
 };
@@ -51,15 +58,42 @@ type Draft = {
   email: string;
   phone: string;
   countryIso: string;
+  dateOfBirth: string;
   messengers: string[];
   status: string;
   bookingCount: number;
+  carBookingCount: number;
+  tourBookingCount: number;
   bookings: BookingCustomerBooking[];
   latestAt: string;
 };
 
 function phoneDigits(raw: string) {
   return String(raw || "").replace(/\D/g, "");
+}
+
+function money(value: unknown) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function place(code: string, address: string) {
+  return [code, address].map((part) => String(part || "").trim()).filter(Boolean).join(" · ") || "—";
+}
+
+function formatTicketLines(value: unknown) {
+  if (!Array.isArray(value)) return "";
+  return value
+    .map((line) => {
+      if (!line || typeof line !== "object") return "";
+      const row = line as { qty?: unknown; title?: unknown };
+      const qty = Number(row.qty) || 0;
+      const title = String(row.title || "").trim();
+      if (!qty || !title) return "";
+      return `${qty} × ${title}`;
+    })
+    .filter(Boolean)
+    .join(", ");
 }
 
 function groupKey(email: string, phone: string, bookingId: string) {
@@ -70,6 +104,38 @@ function groupKey(email: string, phone: string, bookingId: string) {
   return `booking:${bookingId}`;
 }
 
+function emptyBooking(kind: BookingCustomerKind, id: string, code: string): BookingCustomerBooking {
+  return {
+    id,
+    kind,
+    code,
+    createdAt: "",
+    pickupAt: "",
+    dropoffAt: "",
+    status: "",
+    paymentStatus: "",
+    paymentProvider: "",
+    totalEur: 0,
+    paidEur: 0,
+    balanceDueEur: 0,
+    itemTitle: "—",
+    partnerName: "—",
+    partnerCode: "",
+    pickupPlace: "—",
+    dropoffPlace: "—",
+    flightNumber: "",
+    dateOfBirth: "",
+    promoCode: "",
+    extras: "",
+    guests: null,
+    travelerNames: "",
+    specialRequirements: "",
+    timeslot: "",
+    language: "",
+    ticketTitle: "",
+  };
+}
+
 function fill(draft: Draft, hit: Hit) {
   const account = hit.account;
   const email = normalizeLogin(account?.email || hit.email);
@@ -78,11 +144,13 @@ function fill(draft: Draft, hit: Hit) {
   if (!draft.lastName) draft.lastName = (hit.lastName || account?.lastName || "").trim();
   if (!draft.phone) draft.phone = (hit.phone || account?.phone || "").trim();
   if (!draft.countryIso) draft.countryIso = (hit.countryIso || account?.countryOfResidence || "").trim();
-  if (!draft.messengers.length) {
-    const fromUser = account
-      ? parsePartnerMessengers(account.messengers, account.preferredMessenger)
-      : [];
-    draft.messengers = hit.messengers.length ? hit.messengers : fromUser;
+  if (!draft.dateOfBirth && hit.dateOfBirth) draft.dateOfBirth = hit.dateOfBirth;
+  const fromUser = account
+    ? parsePartnerMessengers(account.messengers, account.preferredMessenger)
+    : [];
+  const incoming = hit.messengers.length ? hit.messengers : fromUser;
+  if (incoming.length) {
+    draft.messengers = [...new Set([...draft.messengers, ...incoming])];
   }
   if (account && !draft.userId) {
     draft.userId = account.id;
@@ -121,14 +189,38 @@ function applyLocal(
   }
 }
 
+async function partnerNames(): Promise<Map<string, { name: string; code: string }>> {
+  const map = new Map<string, { name: string; code: string }>();
+  try {
+    const rows = await prisma.partner.findMany({
+      select: { id: true, companyName: true, sequentialNumber: true },
+    });
+    for (const row of rows) {
+      map.set(row.id, {
+        name: row.companyName || row.id,
+        code: formatPartnerCode(row.sequentialNumber) || "",
+      });
+    }
+  } catch (error) {
+    console.warn("[admin/booking-customers] partners", error);
+  }
+  return map;
+}
+
 export async function loadBookingCustomers(): Promise<{
   customers: BookingCustomerRow[];
   dbOffline: boolean;
   queryError: string;
 }> {
+  reopenDbCircuit();
   const hits: Hit[] = [];
   let dbOffline = false;
   let queryError = "";
+  const partners = await partnerNames();
+  const [savedMessengers, savedResidences] = await Promise.all([
+    readAllBookingMessengers().catch(() => ({}) as Record<string, string[]>),
+    readAllBookingResidences().catch(() => ({}) as Record<string, string>),
+  ]);
 
   try {
     const rows = await prisma.booking.findMany({
@@ -139,13 +231,36 @@ export async function loadBookingCustomers(): Promise<{
         customerId: true,
         pickupAt: true,
         dropoffAt: true,
+        pickupAddress: true,
+        dropoffAddress: true,
+        flightNumber: true,
         status: true,
         createdAt: true,
+        totalPriceEur: true,
+        depositPaidEur: true,
+        balanceDueEur: true,
+        paymentStatus: true,
+        paymentProvider: true,
         guestFirstName: true,
         guestLastName: true,
         guestPhone: true,
         guestEmail: true,
         guestMessenger: true,
+        guestDateOfBirth: true,
+        promoCode: true,
+        pickupAirport: { select: { iata: true } },
+        dropoffAirport: { select: { iata: true } },
+        extras: { select: { label: true, priceEur: true } },
+        car: {
+          select: {
+            title: true,
+            make: true,
+            model: true,
+            year: true,
+            registrationNumber: true,
+            partner: { select: { id: true, companyName: true, sequentialNumber: true } },
+          },
+        },
         customer: {
           select: {
             id: true,
@@ -163,6 +278,11 @@ export async function loadBookingCustomers(): Promise<{
       },
     });
     for (const row of rows) {
+      const carTitle =
+        row.car.title ||
+        [row.car.make, row.car.model, row.car.year].filter(Boolean).join(" ") ||
+        "—";
+      const plate = row.car.registrationNumber ? ` · ${row.car.registrationNumber}` : "";
       hits.push({
         at: row.createdAt.toISOString(),
         bookingId: row.id,
@@ -172,14 +292,31 @@ export async function loadBookingCustomers(): Promise<{
         lastName: row.guestLastName,
         email: row.guestEmail || row.customer.email,
         phone: row.guestPhone || row.customer.phone,
-        countryIso: row.customer.countryOfResidence || "",
-        messengers: parsePartnerMessengers(null, row.guestMessenger),
+        countryIso: savedResidences[row.id] || row.customer.countryOfResidence || "",
+        dateOfBirth: row.guestDateOfBirth || "",
+        messengers: savedMessengers[row.id]?.length
+          ? savedMessengers[row.id]
+          : parsePartnerMessengers(null, row.guestMessenger),
         booking: {
-          id: row.id,
-          code: String(row.sequentialNumber),
+          ...emptyBooking("car", row.id, formatBookingRef(row.sequentialNumber) || String(row.sequentialNumber)),
+          createdAt: row.createdAt.toISOString(),
           pickupAt: row.pickupAt.toISOString(),
           dropoffAt: row.dropoffAt.toISOString(),
           status: row.status,
+          paymentStatus: row.paymentStatus || "",
+          paymentProvider: row.paymentProvider || "",
+          totalEur: money(row.totalPriceEur),
+          paidEur: money(row.depositPaidEur),
+          balanceDueEur: money(row.balanceDueEur),
+          itemTitle: `${carTitle}${plate}`,
+          partnerName: row.car.partner.companyName || "—",
+          partnerCode: formatPartnerCode(row.car.partner.sequentialNumber) || "",
+          pickupPlace: place(row.pickupAirport.iata, row.pickupAddress),
+          dropoffPlace: place(row.dropoffAirport.iata, row.dropoffAddress),
+          flightNumber: row.flightNumber || "",
+          dateOfBirth: row.guestDateOfBirth || "",
+          promoCode: row.promoCode || "",
+          extras: row.extras.map((extra) => `${extra.label} €${money(extra.priceEur)}`).join(", "),
         },
       });
     }
@@ -190,9 +327,14 @@ export async function loadBookingCustomers(): Promise<{
   }
 
   try {
+    const fileCars = await listFileCars();
+    const fileCarById = new Map(fileCars.map((car) => [car.id, car]));
     const fileRows = await listAllFileBookings();
     for (const row of fileRows) {
       const messengers = (row.guestMessengers?.length ? row.guestMessengers : [row.guestMessenger]).filter(Boolean);
+      const car = fileCarById.get(row.carId);
+      const partner = car ? partners.get(car.partnerId) : undefined;
+      const carTitle = car?.title || [car?.make, car?.model, car?.year].filter(Boolean).join(" ") || row.carId;
       hits.push({
         at: row.createdAt,
         bookingId: row.id,
@@ -203,19 +345,79 @@ export async function loadBookingCustomers(): Promise<{
         email: row.guestEmail,
         phone: row.guestPhone,
         countryIso: row.countryOfResidence || "",
+        dateOfBirth: row.dateOfBirth || "",
         messengers,
         booking: {
-          id: row.id,
-          code: String(row.sequentialNumber),
+          ...emptyBooking("car", row.id, formatBookingRef(row.sequentialNumber) || String(row.sequentialNumber)),
+          createdAt: row.createdAt,
           pickupAt: row.pickupAt,
           dropoffAt: row.dropoffAt,
           status: row.status,
+          paymentStatus: row.paymentStatus || "",
+          paymentProvider: row.paymentProvider || "",
+          totalEur: money(row.totalPriceEur),
+          paidEur: money(row.depositPaidEur),
+          balanceDueEur: money(row.balanceDueEur),
+          itemTitle: carTitle,
+          partnerName: partner?.name || car?.partnerName || "—",
+          partnerCode: partner?.code || "",
+          pickupPlace: place(row.pickupAirportIata, row.pickupAddress),
+          dropoffPlace: place(row.dropoffAirportIata, row.dropoffAddress),
+          flightNumber: row.flightNumber || "",
+          dateOfBirth: row.dateOfBirth || "",
+          promoCode: row.promoCode || "",
+          extras: (row.extras || []).map((extra) => `${extra.label} €${money(extra.priceEur)}`).join(", "),
         },
       });
     }
   } catch (error) {
     console.error("[admin/booking-customers file]", error);
     if (!queryError) queryError = "Could not read saved bookings";
+  }
+
+  try {
+    const tourRows = await prisma.tourBooking.findMany({ orderBy: { createdAt: "desc" } });
+    for (const row of tourRows) {
+      const partner = partners.get(row.partnerId);
+      hits.push({
+        at: row.createdAt.toISOString(),
+        bookingId: `tour:${row.id}`,
+        customerId: "",
+        account: null,
+        firstName: row.firstName,
+        lastName: row.lastName,
+        email: row.email,
+        phone: row.phone,
+        countryIso: "",
+        dateOfBirth: "",
+        messengers: [],
+        booking: {
+          ...emptyBooking("tour", row.id, row.reference || row.id),
+          createdAt: row.createdAt.toISOString(),
+          pickupAt: row.tourDate,
+          dropoffAt: "",
+          status: row.status,
+          paymentStatus: row.paymentStatus || "",
+          totalEur: money(row.totalEur),
+          paidEur: money(row.onlineEur),
+          balanceDueEur: money(row.cashDueEur),
+          itemTitle: row.tourTitle || "—",
+          partnerName: partner?.name || row.partnerCode || "—",
+          partnerCode: row.partnerCode || partner?.code || "",
+          pickupPlace: row.locationName || "—",
+          guests: row.guests,
+          travelerNames: row.travelerNames || "",
+          specialRequirements: row.specialRequirements || "",
+          timeslot: row.timeslot || "",
+          language: row.language || "",
+          ticketTitle: row.ticketTitle || formatTicketLines(row.ticketLines),
+        },
+      });
+    }
+  } catch (error) {
+    console.error("[admin/booking-customers tours]", error);
+    if (isDbOfflineError(error)) dbOffline = true;
+    else if (!queryError) queryError = shortPrismaError(error);
   }
 
   hits.sort((a, b) => b.at.localeCompare(a.at));
@@ -239,17 +441,22 @@ export async function loadBookingCustomers(): Promise<{
         email: "",
         phone: "",
         countryIso: "",
+        dateOfBirth: "",
         messengers: [],
         status: "ACTIVE",
         bookingCount: 0,
+        carBookingCount: 0,
+        tourBookingCount: 0,
         bookings: [],
         latestAt: hit.at,
       };
       groups.set(key, draft);
     }
     draft.bookingCount += 1;
+    if (hit.booking.kind === "tour") draft.tourBookingCount += 1;
+    else draft.carBookingCount += 1;
     if (hit.at > draft.latestAt) draft.latestAt = hit.at;
-    if (draft.bookings.length < BOOKINGS_ON_ROW) draft.bookings.push(hit.booking);
+    draft.bookings.push(hit.booking);
     fill(draft, hit);
   }
 
@@ -285,11 +492,14 @@ export async function loadBookingCustomers(): Promise<{
         email: draft.email,
         phone: displayInternationalPhone(draft.phone),
         countryLabel: iso ? worldCountryName(iso) || iso : "—",
+        dateOfBirth: draft.dateOfBirth,
         messengers: draft.messengers,
         status: banned ? "SUSPENDED" : draft.status || "ACTIVE",
         banned,
         hasAccount: Boolean(draft.userId),
         bookingCount: draft.bookingCount,
+        carBookingCount: draft.carBookingCount,
+        tourBookingCount: draft.tourBookingCount,
         bookings: draft.bookings,
       };
     });

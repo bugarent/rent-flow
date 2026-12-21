@@ -8,7 +8,7 @@ import {
   MobileDataRow,
   ResponsiveDataList,
 } from "@/components/ui/responsive-data-list";
-import type { BookingCustomerRow } from "@/lib/admin/booking-customer-row";
+import type { BookingCustomerBooking, BookingCustomerKind, BookingCustomerRow } from "@/lib/admin/booking-customer-row";
 import { PARTNER_SOCIAL_PLATFORMS } from "@/lib/partner";
 import { uiLocaleTag, uiText } from "@/lib/i18n/ui-text";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,20 @@ function formatWhen(iso: string, locale: string) {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso || "—";
   return date.toLocaleString(uiLocaleTag(locale), { dateStyle: "medium", timeStyle: "short" });
+}
+
+function money(n: number) {
+  return `€${n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+}
+
+function paymentLabel(status: string, locale: string) {
+  const t = (en: string, ka: string, ru: string) => uiText(locale, en, ka, ru);
+  const value = status.toUpperCase();
+  if (value === "PAID") return t("Paid", "გადახდილი", "Оплачено");
+  if (value === "PENDING") return t("Payment pending", "გადახდა მოლოდინში", "Оплата ожидается");
+  if (value === "FAILED") return t("Payment failed", "გადახდა ვერ შესრულდა", "Оплата не прошла");
+  if (value === "UNPAID" || !value) return t("Unpaid", "გადაუხდელი", "Не оплачено");
+  return status;
 }
 
 function bookingStatusLabel(status: string, locale: string) {
@@ -39,6 +53,8 @@ export function BookingCustomersPanel({ customers }: { customers: BookingCustome
   const [patch, setPatch] = useState<Record<string, Partial<BookingCustomerRow>>>({});
   const [signature, setSignature] = useState("");
   const [details, setDetails] = useState<BookingCustomerRow | null>(null);
+  const [kind, setKind] = useState<BookingCustomerKind>("car");
+  const [query, setQuery] = useState("");
   const [blockRow, setBlockRow] = useState<BookingCustomerRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [notice, setNotice] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
@@ -54,8 +70,20 @@ export function BookingCustomersPanel({ customers }: { customers: BookingCustome
     setPatch({});
   }
 
-  const rows = customers.map((row) => ({ ...row, ...patch[row.id] }));
-  const countries = [...new Set(rows.map((row) => row.countryLabel).filter((label) => label && label !== "—"))].sort(
+  const patched = customers.map((row) => ({ ...row, ...patch[row.id] }));
+  const needle = query.trim().toLowerCase();
+  const rows = patched.filter((row) => {
+    const count = kind === "tour" ? row.tourBookingCount : row.carBookingCount;
+    if (!count) return false;
+    if (!needle) return true;
+    const hay = [row.displayName, row.email, row.phone, row.countryLabel, ...row.bookings.map((booking) => booking.code)]
+      .join(" ")
+      .toLowerCase();
+    return hay.includes(needle);
+  });
+  const carPeople = patched.filter((row) => row.carBookingCount > 0).length;
+  const tourPeople = patched.filter((row) => row.tourBookingCount > 0).length;
+  const countries = [...new Set(patched.map((row) => row.countryLabel).filter((label) => label && label !== "—"))].sort(
     (a, b) => a.localeCompare(b),
   );
   if (noticeCountry !== "all" && !countries.includes(noticeCountry)) {
@@ -76,10 +104,35 @@ export function BookingCustomersPanel({ customers }: { customers: BookingCustome
 
   const labels = {
     intro: t(
-      "Everyone who makes a booking is saved here, including guests without an account.",
-      "აქ ინახება ყველა მომხმარებელი, ვინც ჯავშანს გააკეთებს, ანგარიშის გარეშე სტუმრების ჩათვლით.",
-      "Здесь сохраняется каждый, кто оформил бронь, включая гостей без аккаунта.",
+      "Everyone who books a car or a tour is saved here, including guests without an account.",
+      "აქ ინახება ყველა მომხმარებელი, ვინც მანქანას ან ტურს დაჯავშნის, ანგარიშის გარეშე სტუმრების ჩათვლით.",
+      "Здесь сохраняется каждый, кто бронирует авто или тур, включая гостей без аккаунта.",
     ),
+    carKind: t("Car bookings", "მანქანის ჯავშნები", "Брони авто"),
+    tourKind: t("Tour bookings", "ტურის ჯავშნები", "Брони туров"),
+    search: t("Search name, email, phone or booking number", "ძებნა: სახელი, მაილი, ტელეფონი ან ჯავშნის ნომერი", "Поиск: имя, почта, телефон или номер брони"),
+    bookedAt: t("Booked", "დაჯავშნა", "Бронь"),
+    paid: t("Paid", "გადახდილი", "Оплачено"),
+    total: t("Total", "ჯამი", "Итого"),
+    due: t("Due on site", "ადგილზე გადასახდელი", "К оплате на месте"),
+    car: t("Car", "მანქანა", "Авто"),
+    tour: t("Tour", "ტური", "Тур"),
+    partner: t("Partner", "პარტნიორი", "Партнёр"),
+    pickup: t("Pickup", "აყვანა", "Получение"),
+    dropoff: t("Return", "დაბრუნება", "Возврат"),
+    location: t("Location", "ადგილი", "Место"),
+    rental: t("Rental period", "ქირის პერიოდი", "Период аренды"),
+    flight: t("Flight", "რეისი", "Рейс"),
+    birth: t("Date of birth", "დაბადების თარიღი", "Дата рождения"),
+    promo: t("Promo code", "პრომო კოდი", "Промокод"),
+    extras: t("Extras", "დამატებითი", "Дополнительно"),
+    guests: t("Guests", "სტუმრები", "Гости"),
+    travelers: t("Traveler names", "მგზავრების სახელები", "Имена путешественников"),
+    notes: t("Special requirements", "განსაკუთრებული მოთხოვნები", "Особые пожелания"),
+    time: t("Time", "დრო", "Время"),
+    language: t("Language", "ენა", "Язык"),
+    ticket: t("Ticket", "ბილეთი", "Билет"),
+    payment: t("Payment", "გადახდა", "Оплата"),
     idCol: t("First and last name", "სახელი გვარი", "Имя и фамилия"),
     nameCol: t("Email", "იმაილი", "Эл. почта"),
     countryCol: t("Country", "ქვეყანა", "Страна"),
@@ -326,6 +379,36 @@ export function BookingCustomersPanel({ customers }: { customers: BookingCustome
   return (
     <div>
       <p className="mb-3 text-sm text-slate-600">{labels.intro}</p>
+      <div className="mb-3 flex flex-wrap gap-2">
+        {(
+          [
+            ["car", labels.carKind, carPeople],
+            ["tour", labels.tourKind, tourPeople],
+          ] as const
+        ).map(([value, label, count]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={kind === value}
+            onClick={() => setKind(value)}
+            className={cn(
+              "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold",
+              kind === value ? "bg-[#0b1f4b] text-white" : "border border-slate-300 bg-white text-[#0b1f4b]",
+            )}
+          >
+            {label}
+            <span className={cn("rounded-full px-1.5 text-xs", kind === value ? "bg-white/20" : "bg-slate-100")}>{count}</span>
+          </button>
+        ))}
+      </div>
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={labels.search}
+        aria-label={labels.search}
+        className="mb-3 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-slate-900"
+      />
       <section className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-end">
           <label className="block min-w-0 flex-1 text-xs font-bold text-slate-600">
@@ -431,7 +514,7 @@ export function BookingCustomersPanel({ customers }: { customers: BookingCustome
                         <span className="block">{row.phone && row.phone !== "—" ? row.phone : "—"}</span>
                       </td>
                       <td className="whitespace-nowrap px-2 py-0.5 align-middle">
-                        <span className="font-bold">{row.bookingCount}</span>
+                        <span className="font-bold">{kind === "tour" ? row.tourBookingCount : row.carBookingCount}</span>
                       </td>
                       <td className="whitespace-nowrap px-2 py-0.5 align-middle">{statusPill(row)}</td>
                       <td className="whitespace-nowrap px-2 py-0.5 align-middle">{actions(row, true)}</td>
@@ -458,7 +541,7 @@ export function BookingCustomersPanel({ customers }: { customers: BookingCustome
                 <MobileDataRow label={labels.typeCol}>
                   <span className="block break-all">{row.phone && row.phone !== "—" ? row.phone : "—"}</span>
                 </MobileDataRow>
-                <MobileDataRow label={labels.bookingsCol}>{row.bookingCount}</MobileDataRow>
+                <MobileDataRow label={labels.bookingsCol}>{kind === "tour" ? row.tourBookingCount : row.carBookingCount}</MobileDataRow>
                 <MobileDataRow label={labels.statusCol}>{statusPill(row)}</MobileDataRow>
                 <div className="pt-3">{actions(row, false)}</div>
               </MobileDataCard>
@@ -469,7 +552,7 @@ export function BookingCustomersPanel({ customers }: { customers: BookingCustome
 
       {details ? (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-3 sm:items-center">
-          <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+          <div className="flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
               <h3 className="text-base font-extrabold text-[#0b1f4b]">{labels.detailsTitle}</h3>
               <button
@@ -487,6 +570,7 @@ export function BookingCustomersPanel({ customers }: { customers: BookingCustome
                 <Detail label={labels.nameCol} value={details.email || "—"} />
                 <Detail label={labels.typeCol} value={details.phone && details.phone !== "—" ? details.phone : "—"} />
                 <Detail label={labels.countryCol} value={details.countryLabel || "—"} />
+                <Detail label={labels.birth} value={details.dateOfBirth || "—"} />
                 <Detail label={labels.kind} value={details.hasAccount ? labels.account : labels.guest} />
                 <Detail
                   label={labels.messenger}
@@ -498,14 +582,8 @@ export function BookingCustomersPanel({ customers }: { customers: BookingCustome
                 <p className="text-xs font-bold uppercase tracking-wide text-slate-500">{labels.bookings}</p>
                 <ul className="mt-2 space-y-2">
                   {details.bookings.map((booking) => (
-                    <li key={booking.id} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
-                      <p className="font-bold text-[#0b1f4b]">#{booking.code}</p>
-                      <p className="text-slate-600">
-                        {formatWhen(booking.pickupAt, locale)} — {formatWhen(booking.dropoffAt, locale)}
-                      </p>
-                      <p className="text-xs font-semibold text-slate-500">{bookingStatusLabel(booking.status, locale)}</p>
-                    </li>
-                  ))}
+                      <BookingDetail key={`${booking.kind}:${booking.id}`} booking={booking} locale={locale} labels={labels} />
+                    ))}
                 </ul>
               </div>
             </div>
@@ -556,6 +634,82 @@ export function BookingCustomersPanel({ customers }: { customers: BookingCustome
         </div>
       ) : null}
     </div>
+  );
+}
+
+function BookingDetail({
+  booking,
+  locale,
+  labels,
+}: {
+  booking: BookingCustomerBooking;
+  locale: string;
+  labels: {
+    bookedAt: string;
+    paid: string;
+    total: string;
+    due: string;
+    car: string;
+    tour: string;
+    partner: string;
+    pickup: string;
+    dropoff: string;
+    location: string;
+    rental: string;
+    flight: string;
+    birth: string;
+    promo: string;
+    extras: string;
+    guests: string;
+    travelers: string;
+    notes: string;
+    time: string;
+    language: string;
+    ticket: string;
+    payment: string;
+  };
+}) {
+  const tour = booking.kind === "tour";
+  const when = tour
+    ? [booking.pickupAt, booking.timeslot].filter(Boolean).join(" · ") || "—"
+    : `${formatWhen(booking.pickupAt, locale)} — ${formatWhen(booking.dropoffAt, locale)}`;
+  return (
+    <li className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="font-bold text-[#0b1f4b]">{booking.code}</p>
+        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-600">
+          {tour ? labels.tour : labels.car}
+        </span>
+        <span className="text-xs font-semibold text-slate-500">{bookingStatusLabel(booking.status, locale)}</span>
+      </div>
+      <dl className="mt-1">
+        <Detail label={labels.bookedAt} value={formatWhen(booking.createdAt, locale)} />
+        <Detail label={tour ? labels.tour : labels.car} value={booking.itemTitle || "—"} />
+        <Detail
+          label={labels.partner}
+          value={[booking.partnerName, booking.partnerCode].filter((part) => part && part !== "—").join(" · ") || "—"}
+        />
+        <Detail label={tour ? labels.location : labels.pickup} value={booking.pickupPlace || "—"} />
+        {tour ? <Detail label={labels.time} value={when} /> : <Detail label={labels.dropoff} value={booking.dropoffPlace || "—"} />}
+        {tour ? null : <Detail label={labels.rental} value={when} />}
+        {tour ? <Detail label={labels.ticket} value={booking.ticketTitle || "—"} /> : null}
+        {tour ? <Detail label={labels.language} value={booking.language || "—"} /> : null}
+        {tour ? <Detail label={labels.guests} value={booking.guests != null ? String(booking.guests) : "—"} /> : null}
+        {tour ? <Detail label={labels.travelers} value={booking.travelerNames || "—"} /> : null}
+        {tour ? <Detail label={labels.notes} value={booking.specialRequirements || "—"} /> : null}
+        {tour ? null : <Detail label={labels.flight} value={booking.flightNumber || "—"} />}
+        {tour ? null : <Detail label={labels.birth} value={booking.dateOfBirth || "—"} />}
+        {tour ? null : <Detail label={labels.promo} value={booking.promoCode || "—"} />}
+        {tour ? null : <Detail label={labels.extras} value={booking.extras || "—"} />}
+        <Detail label={labels.total} value={money(booking.totalEur)} />
+        <Detail label={labels.paid} value={money(booking.paidEur)} />
+        <Detail label={labels.due} value={money(booking.balanceDueEur)} />
+        <Detail
+          label={labels.payment}
+          value={[paymentLabel(booking.paymentStatus, locale), booking.paymentProvider].filter(Boolean).join(" · ")}
+        />
+      </dl>
+    </li>
   );
 }
 

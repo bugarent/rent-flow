@@ -9,6 +9,7 @@ import {
   loadAdminPartnerRows,
 } from "@/lib/server/admin-partner-rows";
 import { loadBookingCustomers } from "@/lib/server/load-booking-customers";
+import { BookingCustomersPanel } from "@/components/admin/booking-customers-panel";
 import { PartnerCountryStats } from "@/components/admin/partner-country-stats";
 import { partnerCountryStats } from "@/lib/admin/partner-country-stats";
 import { uiText } from "@/lib/i18n/ui-text";
@@ -50,6 +51,37 @@ export default async function AdminPartnersPage({
   const partnerTab = String(sp.partnerTab || "").trim().toLowerCase();
   if (section === "directory" && partnerTab.split(",").map((part) => part.trim()).includes("tour")) {
     redirect(`${ADMIN_BASE}/partners?section=tours`);
+  }
+  if (partnerTab.split(",").map((part) => part.trim()).includes("customers")) {
+    redirect(`${ADMIN_BASE}/partners?section=customers`);
+  }
+
+  if (section === "customers") {
+    const bookingCustomers = await loadBookingCustomers();
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-10">
+        <h1 className="mb-2 text-3xl font-extrabold text-[#0b1f4b]">{t.pages.partners.title}</h1>
+        <AdminPartnersSectionTabs section="customers" />
+        {(bookingCustomers.dbOffline || bookingCustomers.queryError) && (
+          <div
+            role="status"
+            className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          >
+            <p className="font-semibold">
+              {bookingCustomers.dbOffline
+                ? "Booking customers could not be loaded from the online database"
+                : "Could not load booking customers"}
+            </p>
+            {bookingCustomers.queryError ? (
+              <p className="mt-1 leading-relaxed">{bookingCustomers.queryError}</p>
+            ) : null}
+          </div>
+        )}
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+          <BookingCustomersPanel customers={bookingCustomers.customers} />
+        </section>
+      </div>
+    );
   }
 
   if (section === "business") {
@@ -111,9 +143,8 @@ export default async function AdminPartnersPage({
     );
   }
 
-  const [partnerRows, bookingCustomers, partnerMailFrom] = await Promise.all([
+  const [partnerRows, partnerMailFrom] = await Promise.all([
     loadAdminPartnerRows(),
-    loadBookingCustomers(),
     readPartnerMailFrom().catch(() => ""),
   ]);
   const partners = filterDirectoryPartners(partnerRows.partners);
@@ -165,25 +196,9 @@ export default async function AdminPartnersPage({
               ) : null}
             </div>
           )}
-          {!tourDirectory && (bookingCustomers.dbOffline || bookingCustomers.queryError) && (
-            <div
-              role="status"
-              className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
-            >
-              <p className="font-semibold">
-                {bookingCustomers.dbOffline
-                  ? "Booking customers could not be loaded from the online database"
-                  : "Could not load booking customers"}
-              </p>
-              {bookingCustomers.queryError ? (
-                <p className="mt-1 leading-relaxed">{bookingCustomers.queryError}</p>
-              ) : null}
-            </div>
-          )}
           <PartnersManager
             initialPartners={visiblePartners}
             mode="directory"
-            customers={tourDirectory ? [] : bookingCustomers.customers}
             tourDirectory={tourDirectory}
           />
         </section>

@@ -49,6 +49,11 @@ export function AdminPartnersSectionTabs({
           active: section === "reviews",
           badge: reviewsBadge,
         },
+        {
+          href: `${ADMIN_BASE}/partners?section=customers`,
+          label: uiText(locale, "Customers", "მომხმარებლები", "Клиенты"),
+          active: section === "customers",
+        },
       ]}
     />
   );

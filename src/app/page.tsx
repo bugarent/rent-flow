@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import {
   HomeBelowFold,
-  HomeBelowFoldPlaceholder,
   HomeHeroPlaceholder,
   HomeHeroSection,
 } from "@/components/landing/home-sections";
@@ -54,9 +53,7 @@ export default function Home() {
       <Suspense fallback={<HomeHeroPlaceholder />}>
         <HomeHeroSection />
       </Suspense>
-      <Suspense fallback={<HomeBelowFoldPlaceholder />}>
-        <HomeBelowFold />
-      </Suspense>
+      <HomeBelowFold />
     </div>
   );
 }
