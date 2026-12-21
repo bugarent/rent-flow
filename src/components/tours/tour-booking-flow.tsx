@@ -6,6 +6,7 @@ import { TourReviewSummaryLine } from "@/components/tours/tour-review-counts";
 import { TourReviewsModal } from "@/components/tours/tour-reviews-modal";
 import { regionName } from "@/lib/i18n/place-label";
 import { tourFill, tourUi } from "@/lib/tours/tour-ui";
+import { tourApiError } from "@/lib/tours/tour-api-errors";
 import type { DedicatedTour } from "@/lib/tours/dedicated-catalog";
 import { EMPTY_REVIEW_SUMMARY, type PublicTourReview, type TourReviewSummary } from "@/lib/tours/tour-review-types";
 import {
@@ -139,7 +140,7 @@ export function TourBookingFlow({
       }
       window.location.href = data.redirect_url;
     } catch (err) {
-      setPayError(err instanceof Error ? err.message : tourUi(locale, "Payment could not start", "გადახდა ვერ დაიწყო", "Не удалось начать оплату"));
+      setPayError(tourApiError(locale, err instanceof Error ? err.message : "", tourUi(locale, "Payment could not start", "გადახდა ვერ დაიწყო", "Не удалось начать оплату")));
       setPaying(false);
     }
   };
@@ -180,7 +181,7 @@ export function TourBookingFlow({
       }
       setStep("done");
     } catch (err) {
-      setError(err instanceof Error ? err.message : tourUi(locale, "Booking failed", "ჯავშანი ვერ შეიქმნა", "Не удалось создать бронь"));
+      setError(tourApiError(locale, err instanceof Error ? err.message : "", tourUi(locale, "Booking failed", "ჯავშანი ვერ შეიქმნა", "Не удалось создать бронь")));
     } finally {
       setBusy(false);
     }

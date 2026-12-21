@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { tourUi } from "@/lib/tours/tour-ui";
+import { tourApiError } from "@/lib/tours/tour-api-errors";
 
 export function TourPartnerDiscountsPanel() {
   const { locale } = usePartnerLocale();
@@ -45,7 +46,7 @@ export function TourPartnerDiscountsPanel() {
       if (typeof data.percent === "number") setPercent(data.percent);
       setMessage(tx("Tour discount saved.", "ტურის ფასდაკლება შენახულია.", "Скидка тура сохранена."));
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : tx("Save failed", "შენახვა ვერ მოხერხდა", "Не удалось сохранить"));
+      setMessage(tourApiError(locale, err instanceof Error ? err.message : "", tx("Save failed", "შენახვა ვერ მოხერხდა", "Не удалось сохранить")));
     } finally {
       setBusy(false);
     }

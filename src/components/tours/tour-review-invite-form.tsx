@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { tourUi } from "@/lib/tours/tour-ui";
+import { tourApiError } from "@/lib/tours/tour-api-errors";
 import {
   reviewCriterionLabel,
   TOUR_REVIEW_SCORES,
@@ -82,7 +83,7 @@ export function TourReviewInviteForm({
       }
       setPhotos((prev) => [...prev, data.url].slice(0, 6));
     } catch (err) {
-      setError(err instanceof Error ? err.message : tx("Could not save the image", "სურათი ვერ შეინახა", "Не удалось сохранить изображение"));
+      setError(tourApiError(locale, err instanceof Error ? err.message : "", tx("Could not save the image", "სურათი ვერ შეინახა", "Не удалось сохранить изображение")));
     } finally {
       setUploading(false);
     }
@@ -111,7 +112,7 @@ export function TourReviewInviteForm({
         "Спасибо. Отзыв появится после проверки.",
       ));
     } catch (err) {
-      setError(err instanceof Error ? err.message : tx("Could not save the review.", "შეფასება ვერ შეინახა.", "Не удалось сохранить отзыв."));
+      setError(tourApiError(locale, err instanceof Error ? err.message : "", tx("Could not save the review.", "შეფასება ვერ შეინახა.", "Не удалось сохранить отзыв.")));
     } finally {
       setBusy(false);
     }

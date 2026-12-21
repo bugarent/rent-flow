@@ -6,6 +6,7 @@ import { PartnerEurMoneyInput } from "@/components/partner/partner-eur-money-inp
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { usePartnerMoney } from "@/components/providers/partner-money-context";
 import { isAutoTourPeopleNote, tourCountryName, tourMinPeopleNote, tourPeopleNote, tourUi } from "@/lib/tours/tour-ui";
+import { tourApiError } from "@/lib/tours/tour-api-errors";
 import { cityDisplayName } from "@/lib/i18n/place-label";
 import { partnerCurrencySymbol } from "@/lib/partners/pricing-currency";
 import type { DedicatedTour, TourTicketOption } from "@/lib/tours/dedicated-catalog";
@@ -92,7 +93,7 @@ export function TourListingEditor({
       }
       patch({ imageUrls: urls });
     } catch (err) {
-      setError(err instanceof Error ? err.message : tourUi(locale, "Upload failed", "ატვირთვა ვერ მოხერხდა", "Не удалось загрузить"));
+      setError(tourApiError(locale, err instanceof Error ? err.message : "", tourUi(locale, "Upload failed", "ატვირთვა ვერ მოხერხდა", "Не удалось загрузить")));
     } finally {
       setBusy(false);
     }
@@ -117,7 +118,7 @@ export function TourListingEditor({
       router.push(`${PARTNER_BASE}/tours`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : tourUi(locale, "Delete failed", "წაშლა ვერ მოხერხდა", "Не удалось удалить"));
+      setError(tourApiError(locale, err instanceof Error ? err.message : "", tourUi(locale, "Delete failed", "წაშლა ვერ მოხერხდა", "Не удалось удалить")));
       setBusy(false);
     }
   };
@@ -143,7 +144,7 @@ export function TourListingEditor({
       router.push(`${PARTNER_BASE}/tours`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : tourUi(locale, "Save failed", "შენახვა ვერ მოხერხდა", "Не удалось сохранить"));
+      setError(tourApiError(locale, err instanceof Error ? err.message : "", tourUi(locale, "Save failed", "შენახვა ვერ მოხერხდა", "Не удалось сохранить")));
       setBusy(false);
     }
   };

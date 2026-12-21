@@ -5,6 +5,7 @@ import { BookingsTable, type BookingsTableRow } from "@/components/bookings/book
 import { requestAdminUnreadRefresh } from "@/lib/admin/admin-unread-events";
 import { tourBookingsTableCopy } from "@/lib/tours/tour-bookings-table-copy";
 import { tourUi } from "@/lib/tours/tour-ui";
+import { tourApiError } from "@/lib/tours/tour-api-errors";
 import { tourBookingRange, type TourBookingView } from "@/lib/tours/tour-booking-view";
 
 type Role = "admin" | "partner";
@@ -113,7 +114,7 @@ export function TourBookingsBoard({
         setReason("");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : tx("Failed", "შეცდომა", "Ошибка"));
+      setError(tourApiError(locale, err instanceof Error ? err.message : "", tx("Failed", "შეცდომა", "Ошибка")));
     } finally {
       setBusy("");
     }

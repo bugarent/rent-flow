@@ -1,7 +1,7 @@
 "use client";
 
 import { usePreferences } from "@/components/providers/preferences-context";
-import { uiText } from "@/lib/i18n/ui-text";
+import { tourUi } from "@/lib/tours/tour-ui";
 import {
   readTourStory,
   tourGroupSummary,
@@ -27,7 +27,7 @@ export function TourListingStory({
   const price =
     story.pricePerPersonEur != null ? tourPerPersonPriceLabel(locale, formatPrice(story.pricePerPersonEur)) : "";
   if (!story.summary.trim() && filled.length === 0 && !people && !price) return null;
-  const heading = uiText(locale, "Tour plan", "ტურის განრიგი", "Программа тура");
+  const heading = tourUi(locale, "Tour plan", "ტურის განრიგი", "Программа тура");
 
   return (
     <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
