@@ -1,5 +1,14 @@
+import type { Metadata } from "next";
 import { readPreferences } from "@/lib/server/preferences";
 import { tourUi } from "@/lib/tours/tour-ui";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await readPreferences();
+  return {
+    robots: { index: false, follow: false },
+    title: tourUi(locale, "Payment could not be completed", "გადახდა ვერ დასრულდა", "Оплату не удалось завершить"),
+  };
+}
 
 export default async function TourPaymentFailPage({
   searchParams,

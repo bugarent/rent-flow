@@ -19,6 +19,13 @@ export function TourBookingsBoard({
   locale: string;
 }) {
   const tx = (en: string, ka: string, ru: string) => tourUi(locale, en, ka, ru);
+  const statusText = (status: string) => {
+    if (status === "CONFIRMED") return tx("Confirmed", "დადასტურებული", "Подтверждено");
+    if (status === "PENDING") return tx("Pending", "მოლოდინში", "Ожидание");
+    if (status === "CANCELLED") return tx("Cancelled", "გაუქმებული", "Отменено");
+    if (status === "UNFULFILLED") return tx("Unfulfilled", "არ შესრულდა", "Не состоялось");
+    return status;
+  };
   const [rows, setRows] = useState(initial);
   const [unreadIds, setUnreadIds] = useState<string[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -244,7 +251,7 @@ export function TourBookingsBoard({
               {tx("Confirm booking", "ჯავშნის დადასტურება", "Подтвердить бронь")}
             </button>
           ) : (
-            <p className="text-sm font-bold text-slate-600">{open.status}</p>
+            <p className="text-sm font-bold text-slate-600">{statusText(open.status)}</p>
           )}
         </TourBookingDialog>
       ) : null}

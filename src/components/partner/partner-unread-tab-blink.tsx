@@ -8,6 +8,7 @@ import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
 import { PARTNER_BASE } from "@/lib/routes";
 import { pageIsAwayFromCabinet } from "@/lib/unread-tab-blink";
 import { uiText } from "@/lib/i18n/ui-text";
+import { tourUi } from "@/lib/tours/tour-ui";
 import { startSequentialPoll } from "@/lib/sequential-poll";
 
 const TOUR_UNREAD_EVENT = "rac-tour-booking-unread";
@@ -98,12 +99,14 @@ export function PartnerUnreadTabBlink({
       ? fleetInboxOpen(pathname)
       : tourInboxOpen(pathname) || fleetInboxOpen(pathname);
   const active = unreadTotal > 0 && (away || !inboxOpen);
-  const alertTitle = uiText(
-    locale,
-    "🟡 New message...",
-    "🟡 ახალი შეტყობინება...",
-    "🟡 Новое сообщение...",
-  );
+  const alertTitle = tourCabinet
+    ? tourUi(locale, "🟡 New message...", "🟡 ახალი შეტყობინება...", "🟡 Новое сообщение...")
+    : uiText(
+        locale,
+        "🟡 New message...",
+        "🟡 ახალი შეტყობინება...",
+        "🟡 Новое сообщение...",
+      );
 
   return <UnreadTabBlink active={active} alertTitle={alertTitle} />;
 }
