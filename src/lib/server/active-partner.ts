@@ -6,6 +6,7 @@ import { ACTIVE_CABINET_COOKIE } from "@/lib/partners/active-cabinet-cookie";
 import { LOCAL_PARTNER_ID, loadLocalPartner } from "@/lib/auth/local-partner-store";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 import { partnerCanAccessPortal } from "@/lib/auth/partner-access";
+import { loadPartnerIdentityByUserId } from "@/lib/server/partner-identity-cache";
 
 export type SessionPartnerRef = {
   id: string;
@@ -20,17 +21,7 @@ export type SessionPartnerRef = {
 
 async function loadRootPartner(userId: string, email?: string | null) {
   try {
-    const partner = await prisma.partner.findUnique({
-      where: { userId },
-      select: {
-        id: true,
-        email: true,
-        companyName: true,
-        status: true,
-        parentPartnerId: true,
-        operationCountryIso2: true,
-      },
-    });
+    const partner = await loadPartnerIdentityByUserId(userId);
     if (partner) return partner;
   } catch (error) {
     if (!isDbOfflineError(error)) throw error;

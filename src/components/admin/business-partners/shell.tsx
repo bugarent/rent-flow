@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AdminPillTabs } from "@/components/admin/admin-pill-tabs";
+import { PartnerCountryStats } from "@/components/admin/partner-country-stats";
+import { partnerCountryStats } from "@/lib/admin/partner-country-stats";
+import { uiText } from "@/lib/i18n/ui-text";
 import { BusinessPartnerModerationPanel } from "@/components/admin/business-partners/moderation-panel";
 import { BusinessPartnerInvoicePanel } from "@/components/admin/business-partners/invoice-panel";
 import { BusinessPartnerHistoryPanel } from "@/components/admin/business-partners/history-panel";
@@ -43,7 +46,7 @@ export function parseBusinessPartnersTab(raw?: string | null): BusinessPartnersT
 }
 
 export function BusinessPartnersShell() {
-  const { dictionary } = useAdminLocale();
+  const { dictionary, locale } = useAdminLocale();
   const t = dictionary.pages.businessPartners;
   const searchParams = useSearchParams();
   const tab = parseBusinessPartnersTab(searchParams.get("tab"));
@@ -162,6 +165,21 @@ export function BusinessPartnersShell() {
       .map((iso2) => ({ iso2, label: worldCountryName(iso2) }));
   }, [partners, country]);
 
+  /** Country chips: business partners per country / their referral bookings. */
+  const countryChipStats = useMemo(
+    () =>
+      partnerCountryStats(
+        partners
+          .filter((p) => p.countryIso2)
+          .map((p) => ({
+            status: p.status,
+            carCount: p.referralBookings,
+            countryIso2s: [p.countryIso2],
+          })),
+      ),
+    [partners],
+  );
+
   const categoryOptions = useMemo(() => [...BUSINESS_PARTNER_CATEGORIES], []);
 
   const filterQs = useMemo(() => {
@@ -210,6 +228,18 @@ export function BusinessPartnersShell() {
   return (
     <div className="space-y-4">
       <AdminPillTabs tabs={tabs} />
+
+      {tab === "list" || tab === "stats" || tab === "countries" ? (
+        <PartnerCountryStats
+          stats={countryChipStats}
+          hint={uiText(
+            locale,
+            "Business partners / referral bookings",
+            "ბიზნეს პარტნიორები / რეფერალური ჯავშნები",
+            "Бизнес-партнёры / реферальные брони",
+          )}
+        />
+      ) : null}
 
       {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
       {loading ? <p className="text-sm text-slate-500">Loading…</p> : null}

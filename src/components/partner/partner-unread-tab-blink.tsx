@@ -8,6 +8,7 @@ import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
 import { PARTNER_BASE } from "@/lib/routes";
 import { pageIsAwayFromCabinet } from "@/lib/unread-tab-blink";
 import { uiText } from "@/lib/i18n/ui-text";
+import { startSequentialPoll } from "@/lib/sequential-poll";
 
 const TOUR_UNREAD_EVENT = "rac-tour-booking-unread";
 const FLEET_UNREAD_EVENT = "rac-partner-booking-unread";
@@ -63,20 +64,18 @@ export function PartnerUnreadTabBlink({
         /* ignore */
       }
     };
-    void load();
-    const onRefresh = () => void load();
+    // One request at a time, not restarted on page changes (see sequential-poll).
+    const poll = startSequentialPoll(load, 6000);
+    const onRefresh = () => poll.trigger();
     window.addEventListener(TOUR_UNREAD_EVENT, onRefresh);
     window.addEventListener(FLEET_UNREAD_EVENT, onRefresh);
-    const timer = window.setInterval(() => {
-      void load();
-    }, 4000);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      poll.stop();
       window.removeEventListener(TOUR_UNREAD_EVENT, onRefresh);
       window.removeEventListener(FLEET_UNREAD_EVENT, onRefresh);
     };
-  }, [tourCabinet, fleetCabinet, initialPrimarySector, pathname]);
+  }, [tourCabinet, fleetCabinet, initialPrimarySector]);
 
   useEffect(() => {
     const syncAway = () => setAway(pageIsAwayFromCabinet());

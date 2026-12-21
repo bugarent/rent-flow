@@ -1,6 +1,5 @@
 import { notFound, redirect } from "next/navigation";
 import { getAdminSession, getCustomerSession, getPartnerSession } from "@/lib/auth/sessions";
-import { prisma } from "@/lib/prisma";
 import { ADMIN_LOGIN, PARTNER_LOGIN } from "@/lib/routes";
 import { LOCAL_PARTNER_ID } from "@/lib/auth/local-partner-store";
 import { softTimeout } from "@/lib/server/soft-timeout";
@@ -31,9 +30,10 @@ export async function requirePartner() {
   const timedOut = Symbol("timeout");
   try {
     // A slow database is treated like the DB error below, so it cannot hold every cabinet page open.
+    const { loadPartnerIdentityByUserId } = await import("@/lib/server/partner-identity-cache");
     const partner = await softTimeout<
-      Awaited<ReturnType<typeof prisma.partner.findUnique>> | typeof timedOut
-    >(prisma.partner.findUnique({ where: { userId: session.user.id } }), timedOut, 2500);
+      Awaited<ReturnType<typeof loadPartnerIdentityByUserId>> | typeof timedOut
+    >(loadPartnerIdentityByUserId(session.user.id), timedOut, 2500);
     if (partner === timedOut) return session;
     const { partnerCanAccessPortal } = await import("@/lib/auth/partner-access");
     if (!partner || !partnerCanAccessPortal(partner.status)) {

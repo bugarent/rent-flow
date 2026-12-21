@@ -24,6 +24,7 @@ import {
 import { CLOSE_FLOATING_UI_EVENT } from "@/lib/ui/floating-ui";
 import { uiText } from "@/lib/i18n/ui-text";
 import { cn } from "@/lib/utils";
+import { startSequentialPoll } from "@/lib/sequential-poll";
 
 type Variant = "dark" | "light";
 
@@ -98,25 +99,34 @@ export function PartnerPortalTopBar({
         ? "/api/partner/tour-bookings/unread"
         : "/api/partners/bookings/pending-response";
     const load = async () => {
+      if (document.visibilityState !== "visible") return;
       const res = await fetch(endpoint, { cache: "no-store" }).catch(() => null);
       if (!res) return;
       const data = (await res.json().catch(() => ({}))) as { unreadTotal?: number };
       if (!cancelled && res.ok) setBookingsUnread(Number(data.unreadTotal) || 0);
     };
-    void load();
-    const onRefresh = () => void load();
+    // One request at a time and not restarted on every page change, so it never competes
+    // with the cabinet page that is opening.
+    const poll = startSequentialPoll(load, 10000);
+    const onRefresh = () => poll.trigger();
     window.addEventListener("rac-tour-booking-unread", onRefresh);
     window.addEventListener("rac-partner-booking-unread", onRefresh);
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 8000);
     return () => {
       cancelled = true;
+      poll.stop();
       window.removeEventListener("rac-tour-booking-unread", onRefresh);
       window.removeEventListener("rac-partner-booking-unread", onRefresh);
-      window.clearInterval(timer);
     };
-  }, [primarySector, pathname]);
+  }, [primarySector]);
+
+  // After moving to another cabinet window, refresh the badge once the page has opened.
+  useEffect(() => {
+    const timer = window.setTimeout(
+      () => window.dispatchEvent(new Event("rac-partner-booking-unread")),
+      2500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [pathname]);
 
   const onCurrencyChange = useCallback(
     (next: PartnerPricingCurrency) => {
@@ -291,7 +301,6 @@ export function PartnerPortalTopBar({
             <span key={item.href} className="inline-flex shrink-0 items-center gap-x-0.5">
               <Link
                 href={itemHref(item.href)}
-                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 aria-disabled={blocked || undefined}
                 title={gate && isExtrasItem(item.href) ? extrasHint : undefined}
@@ -360,7 +369,6 @@ export function PartnerPortalTopBar({
               <Link
                 key={item.href}
                 href={itemHref(item.href)}
-                prefetch={false}
                 aria-current={active ? "page" : undefined}
                 aria-disabled={blocked || undefined}
                 onClick={(event) => {
