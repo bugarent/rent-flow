@@ -6,11 +6,11 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminToursPage() {
   await requireAdmin();
-  const tours = await loadAdminTourRows();
+  const { tours, dbOffline } = await loadAdminTourRows();
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <AdminToursPanel tours={tours} />
+      <AdminToursPanel tours={tours} dbOffline={dbOffline} />
     </div>
   );
 }

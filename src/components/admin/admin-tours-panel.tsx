@@ -27,7 +27,7 @@ function normalizeQuery(q: string) {
 
 const COL = "grid grid-cols-[4.5rem_7rem_8.5rem_minmax(0,1fr)_auto] items-center gap-x-3";
 
-export function AdminToursPanel({ tours }: { tours: AdminTourRow[] }) {
+export function AdminToursPanel({ tours, dbOffline }: { tours: AdminTourRow[]; dbOffline?: boolean }) {
   const { locale } = useAdminLocale();
   const tx = (en: string, ka: string, ru: string) => uiText(locale, en, ka, ru);
   const [rows, setRows] = useState(tours);
@@ -130,6 +130,16 @@ export function AdminToursPanel({ tours }: { tours: AdminTourRow[] }) {
           {filtered.length} {tx("tours", "ტური", "туров")}
         </p>
       </form>
+
+      {dbOffline ? (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          {tx(
+            "The database is temporarily unavailable, so some tours may be missing. Refresh in a moment.",
+            "ბაზა დროებით მიუწვდომელია, ამიტომ ზოგი ტური შეიძლება არ ჩანდეს. ცოტა ხანში განაახლეთ გვერდი.",
+            "База временно недоступна, поэтому часть туров может не отображаться. Обновите страницу чуть позже.",
+          )}
+        </p>
+      ) : null}
 
       {deleteError ? <p className="text-sm font-semibold text-rose-700">{deleteError}</p> : null}
 

@@ -1,6 +1,7 @@
 import "server-only";
 
-import { prisma } from "@/lib/prisma";
+import { prisma, reopenDbCircuit } from "@/lib/prisma";
+import { isDbOfflineError } from "@/lib/server/db-errors";
 import { formatPartnerCode, formatTourCode } from "@/lib/ids";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
 import { countriesFromCarDescription } from "@/lib/cars/listing-meta";
@@ -60,6 +61,7 @@ async function partnerBits(): Promise<Map<string, PartnerBits>> {
 /** Car-table ids that are tours, so the admin cars list can leave them out. */
 export async function listAdminTourCarIds(): Promise<Set<string>> {
   const ids = new Set<string>();
+  reopenDbCircuit();
   try {
     const cars = await listFileCars();
     for (const car of cars) {
@@ -84,10 +86,12 @@ export async function listAdminTourCarIds(): Promise<Set<string>> {
 type PendingTour = Omit<AdminTourRow, "listingNumber"> & { keys: string[]; createdAt: string };
 
 /** Tour listings for the admin Tours window, oldest first so numbers stay stable. */
-export async function loadAdminTourRows(): Promise<AdminTourRow[]> {
+export async function loadAdminTourRows(): Promise<{ tours: AdminTourRow[]; dbOffline: boolean }> {
+  reopenDbCircuit();
   const partners = await partnerBits();
   const pending: PendingTour[] = [];
   const claimed = new Set<string>();
+  let dbOffline = false;
 
   try {
     await ensureTourTables();
@@ -115,6 +119,7 @@ export async function loadAdminTourRows(): Promise<AdminTourRow[]> {
       });
     }
   } catch (error) {
+    if (isDbOfflineError(error)) dbOffline = true;
     console.warn("[admin/tours] tour listings", error);
   }
 
@@ -173,12 +178,13 @@ export async function loadAdminTourRows(): Promise<AdminTourRow[]> {
       });
     }
   } catch (error) {
+    if (isDbOfflineError(error)) dbOffline = true;
     console.warn("[admin/tours] prisma tour cars", error);
   }
 
   pending.sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt) || a.id.localeCompare(b.id));
   const numbers = await ensureTourListingNumbers(pending.map((row) => row.keys));
-  return pending
+  const tours = pending
     .map((row) => {
       const n = row.keys.map((key) => numbers[key]).find((value) => Number.isInteger(value));
       const { keys: _keys, createdAt: _createdAt, ...rest } = row;
@@ -187,4 +193,5 @@ export async function loadAdminTourRows(): Promise<AdminTourRow[]> {
       return { ...rest, listingNumber: n ? String(n) : "—" };
     })
     .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  return { tours, dbOffline };
 }
