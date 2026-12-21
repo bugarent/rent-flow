@@ -20,12 +20,6 @@ export function PartnerMailFromPanel({ initialFromEmail }: { initialFromEmail: s
       "პარტნიორებისთვის შეტყობინებების გამგზავნი ელ. ფოსტა",
       "Почта отправителя для сообщений партнёрам",
     ),
-    hint: uiText(
-      locale,
-      "When you pick “Email” in “Send message”, partners receive it at the email in their personal info, from this address. Replies come back here. Leave empty to use the site's default sender.",
-      "„შეტყობინების გაგზავნაში“ ელ. ფოსტის არჩევისას პარტნიორები შეტყობინებას მიიღებენ მათ პირად ინფოში მითითებულ მაილზე, ამ მისამართიდან. პასუხებიც აქ მოვა. ცარიელის შემთხვევაში გამოიყენება საიტის ჩვეულებრივი გამგზავნი.",
-      "Если в «Отправить сообщение» выбрана почта, партнёры получат его на email из личной информации — с этого адреса. Ответы придут сюда же. Пусто — используется отправитель сайта по умолчанию.",
-    ),
     placeholder: uiText(locale, "name@example.com", "name@example.com", "name@example.com"),
     save: uiText(locale, "Save", "შენახვა", "Сохранить"),
     saving: uiText(locale, "Saving…", "ინახება…", "Сохранение…"),
@@ -69,7 +63,6 @@ export function PartnerMailFromPanel({ initialFromEmail }: { initialFromEmail: s
         <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#1d6fe8]" aria-hidden />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-extrabold text-[#0b1f4b]">{t.title}</h2>
-          <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{t.hint}</p>
         </div>
       </div>
       <form
