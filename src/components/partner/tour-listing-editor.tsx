@@ -261,6 +261,22 @@ export function TourListingEditor({
           items={tour.timeslots}
           onChange={(timeslots) => patch({ timeslots })}
         />
+        <label className="flex min-h-11 items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
+          <input
+            type="checkbox"
+            className="mt-1 h-5 w-5 shrink-0"
+            checked={Boolean(tour.guestChoosesTime)}
+            onChange={(event) => patch({ guestChoosesTime: event.target.checked })}
+          />
+          <span className="text-sm leading-relaxed text-slate-700">
+            {tourUi(
+              locale,
+              "The guest can choose their own start time when booking this tour.",
+              "ამ ტურის ჯავშნისას სტუმარს შეუძლია სასურველი დაწყების დრო თავად აირჩიოს.",
+              "При бронировании этого тура гость может сам выбрать удобное время начала.",
+            )}
+          </span>
+        </label>
       </section>
 
       <ListEditor title={tourUi(locale, "What's included", "რა შედის", "Что входит")} items={tour.includedItems} onChange={(includedItems) => patch({ includedItems })} />

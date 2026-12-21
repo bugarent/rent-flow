@@ -43,11 +43,11 @@ export default async function TourDetailPage({
   const tour = await getCatalogTour(slug);
   if (!tour) notFound();
   const requestedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(query.date || "")) ? String(query.date) : "";
-  const { bookableTourTimeslots, earliestTourBookingDate } = await import("@/lib/tours/tour-booking-window");
+  const { earliestTourBookingDate, tourDateHasBookableStart } = await import("@/lib/tours/tour-booking-window");
   const date =
-    requestedDate && bookableTourTimeslots(requestedDate, tour.timeslots, tour.countryIso2).length
+    requestedDate && tourDateHasBookableStart(requestedDate, tour.timeslots, tour.countryIso2, Boolean(tour.guestChoosesTime))
       ? requestedDate
-      : earliestTourBookingDate(tour.timeslots, tour.countryIso2);
+      : earliestTourBookingDate(tour.timeslots, tour.countryIso2, new Date(), Boolean(tour.guestChoosesTime));
   const place = String(query.place || "").trim();
   const { tourStartPriceEurForTour } = await import("@/lib/server/tour-start-prices");
   const { getTourBookingSettings, partnerTourDiscountPercent } = await import(
@@ -69,7 +69,7 @@ export default async function TourDetailPage({
       initialDate={date}
       startPriceEur={startPriceEur}
       startPlace={place}
-      depositPercent={tourBookingSettings.depositPercent}
+      depositPercent={100}
       siteDiscountPercent={tourBookingSettings.siteDiscountPercent}
       partnerDiscountPercent={partnerTourDiscountPercent(tourBookingSettings, [tour.partnerCode])}
       reviewSummary={reviewSummary}

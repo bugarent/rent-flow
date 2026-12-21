@@ -96,6 +96,7 @@ function readTour(body: unknown, partnerCode: string, locations: TourLocationCho
     priceEur: price,
     languages: list(row.languages),
     timeslots: list(row.timeslots),
+    guestChoosesTime: Boolean(row.guestChoosesTime),
     includedItems: list(row.includedItems),
     notIncludedItems: list(row.notIncludedItems),
     itinerary: list(row.itinerary),

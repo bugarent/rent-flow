@@ -47,6 +47,8 @@ export type BogCreateOrderInput = {
   successRedirectUrl: string;
   failRedirectUrl: string;
   locale?: string;
+  /** Tour holds use manual capture. Car checkout leaves this unset and keeps automatic capture. */
+  capture?: "automatic" | "manual";
 };
 
 export type BogCreateOrderResult = {
@@ -118,7 +120,7 @@ export async function createBogEcommerceOrder(
   const payload = {
     callback_url: input.callbackUrl,
     external_order_id: input.externalOrderId.slice(0, 100),
-    capture: "automatic",
+    capture: input.capture === "manual" ? "manual" : "automatic",
     // Explicit card method so the on-page iframe / hosted form can collect PAN+CVV.
     payment_method: ["card"],
     purchase_units: {
@@ -170,4 +172,43 @@ export async function createBogEcommerceOrder(
   }
 
   return { orderId: data.id, redirectUrl };
+}
+
+async function bogAuthorizedPost(path: string, body: Record<string, unknown>) {
+  const token = await fetchBogAccessToken();
+  const res = await fetch(`https://api.bog.ge${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": randomUUID(),
+    },
+    body: JSON.stringify(body),
+    cache: "no-store",
+  });
+  const data = (await res.json().catch(() => null)) as { message?: string; error?: string } | null;
+  if (!res.ok) {
+    const msg =
+      (typeof data?.message === "string" && data.message) ||
+      (typeof data?.error === "string" && data.error) ||
+      `BOG request failed (${res.status})`;
+    throw new BogApiError(msg, res.status, data);
+  }
+  return data;
+}
+
+export async function approveBogPreauthorization(orderId: string, description: string) {
+  const id = orderId.trim();
+  if (!id) throw new BogConfigError("BOG order id is required.");
+  return bogAuthorizedPost(`/payments/v1/payment/authorization/approve/${encodeURIComponent(id)}`, {
+    description: description.slice(0, 120),
+  });
+}
+
+export async function cancelBogPreauthorization(orderId: string, description: string) {
+  const id = orderId.trim();
+  if (!id) throw new BogConfigError("BOG order id is required.");
+  return bogAuthorizedPost(`/payments/v1/payment/authorization/cancel/${encodeURIComponent(id)}`, {
+    description: description.slice(0, 120),
+  });
 }

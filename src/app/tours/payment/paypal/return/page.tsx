@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { PaypalApiError, capturePaypalCheckoutOrder } from "@/lib/payments/paypal-client";
-import { getTourBookingForPayment, markTourBookingPaid } from "@/lib/server/tour-booking-payment";
+import { PaypalApiError, authorizePaypalCheckoutOrder } from "@/lib/payments/paypal-client";
+import { getTourBookingForPayment, markTourBookingHeld } from "@/lib/server/tour-booking-payment";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -26,23 +26,29 @@ export default async function TourPaypalReturnPage({
   if (!token) redirect(`/tours/payment/fail?${fail.toString()}`);
 
   let bookingId = bookingIdParam;
-  let paidOk = false;
+  let heldOk = false;
+  let authorizationId = "";
   try {
-    const captured = await capturePaypalCheckoutOrder(token);
-    bookingId = (captured.customId || bookingIdParam).trim();
-    paidOk =
-      captured.status === "COMPLETED" || captured.status === "CAPTURED" || captured.status === "APPROVED";
+    const authorized = await authorizePaypalCheckoutOrder(token);
+    bookingId = (authorized.customId || bookingIdParam).trim();
+    authorizationId = authorized.authorizationId;
+    heldOk =
+      Boolean(authorizationId) &&
+      (authorized.status === "CREATED" ||
+        authorized.status === "CAPTURED" ||
+        authorized.status === "PENDING" ||
+        authorized.status === "COMPLETED");
   } catch (err) {
     if (err instanceof PaypalApiError) {
-      console.error("[tour paypal/return] capture failed", err.status, err.message);
+      console.error("[tour paypal/return] authorize failed", err.status, err.message);
     }
     redirect(`/tours/payment/fail?${fail.toString()}`);
   }
 
-  if (!paidOk || !bookingId) redirect(`/tours/payment/fail?${fail.toString()}`);
+  if (!heldOk || !bookingId) redirect(`/tours/payment/fail?${fail.toString()}`);
   const booking = await getTourBookingForPayment(bookingId);
   if (!booking) redirect(`/tours/payment/fail?${fail.toString()}`);
-  await markTourBookingPaid(booking.id, token);
+  await markTourBookingHeld(booking.id, token, authorizationId);
   const ok = new URLSearchParams({ bookingId: booking.id, ref: booking.reference });
   redirect(`/tours/payment/success?${ok.toString()}`);
 }

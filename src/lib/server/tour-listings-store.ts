@@ -60,6 +60,7 @@ function fromRow(row: {
   priceEur: unknown;
   languages: unknown;
   timeslots: unknown;
+  guestChoosesTime?: boolean | null;
   includedItems: unknown;
   notIncludedItems: unknown;
   itinerary: unknown;
@@ -88,6 +89,7 @@ function fromRow(row: {
     priceEur: Number(row.priceEur) || 0,
     languages: asStringList(row.languages),
     timeslots: asStringList(row.timeslots),
+    guestChoosesTime: Boolean(row.guestChoosesTime),
     includedItems: asStringList(row.includedItems),
     notIncludedItems: asStringList(row.notIncludedItems),
     itinerary: asStringList(row.itinerary),
@@ -136,6 +138,7 @@ function publishedTour(value: unknown): DedicatedTour | null {
     priceEur: Number(row.priceEur) || 0,
     languages: asStringList(row.languages),
     timeslots: asStringList(row.timeslots),
+    guestChoosesTime: Boolean(row.guestChoosesTime),
     includedItems: asStringList(row.includedItems),
     notIncludedItems: asStringList(row.notIncludedItems),
     itinerary: asStringList(row.itinerary),
@@ -185,6 +188,7 @@ function toData(tour: DedicatedTour, partnerId: string) {
     priceEur: tour.priceEur,
     languages: tour.languages,
     timeslots: tour.timeslots,
+    guestChoosesTime: Boolean(tour.guestChoosesTime),
     includedItems: tour.includedItems,
     notIncludedItems: tour.notIncludedItems,
     itinerary: tour.itinerary,
@@ -490,7 +494,7 @@ export async function createTourBooking(input: TourBookingInput) {
   const money = settleTourBookingMoney({
     ticketsEur: priced.total,
     startPriceEur,
-    depositPercent: tourSettings.depositPercent,
+    depositPercent: 100,
     siteDiscountPercent: tourSettings.siteDiscountPercent,
     partnerDiscountPercent: partnerTourDiscountPercent(tourSettings, [partnerCode, partnerId]),
   });
@@ -686,5 +690,9 @@ export async function setTourBookingStatus(id: string, status: string, cancelRea
     where: { id },
     data: status === "CANCELLED" ? { status, cancelReason: reason } : { status },
   });
+  if (status === "CANCELLED" || status === "UNFULFILLED") {
+    const { releaseHeldTourPayment } = await import("@/lib/server/tour-hold-payment");
+    await releaseHeldTourPayment(id);
+  }
   return { id: row.id, status: row.status, cancelReason: row.cancelReason || "" };
 }

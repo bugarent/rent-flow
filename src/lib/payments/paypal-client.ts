@@ -260,3 +260,74 @@ export async function capturePaypalCheckoutOrder(orderId: string): Promise<{
     customId,
   };
 }
+
+async function paypalAuthedPost(path: string) {
+  const run = async (token: string) =>
+    paypalRequest(`${getPaypalApiBase()}${path}`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Prefer: "return=representation",
+      },
+      body: "{}",
+    });
+  let token = await getPaypalAccessToken();
+  let res = await run(token);
+  if (res.status === 401) {
+    clearPaypalAccessTokenCache();
+    token = await getPaypalAccessToken();
+    res = await run(token);
+  }
+  return res;
+}
+
+export async function authorizePaypalCheckoutOrder(orderId: string): Promise<{
+  status: string;
+  customId: string | null;
+  authorizationId: string;
+}> {
+  const id = orderId.trim();
+  if (!id) throw new PaypalConfigError("PayPal order id is required");
+  const res = await paypalAuthedPost(`/v2/checkout/orders/${encodeURIComponent(id)}/authorize`);
+  const data = res.data as {
+    status?: unknown;
+    purchase_units?: Array<{
+      custom_id?: unknown;
+      payments?: { authorizations?: Array<{ id?: unknown; status?: unknown }> };
+    }>;
+  } | null;
+  if (res.status < 200 || res.status >= 300) {
+    const failure = paypalFailure(data, "PayPal authorization failed");
+    throw new PaypalApiError(failure.message, res.status, failure.debugId);
+  }
+  const authorization = data?.purchase_units?.[0]?.payments?.authorizations?.[0];
+  return {
+    status: String(authorization?.status || data?.status || "UNKNOWN").toUpperCase(),
+    customId: String(data?.purchase_units?.[0]?.custom_id || "").trim() || null,
+    authorizationId: String(authorization?.id || "").trim(),
+  };
+}
+
+export async function capturePaypalAuthorization(authorizationId: string): Promise<{ status: string }> {
+  const id = authorizationId.trim();
+  if (!id) throw new PaypalConfigError("PayPal authorization id is required");
+  const res = await paypalAuthedPost(`/v2/payments/authorizations/${encodeURIComponent(id)}/capture`);
+  const data = res.data as { status?: unknown } | null;
+  if (res.status < 200 || res.status >= 300) {
+    const failure = paypalFailure(data, "PayPal authorization capture failed");
+    throw new PaypalApiError(failure.message, res.status, failure.debugId);
+  }
+  return { status: String(data?.status || "UNKNOWN").toUpperCase() };
+}
+
+export async function voidPaypalAuthorization(authorizationId: string): Promise<void> {
+  const id = authorizationId.trim();
+  if (!id) throw new PaypalConfigError("PayPal authorization id is required");
+  const res = await paypalAuthedPost(`/v2/payments/authorizations/${encodeURIComponent(id)}/void`);
+  if (res.status < 200 || res.status >= 300) {
+    const failure = paypalFailure(res.data, "PayPal authorization void failed");
+    throw new PaypalApiError(failure.message, res.status, failure.debugId);
+  }
+}

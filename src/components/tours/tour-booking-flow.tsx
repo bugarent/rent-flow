@@ -17,7 +17,11 @@ import {
 import { settleTourBookingMoney } from "@/lib/tours/tour-booking-money";
 import {
   bookableTourTimeslots,
+  defaultGuestTourTimeslot,
   earliestTourBookingDate,
+  isTourSlotBookable,
+  normalizeTourTimeslot,
+  tourDateHasBookableStart,
 } from "@/lib/tours/tour-booking-window";
 
 export function TourBookingFlow({
@@ -93,13 +97,15 @@ export function TourBookingFlow({
   };
 
   useEffect(() => {
-    const earliest = earliestTourBookingDate(tour.timeslots, tour.countryIso2);
+    const earliest = earliestTourBookingDate(tour.timeslots, tour.countryIso2, new Date(), Boolean(tour.guestChoosesTime));
     setMinDate(earliest);
     setDate((current) => {
-      if (current && bookableTourTimeslots(current, tour.timeslots, tour.countryIso2).length) return current;
+      if (current && tourDateHasBookableStart(current, tour.timeslots, tour.countryIso2, Boolean(tour.guestChoosesTime))) {
+        return current;
+      }
       return earliest;
     });
-  }, [tour.countryIso2, tour.timeslots]);
+  }, [tour.countryIso2, tour.guestChoosesTime, tour.timeslots]);
 
   useEffect(() => {
     if (!date) {
@@ -108,8 +114,15 @@ export function TourBookingFlow({
     }
     const slots = bookableTourTimeslots(date, tour.timeslots, tour.countryIso2);
     setOpenSlots(slots);
-    setTimeslot((current) => (slots.includes(current) ? current : slots[0] || ""));
-  }, [date, tour.countryIso2, tour.timeslots]);
+    setTimeslot((current) => {
+      if (tour.guestChoosesTime) {
+        const chosen = normalizeTourTimeslot(current);
+        if (chosen && isTourSlotBookable(date, chosen, tour.countryIso2)) return chosen;
+        return defaultGuestTourTimeslot(date, tour.timeslots, tour.countryIso2);
+      }
+      return slots.includes(current) ? current : slots[0] || "";
+    });
+  }, [date, tour.countryIso2, tour.guestChoosesTime, tour.timeslots]);
 
   const startTourPayment = async (provider: "bog" | "paypal") => {
     setPayError("");
@@ -270,7 +283,7 @@ export function TourBookingFlow({
           ) : step === "pay" ? (
             <div className="space-y-3">
               <h2 className="text-lg font-extrabold text-[#0b1f4b]">
-                {tourUi(locale, "Pay online", "ონლაინ გადახდა", "Онлайн-оплата")}
+                {tourUi(locale, "Hold the booking amount", "ჯავშნის თანხის დაბლოკვა", "Заблокировать сумму брони")}
               </h2>
               <p className="text-sm text-slate-700">
                 {tourUi(locale, "Reference", "ნომერი", "Номер")} <span className="font-extrabold">{reference}</span>
@@ -360,11 +373,36 @@ export function TourBookingFlow({
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-bold text-slate-600">{tourUi(locale, "Time", "დრო", "Время")}</span>
-                <select className={fieldClass} value={timeslot} onChange={(event) => setTimeslot(event.target.value)}>
-                  {openSlots.map((slot) => (
-                    <option key={slot} value={slot}>{slot}</option>
-                  ))}
-                </select>
+                {tour.guestChoosesTime ? (
+                  <input
+                    type="time"
+                    className={fieldClass}
+                    value={timeslot}
+                    onChange={(event) => setTimeslot(event.target.value)}
+                  />
+                ) : (
+                  <select className={fieldClass} value={timeslot} onChange={(event) => setTimeslot(event.target.value)}>
+                    {openSlots.map((slot) => (
+                      <option key={slot} value={slot}>{slot}</option>
+                    ))}
+                  </select>
+                )}
+                {tour.guestChoosesTime && openSlots.length ? (
+                  <span className="mt-2 flex flex-wrap gap-2">
+                    {openSlots.map((slot) => (
+                      <button
+                        key={slot}
+                        type="button"
+                        className={`inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-bold ${
+                          timeslot === slot ? "border-[#0b1f4b] bg-[#0b1f4b] text-white" : "border-slate-200 text-[#0b1f4b]"
+                        }`}
+                        onClick={() => setTimeslot(slot)}
+                      >
+                        {slot}
+                      </button>
+                    ))}
+                  </span>
+                ) : null}
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-bold text-slate-600">{tourUi(locale, "Language", "ენა", "Язык")}</span>
@@ -419,7 +457,11 @@ export function TourBookingFlow({
                     setError(tourUi(locale, "Choose a date and at least one ticket.", "აირჩიეთ თარიღი და ერთი ბილეთი მაინც.", "Выберите дату и хотя бы один билет."));
                     return;
                   }
-                  if (!bookableTourTimeslots(date, tour.timeslots, tour.countryIso2).includes(timeslot)) {
+                  const chosen = tour.guestChoosesTime ? normalizeTourTimeslot(timeslot) : timeslot;
+                  const slotOpen = tour.guestChoosesTime
+                    ? Boolean(chosen) && isTourSlotBookable(date, chosen, tour.countryIso2)
+                    : bookableTourTimeslots(date, tour.timeslots, tour.countryIso2).includes(timeslot);
+                  if (!slotOpen) {
                     setError(
                       tourUi(
                         locale,
@@ -498,14 +540,13 @@ function TourMoneyLines({
       </p>
       <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 font-extrabold text-[#15803d]">
         <span>
-          {tourUi(locale, "Pay online now", "ახლა ონლაინ გადასახდელი", "Оплатить онлайн сейчас")}
-          {money.depositPercent > 0 ? ` (${money.depositPercent}%)` : ""}
+          {tourUi(locale, "Held on your card until the tour ends", "ბარათზე დაიბლოკება ტურის დასრულებამდე", "Блокируется на карте до окончания тура")}
         </span>
         <span>{euro(money.onlineEur)}</span>
       </p>
       <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 font-extrabold text-[#0b1f4b]">
-        <span>{tourUi(locale, "Pay the tour operator in cash at the start", "ტუროპერატორს ტურის დაწყებისას ხელზე", "Туроператору наличными в начале тура")}</span>
-        <span>{euro(money.cashDueEur)}</span>
+        <span>{tourUi(locale, "Charged after the tour ends", "ჩამოიჭრება ტურის დასრულების შემდეგ", "Списывается после окончания тура")}</span>
+        <span>{euro(money.onlineEur)}</span>
       </p>
     </div>
   );

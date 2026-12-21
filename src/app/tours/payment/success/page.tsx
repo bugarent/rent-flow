@@ -1,9 +1,18 @@
+import type { Metadata } from "next";
 import { getTourBookingForPayment } from "@/lib/server/tour-booking-payment";
 import { readPreferences } from "@/lib/server/preferences";
 import { formatTourEuro } from "@/lib/tours/tour-start-price";
 import { tourUi } from "@/lib/tours/tour-ui";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale } = await readPreferences();
+  return {
+    robots: { index: false, follow: false },
+    title: tourUi(locale, "Tour booking confirmed", "ტურის ჯავშანი დადასტურებულია", "Бронь тура подтверждена"),
+  };
+}
 
 export default async function TourPaymentSuccessPage({
   searchParams,
@@ -16,11 +25,12 @@ export default async function TourPaymentSuccessPage({
   ]);
   const bookingId = String(Array.isArray(sp.bookingId) ? sp.bookingId[0] : sp.bookingId || "").trim();
   const booking = bookingId ? await getTourBookingForPayment(bookingId) : null;
+  const held = booking?.paymentStatus === "HELD" || booking?.paymentStatus === "CAPTURING";
   const paid = booking?.paymentStatus === "PAID";
   return (
     <main className="mx-auto w-full max-w-lg px-4 py-10">
       <h1 className="text-2xl font-extrabold text-[#0b1f4b]">
-        {paid
+        {held || paid
           ? tourUi(locale, "Tour booking confirmed", "ტურის ჯავშანი დადასტურებულია", "Бронь тура подтверждена")
           : tourUi(locale, "Payment is being checked", "გადახდა მოწმდება", "Оплата проверяется")}
       </h1>
@@ -31,16 +41,18 @@ export default async function TourPaymentSuccessPage({
             <span className="font-extrabold">{booking.reference}</span>
           </p>
           <p>
-            {tourUi(locale, "Paid online:", "ონლაინ გადახდილი:", "Оплачено онлайн:")} {formatTourEuro(booking.onlineEur)}
+            {held
+              ? tourUi(locale, "Held on your card:", "ბარათზე დაბლოკილია:", "Заблокировано на карте:")
+              : tourUi(locale, "Paid online:", "ონლაინ გადახდილი:", "Оплачено онлайн:")}{" "}
+            {formatTourEuro(booking.onlineEur)}
           </p>
           <p>
             {tourUi(
               locale,
-              "Cash to the tour operator at the start",
-              "ტუროპერატორს ტურის დაწყებისას ხელზე",
-              "Туроператору наличными в начале тура",
+              "The amount is charged after the tour ends.",
+              "თანხა ჩამოიჭრება ტურის დასრულების შემდეგ.",
+              "Сумма списывается после окончания тура.",
             )}
-            : {formatTourEuro(booking.cashDueEur)}
           </p>
         </div>
       ) : (

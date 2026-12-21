@@ -4,7 +4,7 @@ import { airportLocalToUtc, getZonedParts } from "@/lib/datetime/airport-timezon
 export const TOUR_BOOKING_LEAD_MS = 24 * 60 * 60 * 1000;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_RE = /^(\d{1,2}):(\d{2})$/;
+const TIME_RE = /^(\d{1,2}):(\d{2})(?::\d{2})?$/;
 
 function pad2(value: number) {
   return String(value).padStart(2, "0");
@@ -78,16 +78,50 @@ export function bookableTourTimeslots(
   return list.filter((slot) => isTourSlotBookable(tourDate, slot, countryIso2, now));
 }
 
+export function tourDateHasBookableStart(
+  tourDate: string,
+  timeslots: string[],
+  countryIso2: string,
+  guestChoosesTime = false,
+  now = new Date(),
+) {
+  if (guestChoosesTime) return isTourSlotBookable(tourDate, "23:59", countryIso2, now);
+  return bookableTourTimeslots(tourDate, timeslots, countryIso2, now).length > 0;
+}
+
+export function defaultGuestTourTimeslot(
+  tourDate: string,
+  timeslots: string[],
+  countryIso2: string,
+  now = new Date(),
+) {
+  const open = bookableTourTimeslots(tourDate, timeslots, countryIso2, now);
+  if (open[0]) return open[0];
+  if (!tourDateHasBookableStart(tourDate, timeslots, countryIso2, true, now)) return "";
+  const cutoff = tourBookingCutoff(now);
+  const parts = getZonedParts(cutoff, tourBookingTimeZone(countryIso2));
+  const cutoffDate = `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)}`;
+  if (tourDate > cutoffDate) return "00:00";
+  const candidate = `${pad2(parts.hour)}:${pad2(parts.minute)}`;
+  if (isTourSlotBookable(tourDate, candidate, countryIso2, now)) return candidate;
+  if (parts.minute < 59) {
+    const bumped = `${pad2(parts.hour)}:${pad2(parts.minute + 1)}`;
+    if (isTourSlotBookable(tourDate, bumped, countryIso2, now)) return bumped;
+  }
+  return isTourSlotBookable(tourDate, "23:59", countryIso2, now) ? "23:59" : "";
+}
+
 export function earliestTourBookingDate(
   timeslots: string[],
   countryIso2: string,
   now = new Date(),
+  guestChoosesTime = false,
 ) {
   const timeZone = tourBookingTimeZone(countryIso2);
   const today = tourCalendarDateInZone(now, timeZone);
   for (let offset = 0; offset < 90; offset += 1) {
     const date = addTourCalendarDays(today, offset);
-    if (bookableTourTimeslots(date, timeslots, countryIso2, now).length) return date;
+    if (tourDateHasBookableStart(date, timeslots, countryIso2, guestChoosesTime, now)) return date;
   }
   return addTourCalendarDays(today, 1);
 }

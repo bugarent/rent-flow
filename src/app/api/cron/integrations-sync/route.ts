@@ -51,6 +51,13 @@ export async function POST(req: Request) {
       return { checked: 0, sent: 0, skipped: 0 };
     });
 
+  const tourHolds = await import("@/lib/server/tour-hold-payment")
+    .then((mod) => mod.captureDueTourHolds())
+    .catch((error) => {
+      console.warn("[cron] tour payment holds", error);
+      return { checked: 0, captured: 0 };
+    });
+
   return NextResponse.json({
     ok: true,
     processed: results.length,
@@ -58,6 +65,7 @@ export async function POST(req: Request) {
     fx,
     channelFeeds,
     tourReviewInvites,
+    tourHolds,
     results,
   });
 }

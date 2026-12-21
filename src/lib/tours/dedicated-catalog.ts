@@ -38,6 +38,8 @@ export type DedicatedTour = {
   priceEur: number;
   languages: string[];
   timeslots: string[];
+  /** When true, the guest may book any clock time instead of only the listed slots. */
+  guestChoosesTime?: boolean;
   includedItems: string[];
   notIncludedItems: string[];
   itinerary: string[];

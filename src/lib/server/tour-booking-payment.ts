@@ -38,6 +38,29 @@ export async function attachTourPaymentOrder(bookingId: string, orderId: string)
   });
 }
 
+export async function markTourBookingHeld(bookingId: string, orderId?: string, authId?: string) {
+  await ensureTourTables();
+  const current = await prisma.tourBooking.findUnique({ where: { id: bookingId } });
+  if (!current) return { updated: false };
+  if (current.paymentStatus === "PAID" || current.paymentStatus === "HELD") return { updated: false };
+  await prisma.tourBooking.update({
+    where: { id: bookingId },
+    data: {
+      paymentStatus: "HELD",
+      paymentHeldAt: new Date(),
+      ...(orderId ? { paymentOrderId: orderId } : {}),
+      ...(authId ? { paymentAuthId: authId } : {}),
+    },
+  });
+  try {
+    await markTourBookingUnread(bookingId);
+    await notifyTourPartnerOfBooking(bookingId);
+  } catch (error) {
+    console.warn("[tour-payment] partner notice failed", error);
+  }
+  return { updated: true };
+}
+
 export async function markTourBookingPaid(bookingId: string, orderId?: string) {
   await ensureTourTables();
   const current = await prisma.tourBooking.findUnique({ where: { id: bookingId } });
@@ -69,7 +92,9 @@ export async function handleTourBogCallback(input: {
     (input.externalId ? await getTourBookingForPayment(input.externalId) : null) ||
     (input.bogOrderId ? await findTourBookingByPaymentOrderId(input.bogOrderId) : null);
   if (!booking) return false;
-  if (input.statusKey === "completed") {
+  if (input.statusKey === "blocked") {
+    await markTourBookingHeld(booking.id, input.bogOrderId || booking.paymentOrderId);
+  } else if (input.statusKey === "completed") {
     await markTourBookingPaid(booking.id, input.bogOrderId || booking.paymentOrderId);
   } else if (input.statusKey === "rejected") {
     await ensureTourTables();

@@ -69,6 +69,7 @@ export async function POST(req: Request) {
       successRedirectUrl: `${siteUrl}/tours/payment/success?${q.toString()}`,
       failRedirectUrl: `${siteUrl}/tours/payment/fail?${q.toString()}`,
       locale: parsed.data.locale,
+      capture: "manual",
     });
     await attachTourPaymentOrder(booking.id, order.orderId);
     return NextResponse.json(

@@ -17,8 +17,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Choose a date" }, { status: 400 });
   }
   const timeslot = String((body as { timeslot?: string }).timeslot || tour.timeslots[0] || "");
-  const { isTourSlotBookable } = await import("@/lib/tours/tour-booking-window");
-  if (!isTourSlotBookable(tourDate, timeslot, tour.countryIso2)) {
+  const { isTourSlotBookable, normalizeTourTimeslot } = await import("@/lib/tours/tour-booking-window");
+  const chosenTime = normalizeTourTimeslot(timeslot);
+  const listed = tour.timeslots.map((slot) => String(slot || "").trim()).filter(Boolean);
+  const allowed = tour.guestChoosesTime
+    ? Boolean(chosenTime)
+    : listed.length
+      ? listed.includes(timeslot) || listed.includes(chosenTime)
+      : Boolean(chosenTime || timeslot);
+  if (!allowed || !isTourSlotBookable(tourDate, chosenTime || timeslot, tour.countryIso2)) {
     return NextResponse.json({ error: "Choose a date and time at least 24 hours from now" }, { status: 400 });
   }
   const lines = Array.isArray((body as { lines?: unknown }).lines)
@@ -31,7 +38,7 @@ export async function POST(request: Request) {
     const saved = await createTourBooking({
       tour,
       tourDate,
-      timeslot,
+      timeslot: chosenTime || timeslot,
       language: String((body as { language?: string }).language || tour.languages[0] || ""),
       lines,
       firstName: String((body as { firstName?: string }).firstName || "").trim(),

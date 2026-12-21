@@ -47,7 +47,7 @@ export async function POST(req: Request) {
   const q = new URLSearchParams({ bookingId: booking.id, ref: booking.reference });
   try {
     const order = await createPaypalCheckoutOrder({
-      intent: "CAPTURE",
+      intent: "AUTHORIZE",
       amount: amount.toFixed(2),
       currency: "EUR",
       description: `Tour booking ${booking.reference}`.slice(0, 127),

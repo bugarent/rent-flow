@@ -16,7 +16,9 @@ export async function POST(req: Request) {
   }
   try {
     const result = await sendDueTourReviewInvites();
-    return NextResponse.json({ ok: true, ...result }, { headers: { "Cache-Control": "no-store" } });
+    const { captureDueTourHolds } = await import("@/lib/server/tour-hold-payment");
+    const holds = await captureDueTourHolds();
+    return NextResponse.json({ ok: true, ...result, holds }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.warn("[cron] tour review invites", error);
     return NextResponse.json({ error: "Could not send review invites." }, { status: 500 });

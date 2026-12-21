@@ -19,6 +19,7 @@ const STATEMENTS = [
     "priceEur" DECIMAL(12,2) NOT NULL,
     "languages" JSONB NOT NULL,
     "timeslots" JSONB NOT NULL,
+    "guestChoosesTime" BOOLEAN NOT NULL DEFAULT false,
     "includedItems" JSONB NOT NULL,
     "notIncludedItems" JSONB NOT NULL,
     "itinerary" JSONB NOT NULL,
@@ -171,6 +172,9 @@ export function ensureTourTables(): Promise<void> {
         `ALTER TABLE "tour_listings" ADD COLUMN IF NOT EXISTS "rejectionNote" TEXT NOT NULL DEFAULT ''`,
       );
       await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_listings" ADD COLUMN IF NOT EXISTS "guestChoosesTime" BOOLEAN NOT NULL DEFAULT false`,
+      );
+      await prisma.$executeRawUnsafe(
         `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "cancelReason" TEXT NOT NULL DEFAULT ''`,
       );
       await prisma.$executeRawUnsafe(
@@ -199,6 +203,12 @@ export function ensureTourTables(): Promise<void> {
       );
       await prisma.$executeRawUnsafe(
         `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "paymentOrderId" TEXT NOT NULL DEFAULT ''`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "paymentAuthId" TEXT NOT NULL DEFAULT ''`,
+      );
+      await prisma.$executeRawUnsafe(
+        `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "paymentHeldAt" TIMESTAMP(3)`,
       );
       await prisma.$executeRawUnsafe(
         `ALTER TABLE "tour_bookings" ADD COLUMN IF NOT EXISTS "reviewToken" TEXT NOT NULL DEFAULT ''`,
