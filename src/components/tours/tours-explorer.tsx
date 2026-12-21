@@ -14,6 +14,7 @@ import { uiText } from "@/lib/i18n/ui-text";
 import { toursCatalogHeading, toursHeroImageAlt, toursHeroSubtitle, toursHeroTitle } from "@/lib/tours/tours-page-copy";
 import type { PublicTourOffer, TourPlaceCard, TourReviewCounts } from "@/lib/tours/tours-catalog";
 import { tourPlacePath } from "@/lib/tours/tour-public-paths";
+import { earliestTourSearchDate, isTourSearchDateOpen } from "@/lib/tours/tour-booking-window";
 import { tourPerPersonPriceLabel, tourScheduleDayLabel } from "@/lib/tours/tour-story";
 import {
   formatTourEuro,
@@ -61,6 +62,7 @@ export function ToursExplorer({
   const { dictionary, locale, formatPrice } = usePreferences();
   const [place, setPlace] = useState(activePlace?.code || "");
   const [tripDate, setTripDate] = useState(date);
+  const [minDate, setMinDate] = useState("");
   const showingOffers = Boolean(activePlace) || unknownPlace;
 
   const placeName = (card: TourPlaceCard) => placeLabel(locale, card.label);
@@ -77,10 +79,17 @@ export function ToursExplorer({
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    router.push(hrefFor(place, tripDate));
+    const nextDate = tripDate && isTourSearchDateOpen(tripDate) ? tripDate : "";
+    router.push(hrefFor(place, nextDate));
   };
 
   const otherPlaces = places.filter((card) => card.code !== activePlace?.code);
+
+  useEffect(() => {
+    const earliest = earliestTourSearchDate();
+    setMinDate(earliest);
+    setTripDate((current) => (current && current < earliest ? "" : current));
+  }, []);
 
   useEffect(() => {
     const warm = () => {
@@ -152,8 +161,16 @@ export function ToursExplorer({
             <span className="mb-1 block text-xs font-bold text-slate-600">{dictionary.home.tourDate}</span>
             <input
               type="date"
+              min={minDate || undefined}
               value={tripDate}
-              onChange={(event) => setTripDate(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                if (minDate && next && next < minDate) {
+                  setTripDate(minDate);
+                  return;
+                }
+                setTripDate(next);
+              }}
               className={fieldClass}
               aria-label={dictionary.home.tourDate}
             />

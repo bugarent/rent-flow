@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TourCardImage } from "@/components/tours/tour-card-image";
 import { TourReviewSummaryLine } from "@/components/tours/tour-review-counts";
 import { TourReviewsModal } from "@/components/tours/tour-reviews-modal";
@@ -14,6 +14,10 @@ import {
   tourStartShareEur,
 } from "@/lib/tours/tour-start-price";
 import { settleTourBookingMoney } from "@/lib/tours/tour-booking-money";
+import {
+  bookableTourTimeslots,
+  earliestTourBookingDate,
+} from "@/lib/tours/tour-booking-window";
 
 export function TourBookingFlow({
   tour,
@@ -40,6 +44,8 @@ export function TourBookingFlow({
 }) {
   const [step, setStep] = useState<"choose" | "travelers" | "pay" | "done">("choose");
   const [date, setDate] = useState(initialDate);
+  const [minDate, setMinDate] = useState("");
+  const [openSlots, setOpenSlots] = useState(tour.timeslots);
   const [timeslot, setTimeslot] = useState(tour.timeslots[0] || "");
   const [language, setLanguage] = useState(tour.languages[0] || "English");
   const [qty, setQty] = useState<Record<string, number>>({});
@@ -84,6 +90,25 @@ export function TourBookingFlow({
   const setCount = (id: string, next: number) => {
     setQty((prev) => ({ ...prev, [id]: Math.max(0, Math.min(30, next)) }));
   };
+
+  useEffect(() => {
+    const earliest = earliestTourBookingDate(tour.timeslots, tour.countryIso2);
+    setMinDate(earliest);
+    setDate((current) => {
+      if (current && bookableTourTimeslots(current, tour.timeslots, tour.countryIso2).length) return current;
+      return earliest;
+    });
+  }, [tour.countryIso2, tour.timeslots]);
+
+  useEffect(() => {
+    if (!date) {
+      setOpenSlots([]);
+      return;
+    }
+    const slots = bookableTourTimeslots(date, tour.timeslots, tour.countryIso2);
+    setOpenSlots(slots);
+    setTimeslot((current) => (slots.includes(current) ? current : slots[0] || ""));
+  }, [date, tour.countryIso2, tour.timeslots]);
 
   const startTourPayment = async (provider: "bog" | "paypal") => {
     setPayError("");
@@ -303,12 +328,33 @@ export function TourBookingFlow({
               <h2 className="text-lg font-extrabold text-[#0b1f4b]">{uiText(locale, "Choose tickets", "აირჩიეთ ბილეთი", "Выберите билет")}</h2>
               <label className="block">
                 <span className="mb-1 block text-xs font-bold text-slate-600">{uiText(locale, "Date", "თარიღი", "Дата")}</span>
-                <input type="date" className={fieldClass} value={date} onChange={(event) => setDate(event.target.value)} />
+                <input
+                  type="date"
+                  className={fieldClass}
+                  min={minDate || undefined}
+                  value={date}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    if (minDate && next && next < minDate) {
+                      setDate(minDate);
+                      return;
+                    }
+                    setDate(next);
+                  }}
+                />
+                <span className="mt-1 block text-xs font-semibold text-slate-500">
+                  {uiText(
+                    locale,
+                    "Choose a date and time at least 24 hours from now.",
+                    "აირჩიეთ თარიღი და დრო მიმდინარე დროიდან მინიმუმ 24 საათის შემდეგ.",
+                    "Выберите дату и время не раньше чем через 24 часа.",
+                  )}
+                </span>
               </label>
               <label className="block">
                 <span className="mb-1 block text-xs font-bold text-slate-600">{uiText(locale, "Time", "დრო", "Время")}</span>
                 <select className={fieldClass} value={timeslot} onChange={(event) => setTimeslot(event.target.value)}>
-                  {tour.timeslots.map((slot) => (
+                  {openSlots.map((slot) => (
                     <option key={slot} value={slot}>{slot}</option>
                   ))}
                 </select>
@@ -357,10 +403,21 @@ export function TourBookingFlow({
               <button
                 type="button"
                 className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#15803d] px-4 text-sm font-extrabold text-white disabled:opacity-60"
-                disabled={total <= 0 || !date}
+                disabled={total <= 0 || !date || !timeslot}
                 onClick={() => {
-                  if (!date || total <= 0) {
+                  if (!date || !timeslot || total <= 0) {
                     setError(uiText(locale, "Choose a date and at least one ticket.", "აირჩიეთ თარიღი და ერთი ბილეთი მაინც.", "Выберите дату и хотя бы один билет."));
+                    return;
+                  }
+                  if (!bookableTourTimeslots(date, tour.timeslots, tour.countryIso2).includes(timeslot)) {
+                    setError(
+                      uiText(
+                        locale,
+                        "Choose a date and time at least 24 hours from now.",
+                        "აირჩიეთ თარიღი და დრო მიმდინარე დროიდან მინიმუმ 24 საათის შემდეგ.",
+                        "Выберите дату и время не раньше чем через 24 часа.",
+                      ),
+                    );
                     return;
                   }
                   setError("");

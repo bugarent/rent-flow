@@ -16,6 +16,11 @@ export async function POST(request: Request) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tourDate)) {
     return NextResponse.json({ error: "Choose a date" }, { status: 400 });
   }
+  const timeslot = String((body as { timeslot?: string }).timeslot || tour.timeslots[0] || "");
+  const { isTourSlotBookable } = await import("@/lib/tours/tour-booking-window");
+  if (!isTourSlotBookable(tourDate, timeslot, tour.countryIso2)) {
+    return NextResponse.json({ error: "Choose a date and time at least 24 hours from now" }, { status: 400 });
+  }
   const lines = Array.isArray((body as { lines?: unknown }).lines)
     ? ((body as { lines: { ticketId?: string; qty?: number }[] }).lines || []).map((line) => ({
         ticketId: String(line.ticketId || ""),
@@ -26,7 +31,7 @@ export async function POST(request: Request) {
     const saved = await createTourBooking({
       tour,
       tourDate,
-      timeslot: String((body as { timeslot?: string }).timeslot || tour.timeslots[0] || ""),
+      timeslot,
       language: String((body as { language?: string }).language || tour.languages[0] || ""),
       lines,
       firstName: String((body as { firstName?: string }).firstName || "").trim(),

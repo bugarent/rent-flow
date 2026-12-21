@@ -42,7 +42,12 @@ export default async function TourDetailPage({
   const [{ slug }, query, { locale }] = await Promise.all([params, searchParams, readPreferences()]);
   const tour = await getCatalogTour(slug);
   if (!tour) notFound();
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(query.date || "")) ? String(query.date) : "";
+  const requestedDate = /^\d{4}-\d{2}-\d{2}$/.test(String(query.date || "")) ? String(query.date) : "";
+  const { bookableTourTimeslots, earliestTourBookingDate } = await import("@/lib/tours/tour-booking-window");
+  const date =
+    requestedDate && bookableTourTimeslots(requestedDate, tour.timeslots, tour.countryIso2).length
+      ? requestedDate
+      : earliestTourBookingDate(tour.timeslots, tour.countryIso2);
   const place = String(query.place || "").trim();
   const { tourStartPriceEurForTour } = await import("@/lib/server/tour-start-prices");
   const { getTourBookingSettings, partnerTourDiscountPercent } = await import(
