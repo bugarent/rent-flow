@@ -150,24 +150,37 @@ export function AdminOperationsNav({
         /* ignore */
       }
     };
-    void load();
-    const onRefresh = () => void load();
+    // One request round at a time: the next poll is scheduled only after the previous one
+    // finished, so a slow database can never pile up requests and block page navigation.
+    let timer: number | undefined;
+    let running = false;
+    const run = async () => {
+      if (running || cancelled) return;
+      running = true;
+      try {
+        await load();
+      } finally {
+        running = false;
+        if (!cancelled) {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => void run(), 10000);
+        }
+      }
+    };
+    void run();
+    const onRefresh = () => void run();
     window.addEventListener(ADMIN_UNREAD_REFRESH_EVENT, onRefresh);
     const onVisibility = () => {
-      void load();
+      if (document.visibilityState === "visible") void run();
     };
     document.addEventListener("visibilitychange", onVisibility);
-    // Keep polling while the tab is hidden so a new unread item can flash the favicon.
-    const timer = window.setInterval(() => {
-      void load();
-    }, 2000);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       window.removeEventListener(ADMIN_UNREAD_REFRESH_EVENT, onRefresh);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [pathname]);
+  }, []);
 
   const links = [
     { href: ADMIN_BASE, label: t.homepage, exact: true },

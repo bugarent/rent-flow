@@ -339,15 +339,28 @@ export function ModerationHub({
         /* ignore */
       }
     };
-    void load();
-    const onRefresh = () => void load();
+    // Non-overlapping poll: next request only after the previous finished.
+    let timer: number | undefined;
+    let running = false;
+    const run = async () => {
+      if (running || cancelled) return;
+      running = true;
+      try {
+        if (document.visibilityState === "visible") await load();
+      } finally {
+        running = false;
+        if (!cancelled) {
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => void run(), 10000);
+        }
+      }
+    };
+    void run();
+    const onRefresh = () => void run();
     window.addEventListener(ADMIN_UNREAD_REFRESH_EVENT, onRefresh);
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, 2000);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       window.removeEventListener(ADMIN_UNREAD_REFRESH_EVENT, onRefresh);
     };
   }, [router]);
