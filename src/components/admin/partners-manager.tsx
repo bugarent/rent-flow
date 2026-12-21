@@ -411,6 +411,20 @@ export function PartnersManager({
     };
   }, [locale]);
 
+  /**
+   * Directory "type" column: company partners show their line of business (Cars / Tours)
+   * instead of the legal-entity word; private representatives keep their own label.
+   */
+  const partnerTypeLabel = (p: { kind: "COMPANY" | "PRIVATE"; businessSectors?: Array<"fleet" | "tour"> }) => {
+    if (p.kind !== "COMPANY") return t.privateType;
+    if (mode !== "directory") return t.companyType;
+    const sectors = p.businessSectors || [];
+    const tourOnly = tourDirectory || (sectors.includes("tour") && !sectors.includes("fleet"));
+    return tourOnly
+      ? uiText(locale, "Tours", "ტური", "Туры")
+      : uiText(locale, "Cars", "მანქანები", "Авто");
+  };
+
   const filterBadges = useMemo(() => {
     const defs: Filter[] =
       mode === "queue"
@@ -962,7 +976,7 @@ export function PartnersManager({
                                   : "font-semibold text-orange-950"),
                             )}
                           >
-                            {p.kind === "COMPANY" ? t.companyType : t.privateType}
+                            {partnerTypeLabel(p)}
                           </td>
                           <td
                             className={cn(
@@ -1275,7 +1289,7 @@ export function PartnersManager({
                             : "font-semibold text-orange-950"),
                       )}
                     >
-                      {p.kind === "COMPANY" ? t.companyType : t.privateType}
+                      {partnerTypeLabel(p)}
                     </span>
                   </MobileDataRow>
                   <MobileDataRow
