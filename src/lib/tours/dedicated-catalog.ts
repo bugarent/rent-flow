@@ -445,16 +445,17 @@ export function emptyDedicatedTour(locationId = "tbilisi"): DedicatedTour {
       stops: ["First stop"],
     },
   );
-  const people = Math.max(1, tour.minPeople || 1);
   return {
     ...tour,
     description: "",
+    additionalInfo: "",
     languages: ["English"],
     includedItems: ["Local guide"],
     notIncludedItems: ["Personal shopping and souvenirs"],
     itinerary: ["Colosseum", "Return to the meeting point in Rome"],
     startPoint: "Hotel pickup or the central meeting point in Rome",
     endPoint: "Drop-off at the meeting point in Rome",
-    tickets: [{ id: "adult", title: "Adult", note: "", priceEur: tour.priceEur, people }],
+    minPeople: 1,
+    tickets: [{ id: "adult", title: "Adult", note: "", priceEur: tour.priceEur, people: 1 }],
   };
 }
