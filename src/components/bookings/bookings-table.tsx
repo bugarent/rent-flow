@@ -100,20 +100,21 @@ function StatusBadge({
 }) {
   const tone = phase
     ? phase === "ended"
-      ? "neutral"
+      ? "ended"
       : phase === "current"
         ? "current"
         : "paid"
     : ended && isActiveBookingStatus(status)
-      ? "neutral"
+      ? "ended"
       : bookingsTableStatusTone(status);
   const label = statusLabel(status, copy, ended, phase);
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold",
-        tone === "paid" && "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
-        tone === "current" && "bg-sky-50 text-sky-800 ring-1 ring-sky-200",
+        tone === "paid" && "bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300",
+        tone === "current" && "bg-amber-100 text-amber-900 ring-1 ring-amber-300",
+        tone === "ended" && "bg-[#dbeafe] text-[#1e40af] ring-1 ring-[#93c5fd]",
         tone === "cancelled" && "bg-rose-50 text-rose-700 ring-1 ring-rose-200",
         tone === "empty" && "bg-slate-100 text-slate-600 ring-1 ring-slate-200",
         tone === "neutral" && "bg-slate-50 text-slate-600 ring-1 ring-slate-200",
