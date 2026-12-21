@@ -241,7 +241,7 @@ export function BusinessPartnerApplyForm({ t }: { t: BusinessPartnershipCopy }) 
         />
         <button
           type="button"
-          className="w-full rounded-md border border-slate-300 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          className="w-full rounded-md border border-slate-300 bg-white py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           onClick={() => setSuccess(null)}
         >
           {t.registerAnother}
