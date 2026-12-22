@@ -47,7 +47,7 @@ import {
 import { listExtraServices } from "@/lib/server/extras-store";
 import { localizeExtraName } from "@/lib/extras/pricing";
 import type { ExtraCopyBag } from "@/lib/extras/localized-copy";
-import { isCrossBorderExtra } from "@/lib/extras/cross-border";
+import { CROSS_BORDER_EXTRA_ID, isCrossBorderExtra } from "@/lib/extras/cross-border";
 import { extraAvailableIn, locationCountryIso2 } from "@/lib/extras/country-scope";
 import { getSearchDeliveryAirports } from "@/lib/server/delivery-locations";
 import { getCrossBorderReturnPlaces } from "@/lib/server/cross-border-returns";
@@ -759,6 +759,9 @@ export default async function CarsPage({
     filterExtras = [];
     crossBorderFilter = null;
   }
+  // Partners switch "border crossing" on under this fixed id even when the extras catalog has no
+  // row for it, so the filter must not depend on that row being there.
+  crossBorderFilter ??= { id: CROSS_BORDER_EXTRA_ID, name: "Border crossing" };
 
   const [searchOptions, siteDiscountPercent, crossBorderReturns] = await Promise.all([
     searchOptionsPromise,
