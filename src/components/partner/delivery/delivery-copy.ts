@@ -27,7 +27,7 @@ export function deliveryCopyFor(locale: string) {
       loading: "იტვირთება…",
       crossBorderTitle: "შესაძლებელია საზღვრის გადაკვეთა",
       crossBorderHelp:
-        "ჩართეთ, თუ მგზავრს შეუძლია მანქანით მეზობელ ქვეყანაში გადასვლა და შემდეგ ისევ აღების ქვეყანაში დაბრუნება. ეს აისახება ძიების ფილტრში; ქვემოთ ცალკე სექცია სხვა ქვეყანაში დაბრუნების ფასებს ეხება.",
+        "ჩართეთ, თუ მგზავრს შეუძლია მანქანით მეზობელ ქვეყანაში გადასვლა და შემდეგ ისევ აღების ქვეყანაში დაბრუნება. ეს აისახება ძიების ფილტრში.",
       crossBorderOn: "ჩართულია",
       crossBorderOff: "გამორთულია",
       routeSectionTitle: "სხვა ქვეყანაში დაბრუნება (ერთი მიმართულება)",
@@ -88,7 +88,7 @@ export function deliveryCopyFor(locale: string) {
       loading: "Загрузка…",
       crossBorderTitle: "Возможен выезд за границу",
       crossBorderHelp:
-        "Включите, если клиент может съездить в соседнюю страну и вернуть авто в стране подачи. Это видно в фильтре поиска; блок ниже — отдельно для возврата в другой стране.",
+        "Включите, если клиент может съездить в соседнюю страну и вернуть авто в стране подачи. Это видно в фильтре поиска.",
       crossBorderOn: "Включено",
       crossBorderOff: "Выключено",
       routeSectionTitle: "Возврат в другой стране (в одну сторону)",
@@ -148,7 +148,7 @@ export function deliveryCopyFor(locale: string) {
     loading: "Loading…",
     crossBorderTitle: "Border crossing allowed",
     crossBorderHelp:
-      "Turn this on when the guest may drive into a neighbouring country and then return the car in the pick-up country. It appears in search filters; the section below is only for one-way returns abroad.",
+      "Turn this on when the guest may drive into a neighbouring country and then return the car in the pick-up country. It appears in search filters.",
     crossBorderOn: "On",
     crossBorderOff: "Off",
     routeSectionTitle: "Return in another country (one way)",
