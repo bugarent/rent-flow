@@ -633,10 +633,6 @@ export default async function CarsPage({
     const pickupRows = pickupIata ? matchDeliveryRowsForPlace(car.deliveryPrices, pickupIata) : [];
     const pickupFree = pickupIata ? pickupRows.length > 0 && fees.pickupFeeEur <= 0 : undefined;
     const offeredFromPrefs: string[] = [];
-    const prefByExtraId = new Map<
-      string,
-      { enabled: boolean; forbidden?: boolean; added?: boolean; carIds?: string[] }
-    >();
     const prefCandidates = [
       partnerId,
       partnerId.startsWith("file-partner-") ? partnerId.replace(/^file-partner-/, "") : "",
@@ -646,27 +642,16 @@ export default async function CarsPage({
       const prefs = extrasPrefsByPartner.get(pid) || [];
       if (!prefs.length) continue;
       for (const pref of prefs) {
-        prefByExtraId.set(pref.extraServiceId, pref);
         if (!pref.enabled || pref.forbidden || pref.added === false) continue;
         if (!partnerExtraPrefAppliesToCar(pref, car.id)) continue;
         offeredFromPrefs.push(pref.extraServiceId);
       }
       break;
     }
-    const fromCarExtras = (car.extras || [])
-      .map((row) => String(row.extraServiceId || "").trim())
-      .filter(Boolean)
-      .filter((extraServiceId) => {
-        const pref = prefByExtraId.get(extraServiceId);
-        // No cabinet pref → keep the car row. Pref for other cars / Off → hide.
-        if (!pref) return true;
-        if (!partnerExtraPrefAppliesToCar(pref, car.id)) return false;
-        if (pref.added === false) return false;
-        if (pref.forbidden) return false;
-        return Boolean(pref.enabled);
-      });
+    // The filter follows what the partner switched On in the cabinet for this car. Stored car rows
+    // without an On setting (older listings carry the whole catalog) are not an offer.
     const extraServiceIds = filterExtrasByCarOffers(
-      [...new Set([...fromCarExtras, ...offeredFromPrefs])].map((extraServiceId) => ({
+      [...new Set(offeredFromPrefs)].map((extraServiceId) => ({
         extraServiceId,
       })),
       description,
