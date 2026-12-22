@@ -86,7 +86,18 @@ export async function partnerKeysWithLiveCars(): Promise<Set<string>> {
 export async function bookablePlaceCarCounts(locations: DeliveryLocationView[]): Promise<Map<string, number>> {
   const { approvedPartnerPlaceGroups } = await import("@/lib/server/partner-search-coverage");
   const { readPartnerDeliveryPrefsMap } = await import("@/lib/server/partner-delivery-prefs-store");
-  const [groups, live] = await Promise.all([approvedPartnerPlaceGroups(), liveListingCounts()]);
+  const [allGroups, live] = await Promise.all([approvedPartnerPlaceGroups(), liveListingCounts()]);
+  const countryByKey = new Map<string, string>();
+  for (const loc of locations) {
+    const iso = String(loc.countryIso2 || "").toUpperCase();
+    if (!iso) continue;
+    for (const value of [loc.id, loc.iata, loc.airportId]) {
+      const key = normalizeLocationCode(value || "").toUpperCase();
+      if (key && !countryByKey.has(key)) countryByKey.set(key, iso);
+    }
+  }
+  const { restrictGroupsToPrimaryCountry } = await import("@/lib/server/cross-border-coverage");
+  const groups = await restrictGroupsToPrimaryCountry(allGroups, (code) => countryByKey.get(code));
   const withCars = groups.filter((group) => (live.get(partnerKey(group.partnerId)) ?? 0) > 0);
   const counts = new Map<string, number>();
   if (!withCars.length) return counts;

@@ -237,6 +237,7 @@ export function PartnerDeliveryPanel({ tourCabinet = false }: { tourCabinet?: bo
                 rows={enabledRows.filter((row) => (row.location.countryIso2 || "").toUpperCase() === iso2)}
                 options={options[iso2] || []}
                 defaultOpen={index === 0}
+                dimmed={!tourCabinet && !crossBorderEnabled && index > 0}
                 tourMode={tourCabinet}
                 adding={addingCountry === iso2}
                 locale={locale}

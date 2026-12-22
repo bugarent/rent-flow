@@ -196,7 +196,14 @@ const LISTED_PARTNER_STATUSES = new Set<string>(LISTED_PARTNER_STATUS_LIST);
 export type PartnerPlaceGroup = {
   partnerId: string;
   codes: string[];
+  /** First operating country in personal info (the one that stays active without border crossing). */
+  primaryCountryIso2?: string;
 };
+
+function primaryCountryOf(settings: PartnerCompanySettings | null | undefined): string | undefined {
+  const first = (settings?.deliveryCountryIso2s || []).map((c) => String(c || "").trim().toUpperCase()).find(Boolean);
+  return first || undefined;
+}
 
 function codesFromSettingsOrSnapshot(
   settings: PartnerCompanySettings | null | undefined,
@@ -249,7 +256,7 @@ async function partnerPlaceGroups(
       const codes = codesFromSettingsOrSnapshot(settings, partner.applicationMessages);
       if (!codes.length) continue;
       seen.add(partner.id);
-      groups.push({ partnerId: partner.id, codes });
+      groups.push({ partnerId: partner.id, codes, primaryCountryIso2: primaryCountryOf(settings) });
     }
   } catch {
     /* file applications below */
@@ -264,7 +271,7 @@ async function partnerPlaceGroups(
       const settings = await readCompanySettingsFile(partner.id);
       const codes = codesFromSettingsOrSnapshot(settings, partner.applicationMessages);
       if (!codes.length) continue;
-      groups.push({ partnerId: partner.id, codes });
+      groups.push({ partnerId: partner.id, codes, primaryCountryIso2: primaryCountryOf(settings) });
     }
   } catch {
     /* ignore */

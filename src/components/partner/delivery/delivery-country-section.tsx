@@ -22,11 +22,14 @@ export function DeliveryCountrySection({
   defaultOpen = false,
   tourMode = false,
   adding,
+  dimmed = false,
   locale,
   t,
   onAdd,
   ...table
 }: {
+  /** Shown faded and not editable (extra country while border crossing is off). */
+  dimmed?: boolean;
   iso2: string;
   rows: DeliveryRowState[];
   options: DeliveryAddOption[];
@@ -109,7 +112,14 @@ export function DeliveryCountrySection({
     ) : null;
 
   return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <section
+      aria-disabled={dimmed || undefined}
+      inert={dimmed || undefined}
+      className={cn(
+        "overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm",
+        dimmed && "pointer-events-none select-none opacity-45 grayscale",
+      )}
+    >
       <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
         <button
           type="button"

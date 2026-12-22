@@ -47,11 +47,13 @@ export function expandPlaceKeys(raw: string | null | undefined, byKey: Map<strin
 
 /** Personal-info places for every approved partner, including people approved later. */
 export async function loadSearchCabinet(): Promise<SearchCabinet> {
-  const [groups, locations] = await Promise.all([
+  const [allGroups, locations] = await Promise.all([
     approvedPartnerPlaceGroups(),
     listDeliveryLocations({ activeOnly: false }),
   ]);
   const byKey = indexLocations(locations);
+  const { restrictGroupsToPrimaryCountry } = await import("@/lib/server/cross-border-coverage");
+  const groups = await restrictGroupsToPrimaryCountry(allGroups, (code) => byKey.get(code)?.countryIso2 || undefined);
   const byPartner = new Map<string, Set<string>>();
   for (const group of groups) {
     const keys = new Set(group.codes.flatMap((code) => expandPlaceKeys(code, byKey)));
