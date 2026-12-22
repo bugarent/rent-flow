@@ -1442,7 +1442,8 @@ export function CarsSearchResults({
                 </FilterFrame>
 
                 <FilterFrame title={c.deliveryFilter}>
-                  <label className={cn(filterOptionClass, "sm:max-w-xs")}>
+                  <div className="grid gap-0.5 sm:grid-cols-2">
+                  <label className={filterOptionClass}>
                     <input
                       type="checkbox"
                       checked={draft.freeDelivery}
@@ -1454,6 +1455,19 @@ export function CarsSearchResults({
                     <FilterOptionText>{c.freeDelivery}</FilterOptionText>
                     <FilterCount value={freeDeliveryCount} />
                   </label>
+                  {crossBorderFilter ? (
+                    <label className={filterOptionClass}>
+                      <input
+                        type="checkbox"
+                        checked={draft.extraOptions.has(crossBorderFilter.id)}
+                        onChange={() => toggleDraftSet("extraOptions", crossBorderFilter.id)}
+                        className="h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-[#1d6fe8]"
+                      />
+                      <FilterOptionText>{c.crossBorderLabel}</FilterOptionText>
+                      <FilterCount value={extraCounts[crossBorderFilter.id] ?? 0} />
+                    </label>
+                  ) : null}
+                  </div>
                 </FilterFrame>
 
                 <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -1743,21 +1757,6 @@ export function CarsSearchResults({
                     </select>
                   </FilterFrame>
                 </div>
-
-                {crossBorderFilter ? (
-                  <FilterFrame title={c.crossBorderLabel}>
-                    <label className={filterOptionClass}>
-                      <input
-                        type="checkbox"
-                        checked={draft.extraOptions.has(crossBorderFilter.id)}
-                        onChange={() => toggleDraftSet("extraOptions", crossBorderFilter.id)}
-                        className="h-3.5 w-3.5 shrink-0 rounded border-slate-300 text-[#1d6fe8]"
-                      />
-                      <FilterOptionText>{c.crossBorderOption}</FilterOptionText>
-                      <FilterCount value={extraCounts[crossBorderFilter.id] ?? 0} />
-                    </label>
-                  </FilterFrame>
-                ) : null}
 
                 {extrasCatalog.length > 0 ? (
                   <FilterFrame title={c.extrasLabel}>
