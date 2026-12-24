@@ -387,6 +387,25 @@ export default async function AdminModerationPage({
   ]);
   const directoryPartners = filterDirectoryPartners(partnerRows.partners);
 
+  // Land on the queue that actually has pending items. The default Profile
+  // window is otherwise empty while the yellow Listings badge shows a count.
+  if (!tab) {
+    const profilePending =
+      profileData.profiles.length > 0 ||
+      moderationUnread.partnersPrimary > 0 ||
+      moderationUnread.countryCabinets > 0 ||
+      directoryPartners.some((p) =>
+        ["PENDING", "INVITED", "PENDING_FINAL", "NEEDS_CORRECTION"].includes(p.status),
+      );
+    const fleetPending = listings.cars.some((car) => car.listingSector !== "tour");
+    const tourPending =
+      tourListings.length > 0 || listings.cars.some((car) => car.listingSector === "tour");
+    if (!profilePending && (fleetPending || tourPending)) {
+      const sector = !fleetPending && tourPending ? "&listingSector=tour" : "";
+      redirect(`${ADMIN_BASE}/moderation?tab=listings${sector}`);
+    }
+  }
+
   return (
     <Suspense fallback={<AdminLoading className="mx-auto max-w-6xl px-4 py-10 text-sm text-slate-500" />}>
       <ModerationHub

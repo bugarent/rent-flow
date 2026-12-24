@@ -242,8 +242,7 @@ export function ModerationHub({
   const setTab = useCallback(
     (next: TabId) => {
       const params = new URLSearchParams(searchParams.toString());
-      if (next === "profiles") params.delete("tab");
-      else params.set("tab", next);
+      params.set("tab", next);
       params.delete("partnerTab");
       if (next !== "listings") params.delete("listingSector");
       const qs = params.toString();
