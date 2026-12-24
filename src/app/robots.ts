@@ -23,6 +23,8 @@ export default function robots(): MetadataRoute.Robots {
           "/admin",
           "/vendor",
           "/api/",
+          // Search, filter, and booking query URLs. Clean paths stay allowed.
+          "/*?*",
         ],
       },
     ],
