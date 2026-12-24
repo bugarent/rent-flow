@@ -1,6 +1,13 @@
 # Netlify secrets scanning fails the build when any env var value appears in the repo or build output.
 # Only list PUBLIC, non-secret keys here — values that are meant to ship in pages/bundles
 # (site URL, public client IDs, mode flags). Never add DATABASE_URL, *_SECRET, *_TOKEN, *_PASS, API keys.
+# Canonical host. Apex already answers; this keeps www on a permanent redirect.
+[[redirects]]
+  from = "https://www.rentairportcars.com/*"
+  to = "https://rentairportcars.com/:splat"
+  status = 301
+  force = true
+
 # Static photos and brand marks change rarely (a new file name or ?v= when they do).
 [[headers]]
   for = "/images/*"

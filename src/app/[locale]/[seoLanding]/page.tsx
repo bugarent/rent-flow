@@ -38,8 +38,6 @@ import { softTimeout } from "@/lib/server/soft-timeout";
 import { emptyFooterContact } from "@/lib/catalog/footer-contact";
 import { getFooterContactConfig } from "@/lib/server/footer-contact-store";
 
-export const dynamic = "force-dynamic";
-
 async function loadLocation(locale: string, seoLanding: string): Promise<{
   parsed: NonNullable<ReturnType<typeof parseSeoLandingPath>>;
   location: SeoLocation;

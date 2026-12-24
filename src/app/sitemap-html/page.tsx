@@ -5,8 +5,6 @@ import { buildPageMetadata } from "@/lib/seo/metadata";
 import { htmlSitemapCopy } from "@/lib/seo/html-sitemap-copy";
 import { loadHtmlSitemap, type HtmlSitemapGroup } from "@/lib/seo/html-sitemap";
 
-export const dynamic = "force-dynamic";
-
 export async function generateMetadata(): Promise<Metadata> {
   const { locale } = await readPreferences();
   const copy = htmlSitemapCopy(locale);

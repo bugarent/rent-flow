@@ -1,5 +1,46 @@
 import type { NextConfig } from "next";
 
+/** SEO HTML stays uncached in the browser. Netlify may keep a copy for a day, per language and currency. */
+const SEO_CDN_HEADERS = [
+  {
+    key: "Cache-Control",
+    value: "private, no-cache, no-store, max-age=0, must-revalidate",
+  },
+  {
+    key: "Netlify-CDN-Cache-Control",
+    value: "public, s-maxage=86400, stale-while-revalidate=604800, durable",
+  },
+  { key: "Netlify-Vary", value: "cookie=rac_locale|rac_currency" },
+  { key: "Netlify-Cache-Tag", value: "public-pages" },
+];
+
+const SEO_LANDING_LOCALES = [
+  "en",
+  "ka",
+  "ru",
+  "pl",
+  "de",
+  "es",
+  "fr",
+  "it",
+  "nl",
+  "tr",
+  "ar",
+  "zh",
+  "ko",
+  "th",
+] as const;
+
+/** Booking links carry these. A car page with any of them must not share the clean-URL cache. */
+const CAR_BOOKING_QUERY_KEYS = [
+  "startDate",
+  "endDate",
+  "pickup",
+  "dropoff",
+  "pickupAddress",
+  "dropoffAddress",
+] as const;
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async redirects() {
@@ -26,6 +67,33 @@ const nextConfig: NextConfig = {
           },
           { key: "Netlify-Vary", value: "cookie=rac_locale|rac_currency" },
           { key: "Netlify-Cache-Tag", value: "public-pages" },
+        ],
+      },
+      {
+        source: "/sitemap-html",
+        missing: [{ type: "header", key: "rsc" }],
+        headers: SEO_CDN_HEADERS,
+      },
+      {
+        source: "/airport/:iata",
+        missing: [{ type: "header", key: "rsc" }],
+        headers: SEO_CDN_HEADERS,
+      },
+      ...SEO_LANDING_LOCALES.map((locale) => ({
+        source: `/${locale}/:seoLanding`,
+        missing: [{ type: "header" as const, key: "rsc" }],
+        headers: SEO_CDN_HEADERS,
+      })),
+      {
+        // Clean /cars/:id only. Query URLs are the booking flow and stay uncached.
+        source: "/cars/:id",
+        missing: [
+          { type: "header", key: "rsc" },
+          ...CAR_BOOKING_QUERY_KEYS.map((key) => ({ type: "query" as const, key })),
+        ],
+        headers: [
+          ...SEO_CDN_HEADERS.filter((header) => header.key !== "Netlify-Vary"),
+          { key: "Netlify-Vary", value: "cookie=rac_locale|rac_currency, query" },
         ],
       },
       {

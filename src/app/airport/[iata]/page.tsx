@@ -48,8 +48,6 @@ import { emptyFooterContact } from "@/lib/catalog/footer-contact";
 import { getFooterContactConfig } from "@/lib/server/footer-contact-store";
 import { softTimeout } from "@/lib/server/soft-timeout";
 
-export const dynamic = "force-dynamic";
-
 async function loadAirports(iata: string) {
   const code = normalizeLocationCode(decodeURIComponent(iata));
   const rows = code ? await listHomepageAirports() : [];
