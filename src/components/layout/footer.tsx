@@ -8,6 +8,7 @@ import { formatFooterAddress, hasFooterContact, type FooterContactConfig } from 
 import { BecomePartnerCta } from "@/components/partner/become-partner-cta";
 import { ContactCta } from "@/components/contact/contact-cta";
 import { usePreferences } from "@/components/providers/preferences-context";
+import { htmlSitemapCopy } from "@/lib/seo/html-sitemap-copy";
 
 const COPYRIGHT_START_YEAR = 2026;
 
@@ -106,7 +107,7 @@ export function Footer({
 }: {
   contact?: FooterContactConfig | null;
 }) {
-  const { dictionary } = usePreferences();
+  const { dictionary, locale } = usePreferences();
   const copyrightYear = copyrightYearLabel();
   const showContact = contact ? hasFooterContact(contact) : false;
   const phone = contact?.phone?.trim() || "";
@@ -167,6 +168,11 @@ export function Footer({
               <li>
                 <Link href="/locations" className={footerLinkClass}>
                   {dictionary.nav.locations}
+                </Link>
+              </li>
+              <li>
+                <Link href="/sitemap-html" className={footerLinkClass}>
+                  {htmlSitemapCopy(locale).footer}
                 </Link>
               </li>
             </ul>

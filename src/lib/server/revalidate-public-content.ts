@@ -44,6 +44,7 @@ export function revalidatePublishedContent() {
     revalidatePath("/", "layout");
     revalidatePath("/cars");
     revalidatePath("/locations");
+    revalidatePath("/sitemap-html");
     revalidatePath("/tours");
     revalidatePath("/sitemap.xml");
     revalidatePath("/robots.txt");

@@ -18,6 +18,7 @@ export const PUBLIC_PATHS = [
   "/",
   "/cars",
   "/locations",
+  "/sitemap-html",
   "/about",
   "/contact",
   "/help",

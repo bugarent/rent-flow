@@ -77,6 +77,7 @@ async function resolveLocationPaths(code: string): Promise<string[]> {
     paths.push(`/airport/${encodeURIComponent(normalized)}`);
   }
   paths.push("/locations");
+  paths.push("/sitemap-html");
   return paths;
 }
 
@@ -86,7 +87,7 @@ export async function collectIndexingUrls(input: IndexingNotifyInput): Promise<s
     paths.push(...(await resolveLocationPaths(input.code)));
   }
   if (input.includeHomeAndSitemap !== false) {
-    paths.push("/", "/sitemap.xml", "/locations");
+    paths.push("/", "/sitemap.xml", "/locations", "/sitemap-html");
   }
   return toAbsoluteUrls(paths);
 }
@@ -99,6 +100,7 @@ export function revalidateLocationSeoPaths(urls: string[]) {
     revalidatePath("/sitemap.xml");
     revalidatePath("/robots.txt");
     revalidatePath("/locations");
+    revalidatePath("/sitemap-html");
   } catch (error) {
     console.warn("[indexing] revalidate sitemap", error);
   }
