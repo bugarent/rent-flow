@@ -111,7 +111,9 @@ export function AdminOperationsNav({
         if (cancelled) return;
         const nextChat = chatRes.ok ? Number(chatData.unreadTotal) || 0 : 0;
         const nextModeration = moderationRes.ok ? Number(moderationData.unreadTotal) || 0 : 0;
-        const nextPartners = moderationRes.ok ? Number(moderationData.partnersDirectory) || 0 : 0;
+        const nextPartners = moderationRes.ok
+          ? (Number(moderationData.partnersDirectory) || 0) + (Number(moderationData.reviews) || 0)
+          : 0;
         const nextBookings = bookingRes.ok ? Number(bookingData.unreadTotal) || 0 : 0;
         const nextRefunds = refundRes.ok
           ? Number(refundData.unreadTotal) ||

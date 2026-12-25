@@ -144,14 +144,23 @@ async function profilesOnModeration(): Promise<Set<string>> {
 }
 
 async function countReviews(): Promise<number> {
+  let cars = 0;
+  let tours = 0;
   try {
-    return await prisma.review.count({ where: { status: ReviewStatus.PENDING } });
+    cars = await prisma.review.count({ where: { status: ReviewStatus.PENDING } });
   } catch (error) {
     if (!isDbOfflineError(error)) {
       console.warn("[admin/moderation/unread] reviews", error);
     }
-    return 0;
   }
+  try {
+    tours = await prisma.tourReview.count({ where: { status: "PENDING" } });
+  } catch (error) {
+    if (!isDbOfflineError(error)) {
+      console.warn("[admin/moderation/unread] tour reviews", error);
+    }
+  }
+  return cars + tours;
 }
 
 async function countCountryCabinets(): Promise<number> {
@@ -183,7 +192,8 @@ async function loadAdminModerationUnread(): Promise<AdminModerationUnread> {
     profiles,
     reviews,
     countryCabinets,
-    unreadTotal: partnerCounts.primary + listings + profiles + reviews + countryCabinets,
+    // Reviews are reviewed on the Partners window, not on Moderation.
+    unreadTotal: partnerCounts.primary + listings + profiles + countryCabinets,
   };
 }
 

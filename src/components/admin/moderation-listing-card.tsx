@@ -73,7 +73,7 @@ export function ModerationListingCard({
         ) : null}
       </div>
       <div className="relative z-10 shrink-0 sm:ms-auto">
-        <ListingModerationActions carId={car.id} onDone={onDone} />
+        <ListingModerationActions carId={car.id} updatedAt={car.updatedAt} onDone={onDone} />
       </div>
     </article>
   );

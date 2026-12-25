@@ -34,7 +34,7 @@ export default async function AdminOperationsLayout({ children }: { children: Re
         <AdminOperationsShell
           initialUnread={{
             moderation: moderationUnread.unreadTotal,
-            partners: moderationUnread.partnersDirectory,
+            partners: moderationUnread.partnersDirectory + moderationUnread.reviews,
           }}
         >
           {children}

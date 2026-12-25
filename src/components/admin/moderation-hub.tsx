@@ -13,7 +13,7 @@ import { ModerationProfilesPanel } from "@/components/admin/moderation-profiles-
 import { PartnersManager } from "@/components/admin/partners-manager";
 import { CountryCabinetsModeration } from "@/components/admin/country-cabinets-moderation";
 import { ADMIN_UNREAD_REFRESH_EVENT } from "@/lib/admin/admin-unread-events";
-import { readClearedListings } from "@/lib/admin/moderation-cleared-listings";
+import { listingStillCleared, readClearedListings } from "@/lib/admin/moderation-cleared-listings";
 import { cn } from "@/lib/utils";
 
 export type ModerationListingSector = "fleet" | "tour";
@@ -33,6 +33,7 @@ export type ModerationCarView = {
   passportBackUrl: string | null;
   country: string;
   bodyType: string;
+  updatedAt: string;
   /** Partner direction — car listings stay fleet; tour queues stay separate. */
   listingSector: ModerationListingSector;
 };
@@ -269,6 +270,7 @@ export function ModerationHub({
   );
 
   const [removedCarIds, setRemovedCarIds] = useState<string[]>([]);
+  const [clearedMarks, setClearedMarks] = useState<ReturnType<typeof readClearedListings>>([]);
   const [removedTourIds, setRemovedTourIds] = useState<string[]>([]);
   const [countryPendingCount, setCountryPendingCount] = useState(
     () => Math.max(0, Number(initialCountryPendingCount) || 0),
@@ -280,16 +282,19 @@ export function ModerationHub({
     country: number;
     profiles: number;
   } | null>(null);
+  const loadedListingsRef = useRef(cars.length + tourListings.length);
+  loadedListingsRef.current = cars.length + tourListings.length;
+  const lastDriftRefreshRef = useRef("");
 
   // After approve/reject from the listing detail page, hide the car immediately
   // (history.back / soft cache can still serve the old pending list).
   useEffect(() => {
     const done = (searchParams.get("done") || "").trim();
     const stored = readClearedListings();
+    setClearedMarks(stored);
     if (!done && stored.length === 0) return;
     setRemovedCarIds((prev) => {
       const next = new Set(prev);
-      for (const id of stored) next.add(id);
       if (done) next.add(done);
       return Array.from(next);
     });
@@ -301,7 +306,10 @@ export function ModerationHub({
   }, [searchParams, pathname, router]);
 
   const visibleCars = cars.filter(
-    (car) => !removedCarIds.includes(car.id) && car.id !== doneFromUrl,
+    (car) =>
+      !removedCarIds.includes(car.id) &&
+      car.id !== doneFromUrl &&
+      !listingStillCleared(car.id, car.updatedAt, clearedMarks),
   );
   const sectorCars = visibleCars.filter((car) => carListingSector(car) === listingSector);
   const visibleTourListings = tourListings.filter((tour) => !removedTourIds.includes(tour.id));
@@ -328,18 +336,23 @@ export function ModerationHub({
         const profileCount = Number(data.profiles) || 0;
         setCountryPendingCount(country);
         const prev = lastRemoteCountsRef.current;
+        const loadedListings = loadedListingsRef.current;
         lastRemoteCountsRef.current = {
           listings,
           primary,
           country,
           profiles: profileCount,
         };
+        const driftKey = `${listings}:${loadedListings}`;
+        const queueDrifted = listings !== loadedListings && lastDriftRefreshRef.current !== driftKey;
+        if (queueDrifted) lastDriftRefreshRef.current = driftKey;
         if (
-          prev &&
-          (listings > prev.listings ||
-            primary > prev.primary ||
-            country > prev.country ||
-            profileCount > prev.profiles)
+          queueDrifted ||
+          (prev &&
+            (listings > prev.listings ||
+              primary > prev.primary ||
+              country > prev.country ||
+              profileCount > prev.profiles))
         ) {
           router.refresh();
         }

@@ -70,9 +70,11 @@ function actionLabels(locale: string): Labels {
 
 export function ListingModerationActions({
   carId,
+  updatedAt,
   onDone,
 }: {
   carId: string;
+  updatedAt?: string;
   onDone?: () => void;
 }) {
   const router = useRouter();
@@ -99,7 +101,7 @@ export function ListingModerationActions({
       if (!res.ok) throw new Error(data.error || "Failed");
       setRejectOpen(false);
       setRejectNote("");
-      rememberClearedListing(carId);
+      rememberClearedListing(carId, updatedAt);
       requestAdminUnreadRefresh();
       if (onDone) onDone();
       else router.refresh();
@@ -118,7 +120,7 @@ export function ListingModerationActions({
       const res = await fetch(`/api/cars/${encodeURIComponent(carId)}`, { method: "DELETE" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Failed");
-      rememberClearedListing(carId);
+      rememberClearedListing(carId, updatedAt);
       requestAdminUnreadRefresh();
       if (onDone) onDone();
       else router.refresh();

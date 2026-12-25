@@ -30,6 +30,8 @@ import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
 import type { ModerationListingSector } from "@/components/admin/moderation-hub";
 
+export const dynamic = "force-dynamic";
+
 function registrationEmail(
   partner: { email?: string | null; user?: { email?: string | null } | null } | undefined,
 ): string {
@@ -124,6 +126,7 @@ async function loadCars(): Promise<{
         passportBackUrl: passport?.backUrl ?? null,
         country: countriesFromCarDescription(car.description),
         bodyType: bodyTypeFromCarDescription(car.description),
+        updatedAt: car.updatedAt.toISOString(),
         listingSector: sectorForPartner(car.partnerId),
       };
     });
@@ -152,6 +155,7 @@ async function loadCars(): Promise<{
               (car.deliveryPrices || []).map((row) => isoByLocationId.get(row.deliveryLocationId) || ""),
             ),
             bodyType: bodyTypeFromCarDescription(car.description),
+            updatedAt: car.updatedAt,
             listingSector: sectorForPartner(car.partnerId),
           };
         }),
@@ -193,6 +197,7 @@ async function loadCars(): Promise<{
             (car.deliveryPrices || []).map((row) => isoByLocationId.get(row.deliveryLocationId) || ""),
           ),
           bodyType: bodyTypeFromCarDescription(car.description),
+          updatedAt: car.updatedAt,
           listingSector: "fleet" as const,
         };
       }),
