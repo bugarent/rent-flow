@@ -7,6 +7,7 @@ import { parseCompanySettings } from "@/lib/partners/company-settings";
 import { countriesFromCarDescription } from "@/lib/cars/listing-meta";
 import { isTourCarDescription } from "@/lib/tours/tour-car-listing";
 import { listFileCars } from "@/lib/server/partner-cars-store";
+import { listFilePartnerApplications } from "@/lib/server/partner-applications-store";
 import { ensureTourTables } from "@/lib/server/tour-tables";
 import { ensureTourListingNumbers } from "@/lib/server/tour-listing-numbers";
 
@@ -19,7 +20,10 @@ export type AdminTourRow = {
   priceEur: number;
   partnerName: string;
   partnerId: string;
+  /** Tour partner number, e.g. TOUR-1112. */
   partnerCode: string;
+  /** Car partner number, shown under the tour number when this login has both. */
+  fleetPartnerCode: string;
   partnerDetailId: string;
   location: string;
   photoUrl: string;
@@ -30,8 +34,23 @@ export type AdminTourRow = {
 type PartnerBits = {
   id: string;
   name: string;
-  code: string;
+  tourCode: string;
+  fleetCode: string;
 };
+
+function storedTourCode(value: string | null | undefined): string {
+  const code = String(value || "").trim().toUpperCase();
+  return code.startsWith("TOUR-") ? code : "";
+}
+
+function codesForListing(partner: PartnerBits | undefined, storedCode: string | null | undefined) {
+  const tourCode = partner?.tourCode || storedTourCode(storedCode);
+  const fleetCode = partner?.fleetCode || "";
+  return {
+    partnerCode: tourCode,
+    fleetPartnerCode: tourCode && fleetCode ? fleetCode : "",
+  };
+}
 
 function asImageList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -40,20 +59,48 @@ function asImageList(value: unknown): string[] {
 
 async function partnerBits(): Promise<Map<string, PartnerBits>> {
   const map = new Map<string, PartnerBits>();
+  const seqById = new Map<string, number | null>();
   try {
     const rows = await prisma.partner.findMany({
-      select: { id: true, companyName: true, sequentialNumber: true, companySettings: true },
+      select: {
+        id: true,
+        companyName: true,
+        sequentialNumber: true,
+        parentPartnerId: true,
+        companySettings: true,
+      },
     });
+    for (const row of rows) seqById.set(row.id, row.sequentialNumber);
     for (const row of rows) {
       const settings = parseCompanySettings(row.companySettings);
-      const code =
-        formatPartnerCode(row.sequentialNumber) ||
-        formatTourCode(settings.tourSequentialNumber) ||
-        "";
-      map.set(row.id, { id: row.id, name: row.companyName || row.id, code });
+      const parentId = row.parentPartnerId || "";
+      const ownFleet = formatPartnerCode(row.sequentialNumber) || "";
+      const parentFleet = parentId ? formatPartnerCode(seqById.get(parentId) ?? null) || "" : "";
+      const fleetCode = ownFleet || parentFleet;
+      map.set(row.id, {
+        id: row.id,
+        name: row.companyName || row.id,
+        tourCode: formatTourCode(settings.tourSequentialNumber) || "",
+        fleetCode,
+      });
     }
   } catch (error) {
     console.warn("[admin/tours] partners", error);
+  }
+  try {
+    const filePartners = await listFilePartnerApplications();
+    for (const row of filePartners) {
+      if (map.has(row.id)) continue;
+      const settings = parseCompanySettings(row.companySettings);
+      map.set(row.id, {
+        id: row.id,
+        name: row.companyName || row.id,
+        tourCode: formatTourCode(settings.tourSequentialNumber) || "",
+        fleetCode: formatPartnerCode(row.sequentialNumber) || "",
+      });
+    }
+  } catch (error) {
+    console.warn("[admin/tours] file partners", error);
   }
   return map;
 }
@@ -108,7 +155,7 @@ export async function loadAdminTourRows(): Promise<{ tours: AdminTourRow[]; dbOf
         priceEur: Number(row.priceEur) || 0,
         partnerName: partner?.name || row.partnerCode || row.partnerId,
         partnerId: row.partnerId,
-        partnerCode: partner?.code || row.partnerCode || "",
+        ...codesForListing(partner, row.partnerCode),
         partnerDetailId: partner?.id || row.partnerId,
         location: [row.locationName, row.countryName].filter(Boolean).join(", ") || "—",
         photoUrl: asImageList(row.imageUrls)[0] || "",
@@ -137,7 +184,7 @@ export async function loadAdminTourRows(): Promise<{ tours: AdminTourRow[]; dbOf
         priceEur: Number(car.dailyRateEur) || 0,
         partnerName: partner?.name || car.partnerName || car.partnerId,
         partnerId: car.partnerId,
-        partnerCode: partner?.code || "",
+        ...codesForListing(partner, ""),
         partnerDetailId: partner?.id || car.partnerId,
         location: countriesFromCarDescription(car.description),
         photoUrl: car.photos?.[0] || "",
@@ -167,7 +214,7 @@ export async function loadAdminTourRows(): Promise<{ tours: AdminTourRow[]; dbOf
         priceEur: Number(car.dailyRateEur) || 0,
         partnerName: partner?.name || car.partnerId,
         partnerId: car.partnerId,
-        partnerCode: partner?.code || "",
+        ...codesForListing(partner, ""),
         partnerDetailId: partner?.id || car.partnerId,
         location: countriesFromCarDescription(car.description),
         photoUrl: car.photos[0]?.url || "",

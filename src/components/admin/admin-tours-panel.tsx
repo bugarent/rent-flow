@@ -50,7 +50,9 @@ export function AdminToursPanel({ tours, dbOffline }: { tours: AdminTourRow[]; d
       rows.filter((tour) => {
         if (numberNorm && !normalizeQuery(tour.listingNumber).includes(numberNorm)) return false;
         if (!partnerNorm) return true;
-        const hay = [tour.partnerCode, tour.partnerName, tour.partnerId].map(normalizeQuery).join(" ");
+        const hay = [tour.partnerCode, tour.fleetPartnerCode, tour.partnerName, tour.partnerId]
+          .map(normalizeQuery)
+          .join(" ");
         return hay.includes(partnerNorm);
       }),
     [rows, numberNorm, partnerNorm],
@@ -116,7 +118,7 @@ export function AdminToursPanel({ tours, dbOffline }: { tours: AdminTourRow[]; d
           <input
             value={partnerDraft}
             onChange={(e) => setPartnerDraft(e.target.value)}
-            placeholder="PRT-…"
+            placeholder="TOUR-…"
             className="mt-1 min-h-11 w-full rounded-md border border-slate-300 bg-white px-3 text-base text-[#0b1f4b]"
           />
         </label>
@@ -188,17 +190,32 @@ export function AdminToursPanel({ tours, dbOffline }: { tours: AdminTourRow[]; d
                 <p className="mb-0.5 text-[10px] font-bold uppercase text-slate-400 sm:hidden">
                   {tx("Partner number", "პარტნიორის ნომერი", "Номер партнёра")}
                 </p>
-                {tour.partnerCode && tour.partnerDetailId ? (
-                  <Link
-                    href={`${ADMIN_BASE}/partners/${encodeURIComponent(tour.partnerDetailId)}`}
-                    title={tour.partnerName}
-                    className="inline-flex min-h-10 items-center truncate font-mono text-xs font-black tracking-wide text-[#1d6fe8] underline-offset-2 hover:underline"
-                  >
-                    {tour.partnerCode}
-                  </Link>
-                ) : (
-                  <p className="truncate font-mono text-xs font-black tracking-wide text-[#0b1f4b]">{tour.partnerCode || "—"}</p>
-                )}
+                <div className="flex min-w-0 flex-col items-start gap-0.5">
+                  {tour.partnerCode && tour.partnerDetailId ? (
+                    <Link
+                      href={`${ADMIN_BASE}/partners/${encodeURIComponent(tour.partnerDetailId)}`}
+                      title={tour.partnerName}
+                      className="inline-flex min-h-10 items-center font-mono text-xs font-black tracking-wide text-[#1d6fe8] underline-offset-2 hover:underline"
+                    >
+                      {tour.partnerCode}
+                    </Link>
+                  ) : (
+                    <p className="font-mono text-xs font-black tracking-wide text-[#0b1f4b]">{tour.partnerCode || "—"}</p>
+                  )}
+                  {tour.fleetPartnerCode ? (
+                    tour.partnerDetailId ? (
+                      <Link
+                        href={`${ADMIN_BASE}/partners/${encodeURIComponent(tour.partnerDetailId)}`}
+                        title={tour.partnerName}
+                        className="inline-flex min-h-10 items-center font-mono text-xs font-black tracking-wide text-[#1d6fe8] underline-offset-2 hover:underline"
+                      >
+                        {tour.fleetPartnerCode}
+                      </Link>
+                    ) : (
+                      <p className="font-mono text-xs font-black tracking-wide text-[#0b1f4b]">{tour.fleetPartnerCode}</p>
+                    )
+                  ) : null}
+                </div>
               </div>
               <div className="min-w-0 leading-tight">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
