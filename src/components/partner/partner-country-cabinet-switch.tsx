@@ -27,7 +27,7 @@ type MenuPos = { top: number; left: number; width: number; maxHeight: number };
 function copyFor(locale: string) {
   if (locale === "ka") {
     return {
-      cabinets: "სხვა ქვეყნის კაბინეტი",
+      cabinets: "სხვა ქვეყნის ავტოპარკი",
       home: "ძირითადი კაბინეტი",
       remove: "წაშლა",
       removeConfirm: "წავშალოთ ეს ქვეყნის კაბინეტი? მთავარი კაბინეტი არ წაიშლება.",
@@ -36,7 +36,7 @@ function copyFor(locale: string) {
   }
   if (locale === "ru") {
     return {
-      cabinets: "Кабинет другой страны",
+      cabinets: "Автопарк другой страны",
       home: "Основной кабинет",
       remove: "Удалить",
       removeConfirm: "Удалить этот кабинет страны? Основной кабинет не удаляется.",
@@ -44,7 +44,7 @@ function copyFor(locale: string) {
     };
   }
   return {
-    cabinets: "Other country cabinet",
+    cabinets: "Other country fleet",
     home: "Main cabinet",
     remove: "Delete",
     removeConfirm: "Delete this country cabinet? The main cabinet will not be removed.",
@@ -69,12 +69,7 @@ export function PartnerCountryCabinetSwitch({
   const t = useMemo(() => {
     if (!tourCabinet) return copyFor(locale);
     return {
-      cabinets: tourUi(
-        locale,
-        "Other country cabinet",
-        "სხვა ქვეყნის კაბინეტი",
-        "Кабинет другой страны",
-      ),
+      cabinets: tourUi(locale, "Other country fleet", "სხვა ქვეყნის ავტოპარკი", "Автопарк другой страны"),
       home: tourUi(locale, "Main cabinet", "ძირითადი კაბინეტი", "Основной кабинет"),
       remove: tourUi(locale, "Delete", "წაშლა", "Удалить"),
       removeConfirm: tourUi(
@@ -411,7 +406,7 @@ export function PartnerCountryCabinetSwitch({
         }}
         disabled={switching}
         className={cn(
-          "inline-flex h-7 max-w-[13.5rem] items-center gap-1 rounded-md px-1.5 text-[11px] font-semibold",
+          "inline-flex h-7 max-w-[8.75rem] items-center gap-1 rounded-md px-1.5 text-[11px] font-semibold sm:max-w-[14rem]",
           dark
             ? "border border-white/25 bg-white/10 text-white hover:bg-white/15"
             : "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
@@ -422,7 +417,7 @@ export function PartnerCountryCabinetSwitch({
         aria-busy={switching}
         title={t.cabinets}
       >
-        {triggerIso ? <CountryFlag iso2={triggerIso} className="h-3.5 w-5 shrink-0" /> : null}
+        {triggerIso ? <CountryFlag iso2={triggerIso} className="hidden h-3.5 w-5 shrink-0 sm:block" /> : null}
         <span className="min-w-0 truncate">{t.cabinets}</span>
         <ChevronDown className={cn("h-3 w-3 shrink-0 opacity-70 transition", menuOpen && "rotate-180")} />
       </button>
