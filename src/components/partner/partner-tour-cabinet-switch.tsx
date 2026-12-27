@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Car, TreePalm } from "lucide-react";
 import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { PARTNER_BASE } from "@/lib/routes";
@@ -135,13 +136,25 @@ export function PartnerTourCabinetSwitch({
         onClick={() => void open()}
         title={label}
         className={cn(
-          "inline-flex min-h-8 shrink-0 items-center rounded-md px-2 py-1 text-[11px] font-extrabold whitespace-nowrap",
-          dark
-            ? "bg-white/15 text-white hover:bg-white/25"
-            : "bg-[#0b1f4b] text-white hover:bg-[#123066]",
+          "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-extrabold whitespace-nowrap shadow-sm",
+          onTour
+            ? dark
+              ? "bg-white/15 text-white hover:bg-white/25"
+              : "bg-[#0b1f4b] text-white hover:bg-[#123066]"
+            : "text-white ring-1 ring-white/50 hover:brightness-110",
           className,
         )}
+        style={
+          onTour
+            ? undefined
+            : { backgroundImage: "linear-gradient(90deg, #0284c7 0%, #0d9488 52%, #f59e0b 100%)" }
+        }
       >
+        {onTour ? (
+          <Car className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        ) : (
+          <TreePalm className="h-4 w-4 shrink-0" color="#fef9c3" aria-hidden />
+        )}
         <span className="hidden sm:inline">{label}</span>
         <span className="sm:hidden">{short}</span>
       </button>
