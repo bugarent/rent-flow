@@ -6,6 +6,7 @@ import {
   type CountryCabinetPrefill,
 } from "@/components/partner/partner-country-cabinet-form";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import { PartnerTourOfferToggle } from "@/components/partner/partner-tour-offer-toggle";
 import { tourUi } from "@/lib/tours/tour-ui";
 import { cn } from "@/lib/utils";
 
@@ -86,6 +87,7 @@ export function PersonalInfoCountryNav({
   return (
     <>
       <div className={cn("flex shrink-0 items-center gap-1", className)}>
+        {!tourCabinet ? <PartnerTourOfferToggle /> : null}
         <button
           type="button"
           onClick={() => setFormOpen(true)}

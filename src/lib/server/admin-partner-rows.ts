@@ -184,7 +184,9 @@ export async function loadAdminPartnerRows(): Promise<{
         source: "db" as const,
         telegramActive: Boolean(p.telegramChatId && p.telegramVerifiedAt),
         parentPartnerId: p.parentPartnerId || null,
-        isCountryCabinet: Boolean(p.parentPartnerId),
+        isCountryCabinet:
+          Boolean(p.parentPartnerId) &&
+          !(businessSectors.includes("tour") && !businessSectors.includes("fleet")),
       };
     });
   } catch (error) {
@@ -399,11 +401,22 @@ function collapseCountryCabinetRows(partners: AdminPartnerRow[]): AdminPartnerRo
     childrenByParent.set(parentId, list);
   }
 
+  const tourChild = (row: AdminPartnerRow) =>
+    row.businessSectors.includes("tour") && !row.businessSectors.includes("fleet");
+
   const collapsed: AdminPartnerRow[] = [];
   for (const row of partners) {
-    if (row.parentPartnerId) continue;
+    if (row.parentPartnerId && !tourChild(row)) continue;
+    if (row.parentPartnerId && tourChild(row)) {
+      if (row.status === "APPROVED" && byId.has(row.parentPartnerId)) {
+        collapsed.push({ ...row, isCountryCabinet: false });
+      }
+      continue;
+    }
     const children = childrenByParent.get(row.id) || [];
-    const activeChildren = children.filter((child) => child.status === "APPROVED");
+    const activeChildren = children.filter(
+      (child) => child.status === "APPROVED" && !tourChild(child),
+    );
     if (!activeChildren.length) {
       collapsed.push(row);
       continue;

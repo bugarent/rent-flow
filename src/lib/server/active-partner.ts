@@ -94,6 +94,14 @@ export async function resolveActivePartner(
       },
     });
     if (child && child.parentPartnerId === root.id && partnerCanAccessPortal(child.status)) {
+      try {
+        const { getTourCabinetByChildId } = await import("@/lib/server/partner-tour-cabinets-store");
+        const { tourCabinetIsLive } = await import("@/lib/partners/tour-cabinet");
+        const tour = await getTourCabinetByChildId(child.id);
+        if (tour && !tourCabinetIsLive(tour)) return root;
+      } catch {
+        /* country cabinets have no tour-offer row */
+      }
       return {
         id: child.id,
         email: child.email,

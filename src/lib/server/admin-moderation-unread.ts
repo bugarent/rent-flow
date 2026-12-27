@@ -15,6 +15,7 @@ export type AdminModerationUnread = {
   profiles: number;
   reviews: number;
   countryCabinets: number;
+  tourCabinets: number;
   unreadTotal: number;
 };
 
@@ -175,13 +176,26 @@ async function countCountryCabinets(): Promise<number> {
   }
 }
 
+async function countTourCabinets(): Promise<number> {
+  try {
+    const { listTourCabinetApplications } = await import(
+      "@/lib/server/partner-tour-cabinets-store"
+    );
+    const rows = await listTourCabinetApplications();
+    return rows.filter((row) => row.status === "PENDING").length;
+  } catch {
+    return 0;
+  }
+}
+
 async function loadAdminModerationUnread(): Promise<AdminModerationUnread> {
   const profileIds = await profilesOnModeration();
-  const [partnerCounts, listings, reviews, countryCabinets] = await Promise.all([
+  const [partnerCounts, listings, reviews, countryCabinets, tourCabinets] = await Promise.all([
     countPartners(profileIds),
     countListings(),
     countReviews(),
     countCountryCabinets(),
+    countTourCabinets(),
   ]);
   const profiles = profileIds.size;
   return {
@@ -192,8 +206,9 @@ async function loadAdminModerationUnread(): Promise<AdminModerationUnread> {
     profiles,
     reviews,
     countryCabinets,
+    tourCabinets,
     // Reviews are reviewed on the Partners window, not on Moderation.
-    unreadTotal: partnerCounts.primary + listings + profiles + countryCabinets,
+    unreadTotal: partnerCounts.primary + listings + profiles + countryCabinets + tourCabinets,
   };
 }
 
@@ -219,5 +234,6 @@ export const EMPTY_ADMIN_MODERATION_UNREAD: AdminModerationUnread = {
   profiles: 0,
   reviews: 0,
   countryCabinets: 0,
+  tourCabinets: 0,
   unreadTotal: 0,
 };

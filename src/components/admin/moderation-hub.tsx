@@ -12,6 +12,7 @@ import {
 import { ModerationProfilesPanel } from "@/components/admin/moderation-profiles-panel";
 import { PartnersManager } from "@/components/admin/partners-manager";
 import { CountryCabinetsModeration } from "@/components/admin/country-cabinets-moderation";
+import { TourCabinetsModeration } from "@/components/admin/tour-cabinets-moderation";
 import { ADMIN_UNREAD_REFRESH_EVENT } from "@/lib/admin/admin-unread-events";
 import { listingStillCleared, readClearedListings } from "@/lib/admin/moderation-cleared-listings";
 import { cn } from "@/lib/utils";
@@ -112,6 +113,8 @@ type Props = {
   profilesDbOffline: boolean;
   /** SSR country-cabinet pending count so the yellow Profile tab is correct on first paint. */
   initialCountryPendingCount?: number;
+  /** SSR tour-offer pending count so the yellow Profile tab is correct on first paint. */
+  initialTourPendingCount?: number;
 };
 
 type TabId = "listings" | "profiles";
@@ -154,6 +157,7 @@ export function ModerationHub({
   listingsDbOffline,
   profilesDbOffline,
   initialCountryPendingCount = 0,
+  initialTourPendingCount = 0,
 }: Props) {
   const { locale, dictionary } = useAdminLocale();
   const labels = useMemo<Labels>(() => {
@@ -275,11 +279,15 @@ export function ModerationHub({
   const [countryPendingCount, setCountryPendingCount] = useState(
     () => Math.max(0, Number(initialCountryPendingCount) || 0),
   );
+  const [tourPendingCount, setTourPendingCount] = useState(
+    () => Math.max(0, Number(initialTourPendingCount) || 0),
+  );
   const doneFromUrl = (searchParams.get("done") || "").trim();
   const lastRemoteCountsRef = useRef<{
     listings: number;
     primary: number;
     country: number;
+    tour: number;
     profiles: number;
   } | null>(null);
   const loadedListingsRef = useRef(cars.length + tourListings.length);
@@ -322,6 +330,10 @@ export function ModerationHub({
     setCountryPendingCount(Math.max(0, Number(initialCountryPendingCount) || 0));
   }, [initialCountryPendingCount]);
 
+  useEffect(() => {
+    setTourPendingCount(Math.max(0, Number(initialTourPendingCount) || 0));
+  }, [initialTourPendingCount]);
+
   // Keep yellow tab badges live: poll unread and soft-refresh when new items arrive.
   useEffect(() => {
     let cancelled = false;
@@ -333,14 +345,17 @@ export function ModerationHub({
         const listings = Number(data.listings) || 0;
         const primary = Number(data.partnersPrimary) || 0;
         const country = Number(data.countryCabinets) || 0;
+        const tour = Number(data.tourCabinets) || 0;
         const profileCount = Number(data.profiles) || 0;
         setCountryPendingCount(country);
+        setTourPendingCount(tour);
         const prev = lastRemoteCountsRef.current;
         const loadedListings = loadedListingsRef.current;
         lastRemoteCountsRef.current = {
           listings,
           primary,
           country,
+          tour,
           profiles: profileCount,
         };
         const driftKey = `${listings}:${loadedListings}`;
@@ -352,6 +367,7 @@ export function ModerationHub({
             (listings > prev.listings ||
               primary > prev.primary ||
               country > prev.country ||
+              tour > prev.tour ||
               profileCount > prev.profiles))
         ) {
           router.refresh();
@@ -394,7 +410,7 @@ export function ModerationHub({
   ]);
   const tabCounts = {
     listings: visibleCars.length + visibleTourListings.length,
-    profiles: profileIds.size + countryPendingCount,
+    profiles: profileIds.size + countryPendingCount + tourPendingCount,
   } as const;
 
   const tabPending = {
@@ -402,7 +418,8 @@ export function ModerationHub({
     profiles:
       primaryPartners.reduce((sum, p) => sum + partnerAttention(p), 0) +
       profiles.length +
-      countryPendingCount,
+      countryPendingCount +
+      tourPendingCount,
   } as const;
 
   return (
@@ -483,7 +500,7 @@ export function ModerationHub({
               (sum, p) => sum + partnerAttention(p),
               0,
             );
-            const queuePending = partnerPending + countryPendingCount;
+            const queuePending = partnerPending + countryPendingCount + tourPendingCount;
             const applicationTitle = uiText(
               locale,
               "Partner application",
@@ -493,10 +510,16 @@ export function ModerationHub({
             const pendingLabel = uiText(locale, "pending", "მოლოდინში", "ожидает");
             if (queuePending <= 0) {
               return (
-                <CountryCabinetsModeration
-                  countOnly
-                  onPendingCountChange={setCountryPendingCount}
-                />
+                <>
+                  <CountryCabinetsModeration
+                    countOnly
+                    onPendingCountChange={setCountryPendingCount}
+                  />
+                  <TourCabinetsModeration
+                    countOnly
+                    onPendingCountChange={setTourPendingCount}
+                  />
+                </>
               );
             }
             return (
@@ -525,6 +548,24 @@ export function ModerationHub({
                   <CountryCabinetsModeration
                     countOnly
                     onPendingCountChange={setCountryPendingCount}
+                  />
+                )}
+                {tourPendingCount > 0 ? (
+                  <div
+                    className={cn(
+                      (partnerPending > 0 || countryPendingCount > 0) &&
+                        "mt-4 border-t border-amber-200/80 pt-3",
+                    )}
+                  >
+                    <TourCabinetsModeration
+                      embedded
+                      onPendingCountChange={setTourPendingCount}
+                    />
+                  </div>
+                ) : (
+                  <TourCabinetsModeration
+                    countOnly
+                    onPendingCountChange={setTourPendingCount}
                   />
                 )}
               </section>

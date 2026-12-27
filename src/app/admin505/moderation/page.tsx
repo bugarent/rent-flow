@@ -399,6 +399,7 @@ export default async function AdminModerationPage({
       profileData.profiles.length > 0 ||
       moderationUnread.partnersPrimary > 0 ||
       moderationUnread.countryCabinets > 0 ||
+      moderationUnread.tourCabinets > 0 ||
       directoryPartners.some((p) =>
         ["PENDING", "INVITED", "PENDING_FINAL", "NEEDS_CORRECTION"].includes(p.status),
       );
@@ -425,6 +426,7 @@ export default async function AdminModerationPage({
         listingsDbOffline={listings.dbOffline}
         profilesDbOffline={profileData.dbOffline}
         initialCountryPendingCount={moderationUnread.countryCabinets}
+        initialTourPendingCount={moderationUnread.tourCabinets}
       />
     </Suspense>
   );
