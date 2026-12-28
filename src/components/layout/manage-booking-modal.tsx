@@ -134,9 +134,12 @@ export function ManageBookingModal({
 
   const activeBooking = foundBookings.find((row) => row.id === activeBookingId) || null;
 
-  const lookupEmailBookings = useCallback(async () => {
-    const mail = email.trim();
-    if (!bookingNumber || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return;
+  const lookupEmailBookings = useCallback(async (number: string, address: string) => {
+    const mail = address.trim();
+    if (!number || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      setError(dictionary.auth.bookingsNotFound);
+      return;
+    }
     setLoading(true);
     setError("");
     setFoundBookings([]);
@@ -148,7 +151,7 @@ export function ManageBookingModal({
       const res = await fetch("/api/bookings/email-history", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingNumber, email: mail }),
+        body: JSON.stringify({ bookingNumber: number, email: mail }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -171,16 +174,15 @@ export function ManageBookingModal({
     } finally {
       setLoading(false);
     }
-  }, [bookingNumber, dictionary.auth.bookingsNotFound, email]);
+  }, [dictionary.auth.bookingsNotFound]);
 
+  // Only a prefilled link (after checkout) searches on its own; typed input waits for the button.
   useEffect(() => {
-    if (!open || bookingDigits.length < 4) return;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return;
-    const timer = window.setTimeout(() => {
-      void lookupEmailBookings();
-    }, 450);
-    return () => window.clearTimeout(timer);
-  }, [open, bookingDigits, email, lookupEmailBookings]);
+    if (!open) return;
+    const digits = bookingDigitsFromInput(initialBookingNumber);
+    if (!digits || !initialEmail.trim()) return;
+    void lookupEmailBookings(`${BOOKING_REF_PREFIX}${digits}`, initialEmail);
+  }, [open, onClose, initialBookingNumber, initialEmail, lookupEmailBookings]);
 
   const tableRows: BookingsTableRow[] = useMemo(
     () =>
@@ -210,7 +212,8 @@ export function ManageBookingModal({
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    void lookupEmailBookings();
+    if (loading) return;
+    void lookupEmailBookings(bookingNumber, email);
   };
 
   const sendChatReply = async (e: React.FormEvent) => {
@@ -455,9 +458,12 @@ export function ManageBookingModal({
                       {BOOKING_REF_PREFIX}
                     </span>
                     <input
-                      className="min-w-0 flex-1 bg-white px-3.5 py-3 text-[15px] font-normal text-slate-900 outline-none placeholder:text-slate-400"
+                      className="min-w-0 flex-1 bg-white px-3.5 py-3 text-base font-normal text-slate-900 outline-none placeholder:text-slate-400 sm:text-[15px]"
                       value={bookingDigits}
-                      onChange={(e) => setBookingDigits(e.target.value.replace(/\D/g, ""))}
+                      onChange={(e) => {
+                        setBookingDigits(e.target.value.replace(/\D/g, ""));
+                        setError("");
+                      }}
                       placeholder="1000"
                       inputMode="numeric"
                       autoComplete="off"
@@ -470,9 +476,12 @@ export function ManageBookingModal({
                   {t.email}
                   <input
                     type="email"
-                    className="mt-2 w-full rounded-lg border border-slate-300 px-3.5 py-3 text-[15px] font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1d6fe8] focus:ring-2 focus:ring-[#1d6fe8]/20"
+                    className="mt-2 w-full rounded-lg border border-slate-300 px-3.5 py-3 text-base font-normal text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#1d6fe8] focus:ring-2 focus:ring-[#1d6fe8]/20 sm:text-[15px]"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setError("");
+                    }}
                     autoComplete="email"
                     required
                   />
