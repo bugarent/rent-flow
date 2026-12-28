@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Car, TreePalm } from "lucide-react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeftRight, Car, TreePalm } from "lucide-react";
 import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import type { CabinetSwitchSeed } from "@/lib/partners/cabinet-switch-seed";
@@ -159,28 +159,36 @@ export function PartnerTourCabinetSwitch({
           items[(index + (forward ? 1 : items.length - 1)) % items.length]?.focus();
         }}
       >
-        {tabs.map(({ id, label, Icon, isActive, fill }) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={isActive}
-            tabIndex={isActive ? 0 : -1}
-            title={label}
-            onClick={() => {
-              if (!isActive) void open();
-            }}
-            className={cn(
-              "inline-flex h-full min-w-0 flex-auto items-center justify-center gap-1 rounded-md px-2 text-xs leading-none whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b1f4b] md:px-1.5 md:text-[11px]",
-              isActive
-                ? "cursor-default font-extrabold text-white shadow-md"
-                : "font-semibold hover:brightness-95",
-            )}
-            style={isActive ? { backgroundImage: fill } : { backgroundColor: "#cbd5e1", color: "#475569" }}
-          >
-            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-            <span className="min-w-0 truncate leading-normal whitespace-nowrap">{label}</span>
-          </button>
+        {tabs.map(({ id, label, Icon, isActive, fill }, index) => (
+          <Fragment key={id}>
+            {index > 0 ? (
+              <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" color="#000000" strokeWidth={2.75} aria-hidden />
+            ) : null}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              tabIndex={isActive ? 0 : -1}
+              title={label}
+              onClick={() => {
+                if (!isActive) void open();
+              }}
+              className={cn(
+                "inline-flex h-full min-w-0 flex-auto items-center justify-center gap-1 rounded-md px-2 text-xs leading-none whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b1f4b] md:px-1.5 md:text-[11px]",
+                isActive
+                  ? "cursor-default font-extrabold text-white shadow-md"
+                  : "font-semibold hover:brightness-95",
+              )}
+              style={
+                isActive
+                  ? { backgroundImage: fill }
+                  : { backgroundColor: "#cbd5e1", color: "#334155", boxShadow: "inset 0 0 0 1.5px #000000" }
+              }
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span className="min-w-0 truncate leading-normal whitespace-nowrap">{label}</span>
+            </button>
+          </Fragment>
         ))}
       </div>
       {switching ? <RouteLoadingSpinner /> : null}
