@@ -219,11 +219,9 @@ export function PartnerPortalTopBar({
   ];
 
   const tourCabinet = primarySector === "tour";
-  // Tour cabinets: personal info leads the bar; calendar takes its former slot.
-  // Integration and additional services are fleet tools, so they stay off this bar.
-  const orderedItems = tourCabinet
-    ? [items[2], items[1], items[0], ...items.slice(3)]
-    : items;
+  // Personal info leads the bar; calendar (My tours) takes its former slot.
+  // Integration and additional services are fleet tools, so they stay off the tour bar.
+  const orderedItems = [items[2], items[1], items[0], ...items.slice(3)];
   const hiddenOnTour = new Set([
     `${PARTNER_BASE}/equipment-service`,
     `${PARTNER_BASE}/integration`,
