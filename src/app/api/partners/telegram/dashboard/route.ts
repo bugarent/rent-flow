@@ -14,8 +14,10 @@ const bodySchema = z.object({
 
 async function loadPartnerTelegram(userId: string) {
   try {
+    const { adminPinnedPartnerId } = await import("@/lib/server/admin-cabinet-pin");
+    const pinnedId = await adminPinnedPartnerId(userId);
     return await prisma.partner.findUnique({
-      where: { userId },
+      where: pinnedId ? { id: pinnedId } : { userId },
       select: {
         id: true,
         telegramChatId: true,

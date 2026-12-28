@@ -22,7 +22,28 @@ export type SessionPartnerRef = {
 async function loadRootPartner(userId: string, email?: string | null) {
   try {
     const partner = await loadPartnerIdentityByUserId(userId);
-    if (partner) return partner;
+    if (partner) {
+      const { adminPinnedPartnerId } = await import("@/lib/server/admin-cabinet-pin");
+      const pinnedId = await adminPinnedPartnerId(userId);
+      if (pinnedId && pinnedId !== partner.id) {
+        const pinned = await prisma.partner.findUnique({
+          where: { id: pinnedId },
+          select: {
+            id: true,
+            email: true,
+            companyName: true,
+            status: true,
+            parentPartnerId: true,
+            operationCountryIso2: true,
+            userId: true,
+          },
+        });
+        if (pinned && !pinned.userId && !pinned.parentPartnerId && partnerCanAccessPortal(pinned.status)) {
+          return pinned;
+        }
+      }
+      return partner;
+    }
   } catch (error) {
     if (!isDbOfflineError(error)) throw error;
   }

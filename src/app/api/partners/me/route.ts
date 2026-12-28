@@ -53,8 +53,10 @@ export async function GET() {
     } | null = null;
 
     try {
+      const { adminPinnedPartnerId } = await import("@/lib/server/admin-cabinet-pin");
+      const pinnedId = await adminPinnedPartnerId(session.user.id);
       partnerRow = await prisma.partner.findUnique({
-        where: { userId: session.user.id },
+        where: pinnedId ? { id: pinnedId } : { userId: session.user.id },
       });
       if (partnerRow) {
         partnerId = partnerRow.id;
