@@ -43,6 +43,9 @@ const CAR_BOOKING_QUERY_KEYS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The CDN shares one HTML copy across user agents, so link-preview tags and
+  // favicons must always be in <head> rather than streamed into <body>.
+  htmlLimitedBots: /.*/,
   async redirects() {
     return [
       { source: "/login", destination: "/", permanent: false },
@@ -55,6 +58,8 @@ const nextConfig: NextConfig = {
       { source: "/brand/logo-mark.png", destination: "/brand/rac-logo.png", permanent: true },
       { source: "/brand/logo-mark.webp", destination: "/brand/rac-logo.webp", permanent: true },
       { source: "/images/brand-logo.jpg", destination: "/brand/rac-logo.png", permanent: true },
+      { source: "/brand/rac-icon-48.png", destination: "/brand/rac-favicon-48.png", permanent: true },
+      { source: "/brand/rac-icon-96.png", destination: "/brand/rac-favicon-96.png", permanent: true },
     ];
   },
   async headers() {

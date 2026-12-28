@@ -3,6 +3,7 @@
 import { ListingModerationActions } from "@/components/admin/listing-moderation-actions";
 import type { AdminCarCard } from "@/lib/admin/admin-tour-card";
 import { uiText } from "@/lib/i18n/ui-text";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
 import { displayImageUrl } from "@/lib/media/display-image";
 import { cn } from "@/lib/utils";
 
@@ -56,7 +57,7 @@ export function AdminPartnerLinkedCars({
                   decoding="async"
                 />
               ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">—</div>
+                <BrandPhotoFallback />
               )}
             </div>
             <div className="min-w-0 flex-1">

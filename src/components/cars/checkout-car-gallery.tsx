@@ -2,8 +2,9 @@
 
 import { useEffect, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
-import { Car as CarIcon, ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
 import { SiteImage } from "@/components/ui/site-image";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
 import { cn } from "@/lib/utils";
 
 const ZOOM_MIN = 0.5;
@@ -61,9 +62,7 @@ export function CheckoutCarGallery({
             />
           </button>
         ) : (
-          <span className="flex h-full min-h-[12rem] items-center justify-center text-slate-400">
-            <CarIcon className="h-12 w-12" />
-          </span>
+          <BrandPhotoFallback className="absolute inset-0" />
         )}
 
         {urls.length > 1 ? (

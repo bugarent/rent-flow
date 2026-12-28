@@ -1,4 +1,5 @@
 import { tourCardSrc } from "@/lib/tours/tour-card-src";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
 
 /**
  * Tour card photo. The img is visible in the first HTML, so the card does not
@@ -14,7 +15,7 @@ export function TourCardImage({
   priority?: boolean;
 }) {
   const url = tourCardSrc(src);
-  if (!url) return <div className="absolute inset-0 bg-slate-100" />;
+  if (!url) return <BrandPhotoFallback className="absolute inset-0" />;
   return (
     <img
       src={url}

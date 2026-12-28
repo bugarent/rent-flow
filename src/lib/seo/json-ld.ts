@@ -1,5 +1,5 @@
 import { SEO_SITE_NAME, SITE_DOMAIN, SUPPORT_EMAIL } from "@/lib/brand";
-import { BRAND_LOGO_PNG } from "@/lib/brand-logo";
+import { BRAND_LOGO_PNG, BRAND_SHARE_IMAGE } from "@/lib/brand-logo";
 import { SITE_URL, absoluteUrl } from "@/lib/seo/config";
 import { LOCALES } from "@/lib/i18n/config";
 
@@ -77,7 +77,7 @@ export function buildLocalBusinessJsonLd(
     alternateName: BRAND_ALTERNATES,
     url: SITE_URL,
     logo: absoluteUrl(BRAND_LOGO_PNG),
-    image: absoluteUrl("/images/hero-tarmac.webp"),
+    image: absoluteUrl(BRAND_SHARE_IMAGE),
     description,
     email,
     ...(telephone ? { telephone } : {}),
@@ -124,7 +124,7 @@ export function buildLocationAutoRentalJsonLd(input: {
     ? input.image.startsWith("http")
       ? input.image
       : absoluteUrl(input.image)
-    : absoluteUrl("/images/hero-tarmac.webp");
+    : absoluteUrl(BRAND_SHARE_IMAGE);
   const low =
     input.lowPriceEur != null && Number.isFinite(input.lowPriceEur) && input.lowPriceEur > 0
       ? Number(input.lowPriceEur).toFixed(2)

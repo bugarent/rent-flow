@@ -89,8 +89,6 @@ export async function generateMetadata({
     canonicalPath,
     locale: landing ? "en" : asCardLocale(locale),
     languages: landing ? seoLandingLanguageAlternates(landing.slug) : { "x-default": selfPath },
-    image: found.imageUrl || undefined,
-    imageAlt: localizedAirportTitle(card, locale),
     keywords: landingCopy?.keywords || [
       `car rental ${airportName}`,
       `rent a car ${airportName}`,

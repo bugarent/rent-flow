@@ -81,6 +81,7 @@ export function PartnerSection({
         {booking.partner?.logoUrl ? (
           <SiteImage
             src={booking.partner.logoUrl}
+            brandFallback={false}
             alt=""
             width={tight ? 28 : 44}
             height={tight ? 28 : 44}

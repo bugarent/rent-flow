@@ -94,8 +94,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     path,
     canonicalPath: path,
     locale,
-    image: car.photos[0]?.url || undefined,
-    imageAlt: `${car.make} ${car.model} airport car rental`,
     noIndex: false,
   });
 }

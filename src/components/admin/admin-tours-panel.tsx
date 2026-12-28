@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { uiText } from "@/lib/i18n/ui-text";
 import { displayImageUrl } from "@/lib/media/display-image";
@@ -177,7 +178,7 @@ export function AdminToursPanel({ tours, dbOffline }: { tours: AdminTourRow[]; d
                     decoding="async"
                   />
                 ) : (
-                  <div className="flex h-full items-center justify-center text-[10px] text-slate-400">—</div>
+                  <BrandPhotoFallback />
                 )}
               </div>
               <div className="min-w-0 leading-tight">

@@ -24,6 +24,7 @@ export function PartnerBrandMark({
       {logoUrl ? (
         <SiteImage
           src={logoUrl}
+          brandFallback={false}
           alt=""
           width={size === "sm" ? 28 : 36}
           height={size === "sm" ? 28 : 36}

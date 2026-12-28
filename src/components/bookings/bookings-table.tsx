@@ -16,6 +16,7 @@ import {
 import { cn, formatMoneyAmount } from "@/lib/utils";
 import { isCurrency, type Currency } from "@/lib/i18n/config";
 import { SiteImage } from "@/components/ui/site-image";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
 import { getBookingsTableCopy, type BookingsTableCopy } from "@/components/bookings/bookings-table-copy";
 
 export type BookingsTableRow = {
@@ -457,9 +458,7 @@ export function BookingsTable({
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <span className="flex h-full w-full items-center justify-center text-[10px] font-bold text-slate-400">
-                              CAR
-                            </span>
+                            <BrandPhotoFallback />
                           )}
                         </span>
                         <span className="min-w-0">
@@ -602,9 +601,7 @@ export function BookingsTable({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <span className="flex h-full w-full items-center justify-center text-[10px] font-bold text-slate-400">
-                        CAR
-                      </span>
+                      <BrandPhotoFallback />
                     )}
                   </span>
                   <div className="min-w-0 flex-1">

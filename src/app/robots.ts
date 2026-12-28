@@ -6,7 +6,16 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/api/health"],
+        allow: [
+          "/",
+          "/api/health",
+          // Favicons and share images must stay crawlable even with a query string.
+          "/favicon.ico",
+          "/apple-touch-icon",
+          "/brand/",
+          "/images/",
+          "/uploads/",
+        ],
         disallow: [
           "/admin505",
           "/admin505/",

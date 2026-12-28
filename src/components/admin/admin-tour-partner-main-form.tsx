@@ -332,6 +332,7 @@ export function AdminTourPartnerMainForm({
             {logoSrc ? (
               <SiteImage
                 src={logoSrc}
+                brandFallback={false}
                 alt=""
                 width={72}
                 height={72}

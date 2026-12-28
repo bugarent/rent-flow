@@ -77,11 +77,6 @@ export async function generateMetadata({
   const { parsed, location } = loaded;
   const copy = locationLandingCopy(location, parsed.locale);
   const path = seoLandingPath(parsed.locale, location.slug);
-  const extras = await softTimeout(
-    loadLocationLandingExtras(location),
-    { samples: [], lowPriceEur: null, offerCount: null, imageUrl: undefined },
-    2500,
-  );
   return buildPageMetadata({
     title: copy.title,
     description: copy.description,
@@ -89,8 +84,6 @@ export async function generateMetadata({
     locale: parsed.locale,
     keywords: copy.keywords,
     languages: seoLandingLanguageAlternates(location.slug),
-    image: extras.imageUrl,
-    imageAlt: copy.imageAlt,
   });
 }
 

@@ -34,6 +34,7 @@ import { listingDailyWithDeliveryEur, rentalDayCount } from "@/lib/cars/reserve-
 import { findSearchPlace, isCityLocationCode } from "@/lib/catalog/search-places";
 import type { MappedCarModel } from "@/lib/catalog/car-models";
 import { CardImage, SiteImage } from "@/components/ui/site-image";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
 import {
   countListingsForBrand,
   countListingsForCategory,
@@ -1415,9 +1416,7 @@ export function CarsSearchResults({
                                   className="object-cover"
                                 />
                               ) : (
-                                <div className="flex h-full items-center justify-center text-slate-300">
-                                  <Car className="h-3.5 w-3.5" />
-                                </div>
+                                <BrandPhotoFallback />
                               )}
                             </div>
                             <div className="flex items-center justify-between gap-0.5 px-1 py-0.5">

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { PartnerPhoneChat } from "@/components/admin/partner-phone-chat";
 import { PhoneMessengerIcons } from "@/components/partner/phone-messenger-icons";
@@ -1182,6 +1183,7 @@ export function AdminPartnerReviewPanel({
                   {settings.logoUrl || detail.logoUrl ? (
                     <SiteImage
                       src={settings.logoUrl || detail.logoUrl || ""}
+                      brandFallback={false}
                       alt=""
                       width={96}
                       height={96}
@@ -1786,9 +1788,7 @@ export function AdminPartnerReviewPanel({
                             decoding="async"
                           />
                         ) : (
-                          <div className="flex h-full items-center justify-center text-[10px] text-slate-400">
-                            —
-                          </div>
+                          <BrandPhotoFallback />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">

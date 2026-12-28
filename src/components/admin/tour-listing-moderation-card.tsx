@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { requestAdminUnreadRefresh } from "@/lib/admin/admin-unread-events";
 import { displayImageUrl } from "@/lib/media/display-image";
@@ -92,7 +93,7 @@ export function TourListingModerationCard({
             decoding="async"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-[10px] text-slate-400">—</div>
+          <BrandPhotoFallback />
         )}
       </div>
       <div className="min-w-0 flex-1 overflow-hidden">

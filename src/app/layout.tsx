@@ -18,6 +18,7 @@ import {
   BRAND_ICON_96,
   BRAND_LOGO_192,
   BRAND_LOGO_PNG,
+  BRAND_SHARE_IMAGE,
 } from "@/lib/brand-logo";
 import { formatFooterAddress } from "@/lib/catalog/footer-contact";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -84,15 +85,15 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: SEO_SITE_NAME,
     icons: {
       icon: [
-        { url: BRAND_FAVICON, type: "image/x-icon", sizes: "16x16 32x32 48x48 64x64" },
-        { url: BRAND_ICON_48, type: "image/png", sizes: "48x48" },
-        { url: BRAND_ICON_96, type: "image/png", sizes: "96x96" },
         { url: BRAND_LOGO_192, type: "image/png", sizes: "192x192" },
+        { url: BRAND_ICON_96, type: "image/png", sizes: "96x96" },
+        { url: BRAND_ICON_48, type: "image/png", sizes: "48x48" },
+        { url: BRAND_FAVICON, type: "image/x-icon", sizes: "16x16 32x32 48x48 64x64" },
       ],
       apple: [{ url: BRAND_APPLE_ICON, type: "image/png", sizes: "180x180" }],
-      shortcut: BRAND_FAVICON,
+      shortcut: BRAND_ICON_96,
     },
-    manifest: "/site.webmanifest?v=8",
+    manifest: "/site.webmanifest",
     other: {
       "og:logo": `${SITE_URL}${BRAND_LOGO_PNG}`,
     },
@@ -158,6 +159,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${notoGeorgian.variable} ${notoArabic.variable} h-full antialiased`}
     >
       <head>
+        <link rel="image_src" href={`${SITE_URL}${BRAND_SHARE_IMAGE}`} />
         <GoogleAnalytics />
       </head>
       <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">

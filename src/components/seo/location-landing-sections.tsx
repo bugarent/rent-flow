@@ -118,19 +118,17 @@ export function LocationCarPreview({
               href={car.path}
               className="flex min-h-16 items-center gap-3 rounded-xl border border-slate-200 p-2 hover:bg-sky-50"
             >
-              {car.image ? (
-                <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100">
-                  <SiteImage
-                    src={car.image}
-                    alt={car.name}
-                    fill
-                    sizes="80px"
-                    className="object-cover"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </span>
-              ) : null}
+              <span className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+                <SiteImage
+                  src={car.image || ""}
+                  alt={car.name}
+                  fill
+                  sizes="80px"
+                  className="object-cover"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </span>
               <span className="min-w-0">
                 <h3 className="break-words text-sm font-semibold text-[#0b1f4b]">{car.name}</h3>
                 {car.priceEur > 0 ? (

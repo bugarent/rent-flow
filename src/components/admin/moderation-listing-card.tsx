@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
 import { ADMIN_BASE } from "@/lib/routes";
 import { useBpLabels } from "@/components/admin/business-partners/labels";
 import { ListingModerationActions } from "@/components/admin/listing-moderation-actions";
@@ -35,7 +36,7 @@ export function ModerationListingCard({
             decoding="async"
           />
         ) : (
-          <div className="flex h-full items-center justify-center text-[10px] text-slate-400">—</div>
+          <BrandPhotoFallback />
         )}
       </div>
       <div className="min-w-0 flex-1 overflow-hidden">

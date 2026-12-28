@@ -1,13 +1,13 @@
 import { SITE_DOMAIN } from "@/lib/brand";
+import { BRAND_SHARE_IMAGE } from "@/lib/brand-logo";
 import type { Locale } from "@/lib/i18n/config";
 
 export const SITE_URL =
   (typeof process !== "undefined" && process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "")) ||
   `https://${SITE_DOMAIN}`;
 
-export const DEFAULT_OG_IMAGE = "/images/hero-tarmac.webp";
-export const DEFAULT_OG_IMAGE_ALT =
-  "Airport car rental in Georgia — Kutaisi, Tbilisi and Batumi";
+export const DEFAULT_OG_IMAGE = BRAND_SHARE_IMAGE;
+export const DEFAULT_OG_IMAGE_ALT = "Rent Airport Cars";
 
 /** Primary SEO focus: Kutaisi (KUT) + Georgia airports. */
 export const PRIMARY_KEYWORDS = [

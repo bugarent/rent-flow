@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import type { Locale } from "@/lib/i18n/config";
-import { sharePreviewImageUrl } from "@/lib/media/display-image";
 import {
   absoluteUrl,
   cleanSitePath,
@@ -35,8 +34,6 @@ export type PageSeoInput = {
   path: string;
   locale?: Locale;
   keywords?: string[];
-  image?: string;
-  imageAlt?: string;
   noIndex?: boolean;
   type?: "website" | "article";
   /**
@@ -54,8 +51,6 @@ export function buildPageMetadata({
   path,
   locale = "en",
   keywords = [...PRIMARY_KEYWORDS],
-  image = DEFAULT_OG_IMAGE,
-  imageAlt = DEFAULT_OG_IMAGE_ALT,
   noIndex = false,
   type = "website",
   canonicalPath,
@@ -65,8 +60,8 @@ export function buildPageMetadata({
   const url = absoluteUrl(canonicalPath ? cleanSitePath(canonicalPath) : pagePath);
   const safeTitle = title.trim() || SEO_SITE_NAME;
   const safeDescription = description.trim() || safeTitle;
-  const preview = sharePreviewImageUrl(image);
-  const ogImage = preview.startsWith("http") ? preview : absoluteUrl(preview);
+  const ogImage = absoluteUrl(DEFAULT_OG_IMAGE);
+  const imageAlt = DEFAULT_OG_IMAGE_ALT;
   // Only emit hreflang when the page provides real locale URLs. Fabricating en/ka/ru
   // that all point at the same path confuses crawlers on hubs like /tours and /.
   const languageMap = languages
@@ -94,6 +89,8 @@ export function buildPageMetadata({
       images: [
         {
           url: ogImage,
+          secureUrl: ogImage,
+          type: "image/jpeg",
           width: 1200,
           height: 630,
           alt: imageAlt,

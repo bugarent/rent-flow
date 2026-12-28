@@ -37,15 +37,13 @@ export default async function EmbedFleetPage({
                 href={`/cars/${car.id}`}
                 className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm hover:border-sky-300"
               >
-                {photo ? (
-                  <SiteImage
-                    src={photo}
-                    alt=""
-                    width={96}
-                    height={64}
-                    className="h-16 w-24 rounded-lg object-cover bg-slate-100"
-                  />
-                ) : null}
+                <SiteImage
+                  src={photo || ""}
+                  alt=""
+                  width={96}
+                  height={64}
+                  className="h-16 w-24 rounded-lg object-cover bg-slate-100"
+                />
                 <span>
                   <span className="block font-bold text-[#0b1f4b]">{label}</span>
                   {car.registrationNumber ? (

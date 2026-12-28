@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Car } from "lucide-react";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
+import { BRAND_LOGO_WEBP } from "@/lib/brand-logo";
 import Image, { type ImageLoader, type ImageProps } from "next/image";
 import { canResizeImage, displayImageUrl } from "@/lib/media/display-image";
 
@@ -26,9 +27,24 @@ export function SiteImage({
   alt,
   unoptimized,
   decoding = "async",
+  brandFallback = true,
   ...props
-}: Omit<ImageProps, "loader">) {
+}: Omit<ImageProps, "loader"> & { brandFallback?: boolean }) {
   const url = typeof src === "string" ? src : "";
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (brandFallback && typeof src === "string" && (!url || failedUrl === url)) {
+    return (
+      <Image
+        {...props}
+        src={BRAND_LOGO_WEBP}
+        alt={alt}
+        decoding={decoding}
+        unoptimized
+        onError={undefined}
+        className={`${props.className ?? ""} !object-contain bg-slate-100 p-[10%]`}
+      />
+    );
+  }
   return (
     <Image
       {...props}
@@ -37,16 +53,16 @@ export function SiteImage({
       decoding={decoding}
       loader={siteLoader}
       unoptimized={unoptimized ?? (url ? !canResizeImage(url) : false)}
+      onError={
+        brandFallback && url && !props.onError ? () => setFailedUrl(url) : props.onError
+      }
     />
   );
 }
 
 function PhotoPlaceholder({ pulse = false }: { pulse?: boolean }) {
-  return (
-    <div className="absolute inset-0 flex items-center justify-center bg-slate-100 text-slate-300">
-      <Car className={pulse ? "h-10 w-10 animate-pulse" : "h-10 w-10"} aria-hidden />
-    </div>
-  );
+  if (pulse) return <div className="absolute inset-0 animate-pulse bg-slate-100" aria-hidden />;
+  return <BrandPhotoFallback className="absolute inset-0" />;
 }
 
 /**

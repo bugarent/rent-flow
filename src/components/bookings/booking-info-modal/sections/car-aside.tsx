@@ -1,12 +1,13 @@
 "use client";
 
 import type { Dispatch, SetStateAction } from "react";
-import { Car as CarIcon, Check, Fuel, Gauge, Settings2, Snowflake, Users } from "lucide-react";
+import { Check, Fuel, Gauge, Settings2, Snowflake, Users } from "lucide-react";
 import { roundMoney } from "@/lib/cars/reserve-pricing";
 import { extraPeriodCharge } from "@/lib/extras/pricing";
 import { pickServiceLabel } from "@/lib/extras/service-label";
 import { knownText } from "@/lib/i18n/known-record-text";
 import { SiteImage } from "@/components/ui/site-image";
+import { BrandPhotoFallback } from "@/components/brand/brand-photo-fallback";
 import { cn } from "@/lib/utils";
 import { usePartnerMoneyOptional } from "@/components/providers/partner-money-context";
 import { fuelLabel, transmissionLabel, daysBetween } from "../helpers";
@@ -90,9 +91,7 @@ export function CarAside({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full items-center justify-center text-slate-400">
-                  <CarIcon className="h-5 w-5" />
-                </div>
+                <BrandPhotoFallback />
               )}
             </div>
           </div>
@@ -108,9 +107,7 @@ export function CarAside({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full items-center justify-center text-slate-400">
-                  <CarIcon className="h-8 w-8" />
-                </div>
+                <BrandPhotoFallback />
               )}
             </div>
           </div>
@@ -126,9 +123,7 @@ export function CarAside({
                 loading="eager"
               />
             ) : (
-              <div className="flex h-full items-center justify-center text-slate-400">
-                <CarIcon className="h-10 w-10" />
-              </div>
+              <BrandPhotoFallback />
             )}
           </div>
         )}
