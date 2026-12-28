@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { AdminPillTabs } from "@/components/admin/admin-pill-tabs";
 import { BusinessPartnerCabinetProfile,
   type CabinetProfilePartner,
@@ -218,7 +219,7 @@ export function BusinessPartnerCabinet({
   }, [earnings, dateFrom, dateTo]);
 
   if (loading) {
-    return <p className="text-sm text-slate-500">{labels.loading}</p>;
+    return <RacInlineLoader label={labels.loading} className="min-h-[50dvh]" />;
   }
 
   if (error || !partner) {

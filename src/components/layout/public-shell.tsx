@@ -5,10 +5,11 @@ import { usePathname } from "next/navigation";
 import type { FooterContactConfig } from "@/lib/catalog/footer-contact";
 import { isAdminPath, isBusinessPartnerPath, isPartnerPath } from "@/lib/routes";
 import { useResolvedFooterContact } from "@/components/layout/use-resolved-footer-contact";
+import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 
 const PublicChrome = dynamic(
   () => import("@/components/layout/public-chrome").then((mod) => mod.PublicChrome),
-  { loading: () => <div className="min-h-full flex-1" /> },
+  { loading: () => <RouteLoadingSpinner /> },
 );
 
 export function PublicShell({

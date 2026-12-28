@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/guards";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { PartnersManager } from "@/components/admin/partners-manager";
 import { readAdminLocale } from "@/lib/server/admin-preferences";
 import { getAdminDictionary } from "@/lib/i18n/admin-dictionaries";
@@ -89,7 +90,7 @@ export default async function AdminPartnersPage({
     return (
       <Suspense
         fallback={
-          <div className="mx-auto max-w-6xl px-4 py-10 text-sm text-slate-500">{t.common.loading}</div>
+          <RacInlineLoader label={t.common.loading} className="min-h-[50dvh]" />
         }
       >
         <div className="mx-auto max-w-6xl px-4 py-10">
@@ -169,7 +170,7 @@ export default async function AdminPartnersPage({
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-6xl px-4 py-10 text-sm text-slate-500">{t.common.loading}</div>
+        <RacInlineLoader label={t.common.loading} className="min-h-[50dvh]" />
       }
     >
       <div className="mx-auto max-w-7xl px-4 py-10">

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useMemo } from "react";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { BusinessPartnerCabinet } from "@/components/business/business-partner-cabinet";
 import { useBusinessPartnerPreferences } from "@/components/providers/business-partner-preferences-context";
 import { getBusinessPartnershipCopy } from "@/lib/i18n/business-partnership-copy";
@@ -84,7 +85,7 @@ function CabinetInner() {
 export default function BusinessPartnerCabinetPage() {
   return (
     <div className="mx-auto max-w-4xl px-3 py-6 sm:px-4 sm:py-10">
-      <Suspense fallback={<p className="text-sm text-slate-500">…</p>}>
+      <Suspense fallback={<RacInlineLoader />}>
         <CabinetInner />
       </Suspense>
     </div>

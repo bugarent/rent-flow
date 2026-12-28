@@ -3,6 +3,7 @@
 import { Suspense, use } from "react";
 import { useSearchParams } from "next/navigation";
 import { ReserveCheckout } from "@/components/cars/reserve-checkout";
+import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 
 type Props = {
   params: Promise<{ id: string }>;
@@ -19,7 +20,7 @@ export function CarBookingClient(props: Props) {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-5xl px-4 py-10 text-sm text-slate-500">Loading…</div>
+        <RouteLoadingSpinner />
       }
     >
       <CarBookingForm {...props} />

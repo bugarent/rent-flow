@@ -6,6 +6,7 @@ import { PartnerInviteRegisterForm } from "@/components/partner/partner-invite-r
 import { BecomePartnerCta } from "@/components/partner/become-partner-cta";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { PARTNER_LOGIN } from "@/lib/routes";
 import { useSurfaceDictionary } from "@/components/providers/use-surface-dictionary";
 
@@ -43,7 +44,7 @@ function RegisterInner() {
 export default function PartnerRegisterPage() {
   const { dictionary } = useSurfaceDictionary();
   return (
-    <Suspense fallback={<p className="p-10 text-center text-slate-500">{dictionary.partner.loading}</p>}>
+    <Suspense fallback={<RacInlineLoader label={dictionary.partner.loading} className="min-h-[60dvh]" />}>
       <RegisterInner />
     </Suspense>
   );

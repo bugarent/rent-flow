@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Lock, MinusCircle, Pencil, Plus, Trash2, X } from "lucide-react";
 import type { ExtraServicePricing } from "@/lib/extras/pricing";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import {
   capPartnerMaxPeriod,
   clampPartnerDailyPrice,
@@ -656,7 +657,9 @@ export function PartnerEquipmentServicePanel({
             <h1 className="text-lg font-extrabold sm:text-xl">{t.breadcrumb}</h1>
           </div>
         </div>
-        <main className="mx-auto max-w-6xl px-4 py-10 text-sm text-slate-600">…</main>
+        <main className="mx-auto max-w-6xl">
+          <RacInlineLoader className="min-h-[60dvh]" />
+        </main>
       </div>
     );
   }

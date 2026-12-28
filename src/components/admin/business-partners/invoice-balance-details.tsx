@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { useBpLabels } from "@/components/admin/business-partners/labels";
 import { uiLocaleTag } from "@/lib/i18n/ui-text";
 import type {
@@ -105,7 +106,7 @@ export function InvoiceBalanceDetailsModal({
         </div>
 
         <div className="min-h-0 flex-1 overflow-auto px-4 py-3">
-          {loading ? <p className="py-6 text-center text-sm text-slate-500">{L.loading}</p> : null}
+          {loading ? <RacInlineLoader label={L.loading} /> : null}
           {error ? (
             <p className="py-4 text-sm font-semibold text-rose-600">
               {error === "load-failed" ? L.bookingsLoadFailed : error}

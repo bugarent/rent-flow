@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BookingInvoiceDocumentView } from "@/components/invoices/booking-invoice-document";
 import type { BookingInvoiceDocument } from "@/lib/invoices/types";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 
 export function PublicInvoicePage({
   token,
@@ -53,7 +54,7 @@ export function PublicInvoicePage({
         </button>
       </div>
       {loading ? (
-        <p className="text-center text-sm text-slate-500">Loading…</p>
+        <RacInlineLoader className="min-h-[60dvh]" />
       ) : error ? (
         <p className="mx-auto max-w-md rounded-xl border border-rose-200 bg-rose-50 px-4 py-6 text-center text-sm text-rose-800">
           {error}

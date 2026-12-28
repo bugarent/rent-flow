@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BrandLogo } from "@/components/brand/brand-logo";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { FLEET_AGE_RANGES, parsePartnerMessengers, type PartnerSocialPlatform } from "@/lib/partner";
 import { PARTNER_LOGIN } from "@/lib/routes";
 import { cn } from "@/lib/utils";
@@ -155,7 +156,7 @@ export function PartnerInviteRegisterForm({ token }: { token: string }) {
   };
 
   if (booting) {
-    return <p className="p-10 text-center text-slate-500">{t.loading}</p>;
+    return <RacInlineLoader label={t.loading} className="min-h-[60dvh]" />;
   }
 
   return (

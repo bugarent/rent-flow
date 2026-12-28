@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, Suspense } from "react";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { PartnerApplicationForm } from "@/components/partner/partner-application-form";
@@ -46,7 +47,7 @@ function BecomePartnerInner() {
 export default function BecomePartnerPage() {
   const { dictionary } = usePreferences();
   return (
-    <Suspense fallback={<p className="p-10 text-center text-slate-500">{dictionary.partner.loading}</p>}>
+    <Suspense fallback={<RacInlineLoader label={dictionary.partner.loading} className="min-h-[60dvh]" />}>
       <BecomePartnerInner />
     </Suspense>
   );

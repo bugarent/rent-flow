@@ -1,6 +1,7 @@
 "use client";
 
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import type { AdminDictionary } from "@/lib/i18n/admin-dictionaries";
 import { ADMIN_BASE } from "@/lib/routes";
 
@@ -64,9 +65,9 @@ export function AdminIntegrationsBackLink({ href }: { href: string }) {
   );
 }
 
-export function AdminLoading({ className = "text-sm text-slate-500" }: { className?: string }) {
+export function AdminLoading({ className }: { className?: string }) {
   const { dictionary } = useAdminLocale();
-  return <p className={className}>{dictionary.common.loading}</p>;
+  return <RacInlineLoader label={dictionary.common.loading} className={className} />;
 }
 
 export function AdminPlatformTitle() {

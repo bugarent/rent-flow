@@ -1,3 +1,5 @@
+import { BRAND_LOGO_WEBP } from "@/lib/brand-logo";
+
 export const BRAND_NAVY = "#1A3B5D";
 export const BRAND_ORANGE = "#e67e22";
 /** Accent blue used on the final word of the mark. */
@@ -6,7 +8,7 @@ export const BRAND_SLATE = "#1878c4";
 /** Always Latin brand mark — never localized / never machine-translated. No ".com" in the label. */
 export const BRAND_WORDMARK = "Rent Airport Cars";
 
-const LOGO_SRC = "/brand/rac-logo.webp?v=7";
+const LOGO_SRC = BRAND_LOGO_WEBP;
 
 export function BrandLogo({
   className = "",

@@ -49,6 +49,12 @@ const nextConfig: NextConfig = {
       { source: "/adminoperations", destination: "/admin505", permanent: true },
       { source: "/adminoperations/:path*", destination: "/admin505/:path*", permanent: true },
       { source: "/business-partnership", destination: "/partnership", permanent: true },
+      // Retired logo addresses now serve the active logo.
+      { source: "/logo.png", destination: "/brand/rac-logo.png", permanent: true },
+      { source: "/icon.png", destination: "/brand/rac-logo-192.png", permanent: true },
+      { source: "/brand/logo-mark.png", destination: "/brand/rac-logo.png", permanent: true },
+      { source: "/brand/logo-mark.webp", destination: "/brand/rac-logo.webp", permanent: true },
+      { source: "/images/brand-logo.jpg", destination: "/brand/rac-logo.png", permanent: true },
     ];
   },
   async headers() {

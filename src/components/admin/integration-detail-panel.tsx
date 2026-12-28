@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { ADMIN_BASE } from "@/lib/routes";
 import { requestJson } from "@/lib/http/request-json";
 import { cn } from "@/lib/utils";
@@ -144,7 +145,7 @@ export function IntegrationDetailPanel({ integrationId }: { integrationId: strin
             </button>
           </div>
         ) : (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <RacInlineLoader />
         )}
       </div>
     );

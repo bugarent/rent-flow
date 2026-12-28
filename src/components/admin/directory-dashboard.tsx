@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { uiText } from "@/lib/i18n/ui-text";
 import { WORLD_COUNTRIES, worldCountryName } from "@/lib/catalog/world-countries";
 import { PartnerRowActions } from "@/components/admin/partner-row-actions";
@@ -247,8 +248,8 @@ export function DirectoryDashboard({
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={tab === "partners" ? 5 : 4} className="p-8 text-center text-slate-500">
-                      {phrase("Loading…", "იტვირთება…", "Загрузка…")}
+                    <td colSpan={tab === "partners" ? 5 : 4}>
+                      <RacInlineLoader label={phrase("Loading…", "იტვირთება…", "Загрузка…")} />
                     </td>
                   </tr>
                 ) : tab === "partners" ? (
@@ -299,9 +300,10 @@ export function DirectoryDashboard({
         }
         mobile={
           loading ? (
-            <p className="rounded-xl border bg-white p-8 text-center text-sm text-slate-500">
-              {phrase("Loading…", "იტვირთება…", "Загрузка…")}
-            </p>
+            <RacInlineLoader
+              label={phrase("Loading…", "იტვირთება…", "Загрузка…")}
+              className="rounded-xl border bg-white"
+            />
           ) : tab === "partners" ? (
             partnerRows.length === 0 ? (
               <p className="rounded-xl border bg-white p-8 text-center text-sm text-slate-500">

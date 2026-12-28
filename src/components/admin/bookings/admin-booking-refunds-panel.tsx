@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { formatBookingRef } from "@/lib/ids";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { cn } from "@/lib/utils";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { AdminMoneyText } from "@/components/admin/admin-money-text";
@@ -208,7 +209,7 @@ export function AdminBookingRefundsPanel() {
         </p>
       ) : null}
       {loading ? (
-        <p className="text-sm text-slate-500">…</p>
+        <RacInlineLoader />
       ) : rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-8 text-center text-sm text-slate-500">
           {t.empty}

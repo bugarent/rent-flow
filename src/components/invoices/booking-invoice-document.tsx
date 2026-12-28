@@ -3,6 +3,7 @@
 import { RefundChangeDetailsView } from "@/components/admin/refund-change-details-view";
 import type { BookingInvoiceDocument } from "@/lib/invoices/types";
 import { cn } from "@/lib/utils";
+import { BRAND_LOGO_PNG } from "@/lib/brand-logo";
 
 function formatWhen(iso: string, locale: string) {
   try {
@@ -193,7 +194,7 @@ export function BookingInvoiceDocumentView({
         <div className="flex items-start gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={issuer.logoUrl}
+            src={BRAND_LOGO_PNG}
             alt=""
             className="h-12 w-12 object-contain"
             onError={(e) => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { BRAND_LOGO_WEBP } from "@/lib/brand-logo";
 
 function RacMark({ size }: { size: "lg" | "md" | "sm" }) {
   const box = size === "lg" ? "h-44 w-44" : size === "md" ? "h-32 w-32" : "h-11 w-11";
@@ -10,7 +11,7 @@ function RacMark({ size }: { size: "lg" | "md" | "sm" }) {
     <div className={`relative flex ${box} shrink-0 items-center justify-center`}>
       <span className={`rac-arc${size === "sm" ? " rac-arc--sm" : ""}`} aria-hidden />
       <img
-        src="/brand/rac-logo.webp?v=7"
+        src={BRAND_LOGO_WEBP}
         alt=""
         width={img}
         height={img}

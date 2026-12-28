@@ -2,6 +2,7 @@ import "server-only";
 
 import { readFile, writeFile } from "@/lib/server/durable-fs";
 import { SITE_DOMAIN, SITE_NAME } from "@/lib/brand";
+import { BRAND_LOGO_PNG } from "@/lib/brand-logo";
 import type { InvoiceIssuer } from "@/lib/invoices/types";
 import { ensureDataDir, resolveDataFile } from "@/lib/server/data-paths";
 import { getFooterContactConfig } from "@/lib/server/footer-contact-store";
@@ -27,7 +28,7 @@ function defaultsFromContact(contact: {
     bankName: "",
     iban: "",
     bic: "",
-    logoUrl: "/brand/rac-logo.png?v=7",
+    logoUrl: BRAND_LOGO_PNG,
     website: `https://${SITE_DOMAIN}`,
   };
 }
@@ -44,7 +45,8 @@ function normalize(raw: IssuerFile | null | undefined, fallback: InvoiceIssuer):
     bankName: String(r.bankName || "").trim(),
     iban: String(r.iban || "").trim(),
     bic: String(r.bic || "").trim(),
-    logoUrl: String(r.logoUrl || fallback.logoUrl).trim() || fallback.logoUrl,
+    // Saved issuers may still point at a retired logo.
+    logoUrl: BRAND_LOGO_PNG,
     website: String(r.website || fallback.website).trim() || fallback.website,
   };
 }

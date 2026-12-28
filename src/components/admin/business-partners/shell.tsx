@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { AdminPillTabs } from "@/components/admin/admin-pill-tabs";
 import { PartnerCountryStats } from "@/components/admin/partner-country-stats";
 import { partnerCountryStats } from "@/lib/admin/partner-country-stats";
@@ -248,7 +249,7 @@ export function BusinessPartnersShell() {
       ) : null}
 
       {error ? <p className="text-sm font-semibold text-rose-600">{error}</p> : null}
-      {loading ? <p className="text-sm text-slate-500">Loading…</p> : null}
+      {loading ? <RacInlineLoader /> : null}
 
       {tab === "moderation" ? (
         <BusinessPartnerModerationPanel

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth/guards";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { CustomBookingInbox } from "@/components/admin/custom-booking-inbox";
 import { AdminBookingsDashboard } from "@/components/admin/admin-bookings-dashboard";
 import { AnalyticsDashboard } from "@/components/admin/analytics-dashboard";
@@ -130,7 +131,7 @@ export default async function AdminBookingsPage({
           }}
         />
       ) : tab === "chat" ? (
-        <Suspense fallback={<p className="text-sm text-slate-500">…</p>}>
+        <Suspense fallback={<RacInlineLoader />}>
           <CustomBookingInbox />
         </Suspense>
       ) : tab === "refunds" ? (

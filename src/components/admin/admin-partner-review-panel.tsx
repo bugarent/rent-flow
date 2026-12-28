@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { PartnerPhoneChat } from "@/components/admin/partner-phone-chat";
 import { PhoneMessengerIcons } from "@/components/partner/phone-messenger-icons";
@@ -885,7 +886,7 @@ export function AdminPartnerReviewPanel({
   };
 
   if (loading) {
-    return <p className="px-4 py-10 text-sm text-slate-500">{labels.loading}</p>;
+    return <RacInlineLoader label={labels.loading} className="min-h-[50dvh]" />;
   }
 
   if (!detail) {

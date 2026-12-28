@@ -11,6 +11,14 @@ import { PublicShell } from "@/components/layout/public-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import { SEO_SITE_NAME } from "@/lib/brand";
+import {
+  BRAND_APPLE_ICON,
+  BRAND_FAVICON,
+  BRAND_ICON_48,
+  BRAND_ICON_96,
+  BRAND_LOGO_192,
+  BRAND_LOGO_PNG,
+} from "@/lib/brand-logo";
 import { formatFooterAddress } from "@/lib/catalog/footer-contact";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { readPreferences } from "@/lib/server/preferences";
@@ -75,13 +83,18 @@ export async function generateMetadata(): Promise<Metadata> {
     ...base,
     applicationName: SEO_SITE_NAME,
     icons: {
-      icon: [{ url: "/brand/rac-logo-192.png?v=7", type: "image/png" }],
-      apple: [{ url: "/brand/rac-logo-192.png?v=7", type: "image/png" }],
-      shortcut: "/brand/rac-logo-192.png?v=7",
+      icon: [
+        { url: BRAND_FAVICON, type: "image/x-icon", sizes: "16x16 32x32 48x48 64x64" },
+        { url: BRAND_ICON_48, type: "image/png", sizes: "48x48" },
+        { url: BRAND_ICON_96, type: "image/png", sizes: "96x96" },
+        { url: BRAND_LOGO_192, type: "image/png", sizes: "192x192" },
+      ],
+      apple: [{ url: BRAND_APPLE_ICON, type: "image/png", sizes: "180x180" }],
+      shortcut: BRAND_FAVICON,
     },
-    manifest: "/site.webmanifest",
+    manifest: "/site.webmanifest?v=8",
     other: {
-      "og:logo": `${SITE_URL}/brand/rac-logo.png?v=7`,
+      "og:logo": `${SITE_URL}${BRAND_LOGO_PNG}`,
     },
   };
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { BRAND_LOGO_PNG } from "@/lib/brand-logo";
 import { buildBookingInvoiceDocument } from "@/lib/invoices/build-booking-invoice";
 import type { BookingInvoiceDocument } from "@/lib/invoices/types";
 import { loadBookingInfoDetail } from "@/lib/server/booking-info-detail";
@@ -31,7 +32,7 @@ export async function loadBookingInvoiceDocument(
       bankName: "",
       iban: "",
       bic: "",
-      logoUrl: "/brand/rac-logo.png?v=7",
+      logoUrl: BRAND_LOGO_PNG,
       website: "https://rentairportcars.com",
     };
   }

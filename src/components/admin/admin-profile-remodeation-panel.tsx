@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RacInlineLoader } from "@/components/layout/route-loading-spinner";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { HistoryBackButton } from "@/components/navigation/history-back-button";
 import { PartnerLocaleProvider } from "@/components/providers/partner-locale-context";
@@ -109,9 +110,10 @@ export function AdminProfileRemoderationPanel({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 py-10 text-sm font-semibold text-slate-600">
-        {uiText(adminLocale, "Loading…", "იტვირთება…", "Загрузка…")}
-      </div>
+      <RacInlineLoader
+        label={uiText(adminLocale, "Loading…", "იტვირთება…", "Загрузка…")}
+        className="min-h-[50dvh]"
+      />
     );
   }
 

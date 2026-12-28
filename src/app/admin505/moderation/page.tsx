@@ -403,7 +403,7 @@ export default async function AdminModerationPage({
   }
 
   return (
-    <Suspense fallback={<AdminLoading className="mx-auto max-w-6xl px-4 py-10 text-sm text-slate-500" />}>
+    <Suspense fallback={<AdminLoading className="min-h-[50dvh]" />}>
       <ModerationHub
         partners={directoryPartners}
         partnersError={partnerRows.queryError}

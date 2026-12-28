@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { BRAND_LOGO_PNG } from "@/lib/brand-logo";
 import { getAdminSession } from "@/lib/auth/sessions";
 import { loadBookingInvoiceDocument } from "@/lib/server/load-booking-invoice";
 import { getInvoiceShareByBookingId } from "@/lib/server/invoice-share-store";
@@ -51,7 +52,7 @@ export async function GET(req: Request) {
           bankName: "",
           iban: "",
           bic: "",
-          logoUrl: "/brand/rac-logo.png?v=7",
+          logoUrl: BRAND_LOGO_PNG,
           website: "https://rentairportcars.com",
         };
       }
