@@ -34,6 +34,12 @@ export function isPubliclyVisibleListing(car: ListingVisibilityInput): boolean {
   return car.status === "APPROVED";
 }
 
+/** Listings waiting for an admin decision on the Moderation page. */
+export function isListingInModeration(status: string | null | undefined): boolean {
+  const value = String(status || "").toUpperCase();
+  return value === "PENDING" || value === "PENDING_REMODERATION";
+}
+
 /** Prisma `where` fragment matching {@link isPubliclyVisibleListing}. */
 export const publicListingStatusWhere = {
   status: "APPROVED" as const,

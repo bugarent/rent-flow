@@ -11,6 +11,7 @@ import {
 } from "@/components/admin/tour-listing-moderation-card";
 import { ModerationProfilesPanel } from "@/components/admin/moderation-profiles-panel";
 import { PartnersManager } from "@/components/admin/partners-manager";
+import { isListingInModeration } from "@/lib/cars/listing-visibility";
 import { CountryCabinetsModeration } from "@/components/admin/country-cabinets-moderation";
 import { TourCabinetsModeration } from "@/components/admin/tour-cabinets-moderation";
 import { ADMIN_UNREAD_REFRESH_EVENT } from "@/lib/admin/admin-unread-events";
@@ -315,12 +316,15 @@ export function ModerationHub({
 
   const visibleCars = cars.filter(
     (car) =>
+      isListingInModeration(car.status) &&
       !removedCarIds.includes(car.id) &&
       car.id !== doneFromUrl &&
       !listingStillCleared(car.id, car.updatedAt, clearedMarks),
   );
   const sectorCars = visibleCars.filter((car) => carListingSector(car) === listingSector);
-  const visibleTourListings = tourListings.filter((tour) => !removedTourIds.includes(tour.id));
+  const visibleTourListings = tourListings.filter(
+    (tour) => isListingInModeration(tour.status) && !removedTourIds.includes(tour.id),
+  );
   const listingSectorCounts = {
     fleet: visibleCars.filter((car) => carListingSector(car) === "fleet").length,
     tour: visibleCars.filter((car) => carListingSector(car) === "tour").length + visibleTourListings.length,

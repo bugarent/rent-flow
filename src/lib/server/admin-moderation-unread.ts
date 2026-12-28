@@ -1,6 +1,7 @@
 import "server-only";
 
-import { ListingStatus, ReviewStatus } from "@prisma/client";
+import { ReviewStatus } from "@prisma/client";
+import { listModerationCarIds } from "@/lib/server/moderation-car-queue";
 import { prisma } from "@/lib/prisma";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 import { listFilePendingCars } from "@/lib/server/partner-cars-store";
@@ -78,24 +79,16 @@ async function countPartners(onModeration: Set<string>): Promise<{ directory: nu
 async function countListings(): Promise<number> {
   const ids = new Set<string>();
   try {
-    const rows = await prisma.car.findMany({
-      where: {
-        status: { in: [ListingStatus.PENDING, ListingStatus.PENDING_REMODERATION] },
-      },
-      select: { id: true },
-    });
-    for (const row of rows) ids.add(row.id);
+    for (const id of await listModerationCarIds()) ids.add(id);
   } catch (error) {
     if (!isDbOfflineError(error)) {
       console.warn("[admin/moderation/unread] listings", error);
     }
-  }
-  try {
-    for (const car of await listFilePendingCars()) {
-      ids.add(car.id);
+    try {
+      for (const car of await listFilePendingCars()) ids.add(car.id);
+    } catch {
+      /* ignore */
     }
-  } catch {
-    /* ignore */
   }
   try {
     const { listPendingTourListings } = await import("@/lib/server/tour-listings-store");

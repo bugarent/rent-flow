@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { ADMIN_BASE } from "@/lib/routes";
-import { ListingStatus } from "@prisma/client";
+import { loadModerationCarQueue } from "@/lib/server/moderation-car-queue";
 import { prisma, reopenDbCircuit } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth/guards";
 import { dbOfflineMessage, isDbOfflineError, shortPrismaError } from "@/lib/server/db-errors";
@@ -44,17 +44,7 @@ async function loadCars(): Promise<{
   queryError: string;
 }> {
   try {
-    const [rows, fileCars] = await Promise.all([
-      prisma.car.findMany({
-        where: {
-          status: {
-            in: [ListingStatus.PENDING, ListingStatus.PENDING_REMODERATION],
-          },
-        },
-        orderBy: { updatedAt: "desc" },
-      }),
-      listFilePendingCars(),
-    ]);
+    const { dbCars: rows, fileCars } = await loadModerationCarQueue();
 
     const carIds = rows.map((c) => c.id);
     const partnerIds = [

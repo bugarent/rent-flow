@@ -8,6 +8,7 @@ import { uiText } from "@/lib/i18n/ui-text";
 import { displayImageUrl } from "@/lib/media/display-image";
 import { ADMIN_BASE } from "@/lib/routes";
 import type { AdminCarRow } from "@/lib/server/load-admin-cars";
+import { isPubliclyVisibleListing } from "@/lib/cars/listing-visibility";
 
 function money(n: number) {
   return `€${n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
@@ -270,16 +271,16 @@ export function AdminCarsPanel({
     pendingTab: uiText(locale, "Awaiting moderation", "მოდერაციის მოლოდინში", "Ждут модерации"),
     pendingHint: uiText(
       locale,
-      "Listings that are not approved or not shown in search. The reason is under each car.",
-      "განცხადებები, რომლებიც არ არის დამტკიცებული ან არ ჩანს ძებნაში. მიზეზი წერია თითოეულ მანქანაზე.",
-      "Объявления, которые не одобрены или не видны в поиске. Причина указана у каждой машины.",
+      "Listings that are not approved. The status is shown on each car.",
+      "განცხადებები, რომლებიც არ არის დამტკიცებული. სტატუსი წერია თითოეულ მანქანაზე.",
+      "Объявления, которые не одобрены. Статус указан у каждой машины.",
     ),
-    backToLive: uiText(locale, "Live cars", "ძებნაში არსებული მანქანები", "Машины в поиске"),
+    liveTab: uiText(locale, "Active cars", "აქტიური მანქანები", "Активные машины"),
     pendingEmpty: uiText(
       locale,
-      "No listings are waiting for moderation.",
-      "მოდერაციის მოლოდინში განცხადება არ არის.",
-      "Объявлений на модерации нет.",
+      "There are no unapproved listings.",
+      "დაუმტკიცებელი განცხადება არ არის.",
+      "Неодобренных объявлений нет.",
     ),
   };
   const [rows, setRows] = useState(cars);
@@ -294,7 +295,7 @@ export function AdminCarsPanel({
   const [partnerQuery, setPartnerQuery] = useState("");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
-  /** Main list = approved and visible in search; the other tab holds everything else. */
+  /** Main list = approved cars; the other tab holds every unapproved listing. */
   const [view, setView] = useState<"live" | "pending">("live");
   const [openPartnerIds, setOpenPartnerIds] = useState<Set<string>>(() => new Set());
 
@@ -307,8 +308,8 @@ export function AdminCarsPanel({
     setPartnerQuery(partnerDraft);
   };
 
-  const liveRows = useMemo(() => rows.filter((car) => car.searchBlockers.length === 0), [rows]);
-  const pendingRows = useMemo(() => rows.filter((car) => car.searchBlockers.length > 0), [rows]);
+  const liveRows = useMemo(() => rows.filter((car) => isPubliclyVisibleListing(car)), [rows]);
+  const pendingRows = useMemo(() => rows.filter((car) => !isPubliclyVisibleListing(car)), [rows]);
   const viewRows = view === "live" ? liveRows : pendingRows;
 
   const filtered = useMemo(
@@ -379,7 +380,7 @@ export function AdminCarsPanel({
             onChange={(e) => setPlateDraft(e.target.value)}
             placeholder={labels.searchPlatePlaceholder}
             autoComplete="off"
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0b1f4b] shadow-sm outline-none ring-sky-400 placeholder:font-medium placeholder:text-slate-400 focus:border-sky-400 focus:ring-2"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base font-semibold sm:text-sm text-[#0b1f4b] shadow-sm outline-none ring-sky-400 placeholder:font-medium placeholder:text-slate-400 focus:border-sky-400 focus:ring-2"
           />
         </label>
         <label className="min-w-0 flex-1 sm:max-w-xs">
@@ -392,31 +393,14 @@ export function AdminCarsPanel({
             onChange={(e) => setPartnerDraft(e.target.value)}
             placeholder={labels.searchPartnerPlaceholder}
             autoComplete="off"
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-[#0b1f4b] shadow-sm outline-none ring-sky-400 placeholder:font-medium placeholder:text-slate-400 focus:border-sky-400 focus:ring-2"
+            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base font-semibold sm:text-sm text-[#0b1f4b] shadow-sm outline-none ring-sky-400 placeholder:font-medium placeholder:text-slate-400 focus:border-sky-400 focus:ring-2"
           />
         </label>
         <button
           type="submit"
-          className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#0b1f4b] px-4 py-2 text-sm font-bold text-white hover:bg-[#14306a]"
+          className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-[#0b1f4b] px-4 py-2 text-sm font-bold text-white hover:bg-[#14306a]"
         >
           {labels.searchButton}
-        </button>
-        <button
-          type="button"
-          onClick={() => setView((current) => (current === "pending" ? "live" : "pending"))}
-          aria-pressed={view === "pending"}
-          className={`relative inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-bold shadow-sm transition ${
-            view === "pending"
-              ? "border-amber-500 bg-amber-400 text-amber-950"
-              : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
-          }`}
-        >
-          {view === "pending" ? labels.backToLive : labels.pendingTab}
-          {view === "live" && pendingRows.length > 0 ? (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-extrabold text-white">
-              {pendingRows.length > 99 ? "99+" : pendingRows.length}
-            </span>
-          ) : null}
         </button>
         <p className="shrink-0 self-center text-sm font-semibold text-slate-500 sm:ms-auto">
           {filtered.length}
@@ -424,6 +408,41 @@ export function AdminCarsPanel({
           {view === "live" ? labels.title.toLowerCase() : labels.pendingTab.toLowerCase()}
         </p>
       </form>
+
+      <div role="tablist" aria-label={labels.title} className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "live"}
+          onClick={() => setView("live")}
+          className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-bold shadow-sm transition ${
+            view === "live"
+              ? "border-emerald-700 bg-emerald-600 text-white"
+              : "border-emerald-300 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
+          }`}
+        >
+          {labels.liveTab}
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-extrabold text-emerald-800">
+            {liveRows.length}
+          </span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "pending"}
+          onClick={() => setView("pending")}
+          className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-bold shadow-sm transition ${
+            view === "pending"
+              ? "border-amber-500 bg-amber-400 text-amber-950"
+              : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+          }`}
+        >
+          {labels.pendingTab}
+          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 text-[11px] font-extrabold text-white">
+            {pendingRows.length}
+          </span>
+        </button>
+      </div>
 
       {view === "pending" ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
