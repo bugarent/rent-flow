@@ -15,6 +15,7 @@ import type { TourLocationChoice } from "@/lib/tours/tour-location-options";
 import { PARTNER_BASE } from "@/lib/routes";
 import { prepareListingPhoto } from "@/lib/files/compress-image";
 import { TourPhotoUploader } from "@/components/partner/tour-photo-uploader";
+import { TourTimesEditor } from "@/components/partner/tour-times-editor";
 import { tourPhotoCopy } from "@/lib/tours/tour-photo-copy";
 
 const fieldClass =
@@ -266,8 +267,8 @@ export function TourListingEditor({
             )}
           </span>
         </label>
-        <ListEditor
-          title={tourUi(locale, "Times", "დროები", "Время")}
+        <TourTimesEditor
+          locale={locale}
           items={tour.timeslots}
           onChange={(timeslots) => patch({ timeslots })}
         />
