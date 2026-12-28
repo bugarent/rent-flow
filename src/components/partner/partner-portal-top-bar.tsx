@@ -298,7 +298,7 @@ export function PartnerPortalTopBar({
       </p>
 
       <nav
-        className="hidden min-w-0 flex-initial flex-nowrap items-center gap-x-0.5 overflow-x-auto overscroll-x-contain md:flex [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="hidden min-w-0 flex-1 flex-nowrap items-center gap-x-0.5 overflow-x-auto overscroll-x-contain md:flex [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         aria-label={t.other}
       >
         {navItems.map((item) => {
@@ -339,23 +339,23 @@ export function PartnerPortalTopBar({
         })}
       </nav>
 
-      {/* One switch only — after Integration on desktop, on its own row on mobile (no duplicate overlays). */}
-      <div className="order-last flex w-full min-w-0 flex-nowrap items-center gap-1.5 empty:hidden md:order-none md:w-auto md:shrink-0 md:gap-1">
+      {/* Fleet/Tours then the other-country fleet, just before currency on desktop; own row on mobile. */}
+      <div className="order-last flex w-full min-w-0 flex-nowrap items-center gap-1.5 empty:hidden md:order-none md:ms-1 md:w-auto md:shrink-0 md:gap-1">
+        <PartnerTourCabinetSwitch
+          variant={dark ? "dark" : "light"}
+          className="max-w-full min-w-0 shrink-0"
+          initial={switchSeed}
+          initialFresh={Boolean(cabinetSwitches?.fresh)}
+        />
         {tourCabinet || switchSeed?.onTourCabinet ? null : (
           <PartnerCountryCabinetSwitch
             variant={dark ? "dark" : "light"}
-            className="order-2 min-w-0 flex-1 md:order-none md:ms-0.5 md:flex-none md:shrink-0"
+            className="min-w-0 flex-1 md:flex-none md:shrink-0"
             tourCabinet={tourCabinet}
             initial={switchSeed}
             initialFresh={Boolean(cabinetSwitches?.fresh)}
           />
         )}
-        <PartnerTourCabinetSwitch
-          variant={dark ? "dark" : "light"}
-          className="order-1 max-w-full min-w-0 shrink-0 md:order-none md:ms-0.5"
-          initial={switchSeed}
-          initialFresh={Boolean(cabinetSwitches?.fresh)}
-        />
       </div>
 
       <div className="ms-auto flex shrink-0 items-center gap-1">
