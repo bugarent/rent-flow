@@ -45,6 +45,12 @@ import { PartnerSection } from "./sections/partner-section";
 import { GuestSection } from "./sections/guest-section";
 import { PeriodSection } from "./sections/period-section";
 import { FooterActions } from "./sections/footer-actions";
+import {
+  GuestBookingTabs,
+  GuestPaymentPane,
+  GuestPaymentShortcut,
+  type GuestBookingTab,
+} from "./sections/guest-booking-tabs";
 import { PartnerPriceBar } from "./sections/partner-price-bar";
 import { BookingInfoSkeleton } from "./sections/booking-info-skeleton";
 import type {
@@ -250,6 +256,7 @@ export function BookingInfoModal({
   );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [guestTab, setGuestTab] = useState<GuestBookingTab>("details");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [driverFirst, setDriverFirst] = useState(booking.guestFirstName || "");
@@ -934,6 +941,7 @@ export function BookingInfoModal({
           calendarView
             ? "h-auto max-h-[min(92dvh,960px)] max-w-5xl rounded-xl border-2 border-slate-300 bg-slate-200"
             : "max-h-[94dvh] max-w-5xl rounded-2xl bg-[#f4f6fa]",
+          guestCompact && "h-[94dvh] lg:h-[min(94dvh,860px)]",
         )}
         onClick={(e) => e.stopPropagation()}
       >
@@ -1014,11 +1022,15 @@ export function BookingInfoModal({
           <BookingInfoSkeleton calendarView={calendarView} />
         ) : (
         <>
+        {guestCompact ? (
+          <GuestBookingTabs locale={locale} tab={guestTab} onChange={setGuestTab} hasChanges={hasChanges} />
+        ) : null}
         <div
           className={cn(
             calendarView
               ? "min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 sm:p-3"
               : "min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:p-5",
+            guestCompact && guestTab === "payment" && "hidden",
           )}
         >
           <div
@@ -1155,6 +1167,43 @@ export function BookingInfoModal({
           <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">{partnerAction}</div>
         ) : null}
 
+        {guestCompact ? (
+          guestTab === "payment" ? (
+            <GuestPaymentPane
+              locale={locale}
+              error={paymentOpen ? "" : error}
+              onBack={() => setGuestTab("details")}
+            >
+              <FooterActions
+                t={t}
+                locale={locale}
+                booking={booking}
+                liveTotal={liveTotal}
+                extrasPaymentBreakdown={extrasPaymentBreakdown}
+                canEditAll={canEditAll}
+                canEditGuestFields={canEditGuestFields}
+                canEditExtras={canEditExtras}
+                readOnly={readOnly}
+                busy={busy}
+                hasChanges={hasChanges}
+                hideRefundable={cancelOpen}
+                onSaveAdmin={saveAdmin}
+                onSubmitGuestChanges={submitGuestChanges}
+                onDeleteBooking={deleteBooking}
+                onOpenInvoice={onOpenInvoice}
+                onDelete={onDelete}
+              />
+            </GuestPaymentPane>
+          ) : (
+            <GuestPaymentShortcut
+              locale={locale}
+              totalLabel={t.fullTotal}
+              total={liveTotal}
+              hasChanges={hasChanges}
+              onOpen={() => setGuestTab("payment")}
+            />
+          )
+        ) : (
         <FooterActions
           t={t}
           locale={locale}
@@ -1174,6 +1223,7 @@ export function BookingInfoModal({
           onOpenInvoice={onOpenInvoice}
           onDelete={onDelete}
         />
+        )}
         </>
         )}
       </div>
