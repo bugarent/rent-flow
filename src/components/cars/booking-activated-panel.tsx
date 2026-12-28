@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CheckCircle2, Hash, Mail } from "lucide-react";
 import { paymentSuccessCopy } from "@/lib/i18n/payment-success-copy";
+import { BookingReturnRedirect } from "@/components/layout/booking-return-redirect";
 
 /** Instant post-confirm UI (same layout as `/booking/payment/success`) — no checkout flash. */
 export function BookingActivatedPanel({
@@ -72,6 +73,7 @@ export function BookingActivatedPanel({
             {t.support}
           </Link>
         </div>
+        <BookingReturnRedirect locale={locale} target="home" />
       </div>
     </main>
   );

@@ -5,6 +5,7 @@ import { formatBookingRef } from "@/lib/ids";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale } from "@/lib/i18n/config";
 import { paymentSuccessCopy } from "@/lib/i18n/payment-success-copy";
 import { getBookingForPayment } from "@/lib/server/booking-payment";
+import { BookingReturnRedirect } from "@/components/layout/booking-return-redirect";
 
 export const dynamic = "force-dynamic";
 
@@ -95,6 +96,7 @@ export default async function BookingPaymentSuccessPage({ searchParams }: Props)
             {t.support}
           </Link>
         </div>
+        <BookingReturnRedirect locale={locale} target="home" />
       </div>
     </main>
   );

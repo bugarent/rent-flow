@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { TourCardImage } from "@/components/tours/tour-card-image";
+import { BookingReturnRedirect } from "@/components/layout/booking-return-redirect";
 import { TourReviewSummaryLine } from "@/components/tours/tour-review-counts";
 import { TourReviewsModal } from "@/components/tours/tour-reviews-modal";
 import { regionName } from "@/lib/i18n/place-label";
@@ -280,6 +281,7 @@ export function TourBookingFlow({
                 {tour.title} · {date} · {euro(total)}
               </p>
               <TourMoneyLines locale={locale} money={money} />
+              <BookingReturnRedirect locale={locale} target="tours" />
             </div>
           ) : step === "pay" ? (
             <div className="space-y-3">

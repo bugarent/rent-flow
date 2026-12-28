@@ -3,6 +3,7 @@ import { getTourBookingForPayment } from "@/lib/server/tour-booking-payment";
 import { readPreferences } from "@/lib/server/preferences";
 import { formatTourEuro } from "@/lib/tours/tour-start-price";
 import { tourUi } from "@/lib/tours/tour-ui";
+import { BookingReturnRedirect } from "@/components/layout/booking-return-redirect";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,7 @@ export default async function TourPaymentSuccessPage({
               <span className="font-extrabold">{formatTourEuro(booking.cashDueEur)}</span>
             </p>
           ) : null}
+          <BookingReturnRedirect locale={locale} target="tours" />
         </div>
       ) : (
         <p className="mt-4 text-sm text-slate-600">
