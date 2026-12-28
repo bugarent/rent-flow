@@ -730,7 +730,9 @@ export async function backfillBusinessPartnerAttributionsFromBookings(): Promise
   const { formatBookingRef } = await import("@/lib/ids");
   const bookings = await listAllFileBookings();
   let credited = 0;
+  const { isBookingVisibleBeforePaymentGate } = await import("@/lib/bookings/payment-visibility");
   for (const b of bookings) {
+    if (!isBookingVisibleBeforePaymentGate(b)) continue;
     const code = normalizeReferralCode(String(b.promoCode || ""));
     if (!code) continue;
     const bookingRef = formatBookingRef(b.sequentialNumber) || b.id;

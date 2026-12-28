@@ -1,3 +1,4 @@
+import { isBookingVisibleBeforePaymentGate, prismaExcludeUnpaidOnlineCheckout } from "@/lib/bookings/payment-visibility";
 import { NextResponse } from "next/server";
 import { runAfterResponse } from "@/lib/server/after-response";
 import { z } from "zod";
@@ -78,7 +79,7 @@ export async function POST(req: Request) {
       "@/lib/server/customer-bookings-store"
     );
     const file = await getFileBooking(body.bookingId);
-    if (file && String(file.guestEmail || "").trim().toLowerCase() === email) {
+    if (file && isBookingVisibleBeforePaymentGate(file) && String(file.guestEmail || "").trim().toLowerCase() === email) {
       const pickupAt = body.pickupAt || file.pickupAt;
       const dropoffAt = body.dropoffAt || file.dropoffAt;
       if (!(new Date(dropoffAt).getTime() > new Date(pickupAt).getTime())) {
@@ -260,6 +261,7 @@ export async function POST(req: Request) {
         where: {
           id: body.bookingId,
           guestEmail: { equals: email, mode: "insensitive" },
+          ...prismaExcludeUnpaidOnlineCheckout(),
         },
         include: {
           extras: { select: { extraServiceId: true, priceEur: true } },

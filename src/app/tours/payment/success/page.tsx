@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTourBookingForPayment } from "@/lib/server/tour-booking-payment";
+import { getTourBookingForPayment, syncTourBogPayment } from "@/lib/server/tour-booking-payment";
 import { readPreferences } from "@/lib/server/preferences";
 import { formatTourEuro } from "@/lib/tours/tour-start-price";
 import { tourUi } from "@/lib/tours/tour-ui";
@@ -25,7 +25,11 @@ export default async function TourPaymentSuccessPage({
     searchParams || Promise.resolve({} as Record<string, string | string[] | undefined>),
   ]);
   const bookingId = String(Array.isArray(sp.bookingId) ? sp.bookingId[0] : sp.bookingId || "").trim();
-  const booking = bookingId ? await getTourBookingForPayment(bookingId) : null;
+  let booking = bookingId ? await getTourBookingForPayment(bookingId) : null;
+  if (booking?.paymentStatus === "UNPAID") {
+    await syncTourBogPayment(booking);
+    booking = await getTourBookingForPayment(bookingId);
+  }
   const held = booking?.paymentStatus === "HELD" || booking?.paymentStatus === "CAPTURING";
   const paid = booking?.paymentStatus === "PAID";
   return (

@@ -1,3 +1,4 @@
+import { isBookingVisibleBeforePaymentGate, prismaExcludeUnpaidOnlineCheckout } from "@/lib/bookings/payment-visibility";
 import { NextResponse } from "next/server";
 import { runAfterResponse } from "@/lib/server/after-response";
 import { z } from "zod";
@@ -106,7 +107,7 @@ export async function POST(req: Request) {
       "@/lib/server/customer-bookings-store"
     );
     const file = await getFileBooking(body.bookingId);
-    if (file && String(file.guestEmail || "").trim().toLowerCase() === email) {
+    if (file && isBookingVisibleBeforePaymentGate(file) && String(file.guestEmail || "").trim().toLowerCase() === email) {
       if (!CANCELLABLE.has(file.status)) {
         return NextResponse.json({ error: "Booking cannot be cancelled" }, { status: 409 });
       }
@@ -195,6 +196,7 @@ export async function POST(req: Request) {
         where: {
           id: body.bookingId,
           guestEmail: { equals: email, mode: "insensitive" },
+          ...prismaExcludeUnpaidOnlineCheckout(),
         },
         include: {
           extras: { select: { extraServiceId: true, id: true, priceEur: true } },

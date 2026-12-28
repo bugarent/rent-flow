@@ -3,6 +3,7 @@ import { z } from "zod";
 import { BogApiError, BogConfigError, createBogEcommerceOrder } from "@/lib/payments/bog-client";
 import { bogCredentialsConfigured, getBogCurrency, getBogSiteUrl } from "@/lib/payments/bog-config";
 import { convertFromEur, roundMoney } from "@/lib/utils";
+import { isTourBookingAwaitingPayment } from "@/lib/tours/tour-booking-visibility";
 import {
   attachTourPaymentOrder,
   getTourBookingForPayment,
@@ -33,7 +34,7 @@ export async function POST(req: Request) {
   }
   const booking = await getTourBookingForPayment(parsed.data.bookingId);
   if (!booking) return NextResponse.json({ error: "Booking not found." }, { status: 404 });
-  if (booking.paymentStatus === "PAID") {
+  if (!isTourBookingAwaitingPayment(booking.paymentStatus)) {
     return NextResponse.json({ error: "This booking is already paid." }, { status: 409 });
   }
   const amountEur = roundMoney(Math.max(0, booking.onlineEur));

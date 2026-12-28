@@ -5,6 +5,7 @@ import { sendTelegramMessage } from "@/lib/telegram/bot";
 import { sendPartnerMail } from "@/lib/mail";
 import { isValidEmail, normalizeLogin } from "@/lib/crypto";
 import { displayBookingCharges } from "@/lib/bookings/booking-money";
+import { isOnlineCheckoutAwaitingPayment } from "@/lib/bookings/payment-visibility";
 import { parsePartnerMessengers } from "@/lib/partner";
 import { bookingBotMessage, reservationTelegramText, sendBookingNoticeToBot } from "@/lib/telegram/notify-booking-bot";
 import { rentalDayCount } from "@/lib/cars/reserve-pricing";
@@ -346,7 +347,6 @@ export async function notifyBookingEvent(
   event: BookingNoticeEvent,
   opts?: { cancellationReason?: string; refundEur?: number },
 ) {
-  queuePartnerWebhook(bookingId, event);
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
     include: {
@@ -356,6 +356,8 @@ export async function notifyBookingEvent(
       car: { include: { partner: { include: { user: true } } } },
     },
   });
+  if (booking && isOnlineCheckoutAwaitingPayment(booking)) return;
+  queuePartnerWebhook(bookingId, event);
   if (!booking) return;
 
   const partner = booking.car.partner;
@@ -439,6 +441,7 @@ export async function notifyFileBookingEvent(
   event: BookingNoticeEvent = "BOOKING_NEW",
   opts?: { cancellationReason?: string; refundEur?: number },
 ) {
+  if (isOnlineCheckoutAwaitingPayment(booking)) return;
   queuePartnerWebhook(booking, event);
   const { getFileCar } = await import("@/lib/server/partner-cars-store");
   const fileCar = await getFileCar(booking.carId);

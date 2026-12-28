@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { runAfterResponse } from "@/lib/server/after-response";
 import { verifyBogCallbackSignature } from "@/lib/payments/bog-callback-verify";
+import { getBogPaymentDetails } from "@/lib/payments/bog-client";
 import {
   findBookingByBogOrderId,
   getBookingForPayment,
@@ -55,8 +56,20 @@ export async function POST(req: Request) {
 
   const body = payload?.body;
   const bogOrderId = String(body?.order_id || "").trim();
-  const externalId = String(body?.external_order_id || "").trim();
-  const statusKey = orderStatusKey(body);
+  let externalId = String(body?.external_order_id || "").trim();
+  let statusKey = orderStatusKey(body);
+
+  if (!signature) {
+    // Unsigned callbacks are only trusted after BOG itself confirms the order state.
+    try {
+      const details = await getBogPaymentDetails(bogOrderId);
+      externalId = details.externalOrderId;
+      statusKey = details.statusKey;
+    } catch (error) {
+      console.warn("[bog/callback] could not verify unsigned callback", error);
+      return new NextResponse("Unverified callback", { status: 401 });
+    }
+  }
 
   try {
     const { handleTourBogCallback } = await import("@/lib/server/tour-booking-payment");

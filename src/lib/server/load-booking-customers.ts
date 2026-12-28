@@ -9,6 +9,11 @@ import { formatBookingRef, formatPartnerCode } from "@/lib/ids";
 import { findLocalCustomerByEmail, findLocalCustomerById } from "@/lib/auth/local-customer-store";
 import { listCustomerBans } from "@/lib/server/customer-bans-store";
 import { listAllFileBookings } from "@/lib/server/customer-bookings-store";
+import {
+  isBookingVisibleBeforePaymentGate,
+  prismaExcludeUnpaidOnlineCheckout,
+} from "@/lib/bookings/payment-visibility";
+import { visibleTourBookingsWhere } from "@/lib/tours/tour-booking-visibility";
 import { listFileCars } from "@/lib/server/partner-cars-store";
 import { readAllBookingMessengers } from "@/lib/server/booking-messengers-store";
 import { readAllBookingResidences } from "@/lib/server/booking-residence-store";
@@ -256,6 +261,7 @@ export async function loadBookingCustomers(): Promise<{
 
   try {
     const rows = await prisma.booking.findMany({
+      where: prismaExcludeUnpaidOnlineCheckout(),
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -366,6 +372,7 @@ export async function loadBookingCustomers(): Promise<{
       fileRows.filter((row) => !fileCarById.has(row.carId)).map((row) => row.carId),
     );
     for (const row of fileRows) {
+      if (!isBookingVisibleBeforePaymentGate(row)) continue;
       const messengers = (row.guestMessengers?.length ? row.guestMessengers : [row.guestMessenger]).filter(Boolean);
       const car = fileCarById.get(row.carId);
       const dbCar = dbCars.get(row.carId);
@@ -415,7 +422,10 @@ export async function loadBookingCustomers(): Promise<{
   }
 
   try {
-    const tourRows = await prisma.tourBooking.findMany({ orderBy: { createdAt: "desc" } });
+    const tourRows = await prisma.tourBooking.findMany({
+      where: visibleTourBookingsWhere(),
+      orderBy: { createdAt: "desc" },
+    });
     for (const row of tourRows) {
       const partner = partners.get(row.partnerId);
       hits.push({

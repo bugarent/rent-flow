@@ -197,6 +197,31 @@ async function bogAuthorizedPost(path: string, body: Record<string, unknown>) {
   return data;
 }
 
+/** Current state of a BOG order, read straight from the bank. */
+export async function getBogPaymentDetails(orderId: string) {
+  const id = orderId.trim();
+  if (!id) throw new BogConfigError("BOG order id is required.");
+  const token = await fetchBogAccessToken();
+  const res = await fetch(`https://api.bog.ge/payments/v1/receipt/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+  });
+  const data = (await res.json().catch(() => null)) as {
+    order_id?: string;
+    external_order_id?: string;
+    order_status?: { key?: string };
+  } | null;
+  if (!res.ok || !data) {
+    throw new BogApiError(`BOG payment details failed (${res.status})`, res.status, data);
+  }
+  return {
+    orderId: String(data.order_id || id).trim(),
+    externalOrderId: String(data.external_order_id || "").trim(),
+    statusKey: String(data.order_status?.key || "").trim().toLowerCase(),
+  };
+}
+
 export async function approveBogPreauthorization(orderId: string, description: string) {
   const id = orderId.trim();
   if (!id) throw new BogConfigError("BOG order id is required.");

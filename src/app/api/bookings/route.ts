@@ -316,10 +316,21 @@ export async function POST(req: Request) {
     /** Online gateways (BOG / PayPal). Refined after the charge when the online amount is known. */
     const wantsOnlineGateway = paymentProvider === "bog" || paymentProvider === "paypal";
     const paymentFlagsFor = (depositPaidEur: number) => {
-      const chargeOnline = wantsOnlineGateway && depositPaidEur > 0.009;
+      // The server-side amount decides: any online charge waits for the gateway.
+      const chargeOnline = depositPaidEur > 0.009;
+      const storedProvider = chargeOnline
+        ? wantsOnlineGateway
+          ? paymentProvider
+          : "bog"
+        : paymentProvider;
       return {
+        paymentFields: storedProvider
+          ? {
+              paymentProvider: storedProvider,
+              paymentStatus: chargeOnline ? ("UNPAID" as const) : ("PAID" as const),
+            }
+          : {},
         deferNotifyUntilPaid: chargeOnline,
-        initialPaymentStatus: chargeOnline ? ("UNPAID" as const) : ("PAID" as const),
         // Car bookings are confirmed automatically; online checkout confirms once paid.
         initialStatus: chargeOnline ? ("PENDING" as const) : ("CONFIRMED" as const),
       };
@@ -723,7 +734,7 @@ export async function POST(req: Request) {
         const totalPriceEur = charge.totalPriceEur;
         const depositPaidEur = charge.depositPaidEur;
         const balanceDueEur = charge.balanceDueEur;
-        const { deferNotifyUntilPaid, initialPaymentStatus, initialStatus } = paymentFlagsFor(depositPaidEur);
+        const { deferNotifyUntilPaid, paymentFields, initialStatus } = paymentFlagsFor(depositPaidEur);
         const guestFirst =
           typeof guestFirstName === "string" && guestFirstName.trim()
             ? guestFirstName.trim()
@@ -787,12 +798,7 @@ export async function POST(req: Request) {
           ...(bookingPromoCode || bpCode
             ? { promoCode: bpCode || bookingPromoCode }
             : {}),
-          ...(paymentProvider
-            ? {
-                paymentProvider,
-                paymentStatus: initialPaymentStatus,
-              }
-            : {}),
+          ...paymentFields,
         });
         // Confirm to the guest first; terms freeze + email/Telegram run after the response.
         runAfterResponse(async () => {
@@ -840,6 +846,7 @@ export async function POST(req: Request) {
             id: booking.id,
             sequentialNumber: booking.sequentialNumber ?? null,
             guestEmail: booking.guestEmail ?? null,
+            paymentRequired: deferNotifyUntilPaid,
           },
           { status: 201 },
         );
@@ -1098,7 +1105,7 @@ export async function POST(req: Request) {
     const totalPriceEur = charge.totalPriceEur;
     const depositPaidEur = charge.depositPaidEur;
     const balanceDueEur = charge.balanceDueEur;
-    const { deferNotifyUntilPaid, initialPaymentStatus, initialStatus } = paymentFlagsFor(depositPaidEur);
+    const { deferNotifyUntilPaid, paymentFields, initialStatus } = paymentFlagsFor(depositPaidEur);
     const effectiveDepositPercent = bpSplit ? charge.settled.depositPercent : depositPercent;
 
     const guestFirst =
@@ -1167,12 +1174,7 @@ export async function POST(req: Request) {
         ...(guestDateOfBirth ? { dateOfBirth: guestDateOfBirth } : {}),
         ...(guestCountry ? { countryOfResidence: guestCountry } : {}),
         ...(bookingPromoCode || bpCode ? { promoCode: bpCode || bookingPromoCode } : {}),
-        ...(paymentProvider
-          ? {
-              paymentProvider,
-              paymentStatus: initialPaymentStatus,
-            }
-          : {}),
+        ...paymentFields,
       });
       runAfterResponse(async () => {
         await freezeBookingTermsAtCheckout(booking.id);
@@ -1215,6 +1217,7 @@ export async function POST(req: Request) {
           id: booking.id,
           sequentialNumber: booking.sequentialNumber ?? null,
           guestEmail: booking.guestEmail ?? null,
+          paymentRequired: deferNotifyUntilPaid,
         },
         { status: 201 },
       );
@@ -1261,6 +1264,7 @@ export async function POST(req: Request) {
       guestPhone: resolvedTel,
       guestEmail: resolvedMail,
       guestMessenger,
+      ...paymentFields,
     };
 
     let sequentialNumber: number | undefined;
@@ -1339,20 +1343,6 @@ export async function POST(req: Request) {
     } catch (extraErr) {
       console.warn("[bookings] BookingExtra create failed", extraErr);
     }
-    if (paymentProvider) {
-      try {
-        await prisma.booking.update({
-          where: { id: booking.id },
-          data: {
-            paymentProvider,
-            paymentStatus: initialPaymentStatus,
-          },
-        });
-      } catch {
-        /* optional columns may be missing until migrate */
-      }
-    }
-
     runAfterResponse(async () => {
       await freezeBookingTermsAtCheckout(booking.id);
       if (!deferNotifyUntilPaid) {
@@ -1462,6 +1452,7 @@ export async function POST(req: Request) {
         id: booking.id,
         sequentialNumber: booking.sequentialNumber ?? null,
         guestEmail: booking.guestEmail ?? null,
+        paymentRequired: deferNotifyUntilPaid,
       },
       { status: 201 },
     );

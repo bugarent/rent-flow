@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { PaypalApiError, authorizePaypalCheckoutOrder } from "@/lib/payments/paypal-client";
-import { getTourBookingForPayment, markTourBookingHeld } from "@/lib/server/tour-booking-payment";
+import {
+  findTourBookingByPaymentOrderId,
+  getTourBookingForPayment,
+  markTourBookingHeld,
+} from "@/lib/server/tour-booking-payment";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -30,7 +34,10 @@ export default async function TourPaypalReturnPage({
   let authorizationId = "";
   try {
     const authorized = await authorizePaypalCheckoutOrder(token);
-    bookingId = (authorized.customId || bookingIdParam).trim();
+    bookingId =
+      String(authorized.customId || "").trim() ||
+      (await findTourBookingByPaymentOrderId(token))?.id ||
+      "";
     authorizationId = authorized.authorizationId;
     heldOk =
       Boolean(authorizationId) &&

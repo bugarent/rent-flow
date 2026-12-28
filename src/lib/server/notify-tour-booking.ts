@@ -6,6 +6,7 @@ import { sendTelegramMessage } from "@/lib/telegram/bot";
 import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
 import { TOUR_PARTNER_EMAIL } from "@/lib/tours/dedicated-catalog";
 import { PARTNER_BASE } from "@/lib/routes";
+import { isTourBookingAwaitingPayment } from "@/lib/tours/tour-booking-visibility";
 
 function noticeText(input: {
   reference: string;
@@ -42,7 +43,7 @@ function noticeText(input: {
 /** Email the tour partner, and Telegram when their bot chat is verified. */
 export async function notifyTourPartnerOfBooking(bookingId: string) {
   const booking = await prisma.tourBooking.findUnique({ where: { id: bookingId } });
-  if (!booking) return;
+  if (!booking || isTourBookingAwaitingPayment(booking.paymentStatus)) return;
   let partner = await prisma.partner
     .findUnique({
       where: { id: booking.partnerId },

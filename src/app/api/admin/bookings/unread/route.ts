@@ -10,6 +10,10 @@ import {
   pruneBookingUnread,
 } from "@/lib/server/admin-booking-unread-store";
 import { listAllFileBookings } from "@/lib/server/customer-bookings-store";
+import {
+  isBookingVisibleBeforePaymentGate,
+  prismaExcludeUnpaidOnlineCheckout,
+} from "@/lib/bookings/payment-visibility";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 import { listPartnerConfirmedBookingIds } from "@/lib/server/partner-booking-response-store";
 
@@ -17,7 +21,10 @@ async function existingBookingIds(): Promise<Set<string>> {
   const ids = new Set<string>();
   try {
     const { prisma } = await import("@/lib/prisma");
-    const rows = await prisma.booking.findMany({ select: { id: true } });
+    const rows = await prisma.booking.findMany({
+      where: prismaExcludeUnpaidOnlineCheckout(),
+      select: { id: true },
+    });
     for (const row of rows) ids.add(row.id);
   } catch (error) {
     if (!isDbOfflineError(error)) {
@@ -25,7 +32,9 @@ async function existingBookingIds(): Promise<Set<string>> {
     }
   }
   try {
-    for (const b of await listAllFileBookings()) ids.add(b.id);
+    for (const b of await listAllFileBookings()) {
+      if (isBookingVisibleBeforePaymentGate(b)) ids.add(b.id);
+    }
   } catch {
     /* ignore */
   }

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { ensureTourTables } from "@/lib/server/tour-tables";
 import { markTourBookingUnread } from "@/lib/server/tour-booking-unread-store";
 import { notifyTourPartnerOfBooking } from "@/lib/server/notify-tour-booking";
+import { TOUR_AWAITING_PAYMENT_STATUSES } from "@/lib/tours/tour-booking-visibility";
 
 export async function getTourBookingForPayment(id: string) {
   await ensureTourTables();
@@ -30,21 +31,29 @@ export async function findTourBookingByPaymentOrderId(orderId: string) {
   return getTourBookingForPayment(row.id);
 }
 
+const awaitingPayment = { in: TOUR_AWAITING_PAYMENT_STATUSES };
+
+async function announceTourBooking(bookingId: string) {
+  try {
+    await markTourBookingUnread(bookingId);
+    await notifyTourPartnerOfBooking(bookingId);
+  } catch (error) {
+    console.warn("[tour-payment] partner notice failed", error);
+  }
+}
+
 export async function attachTourPaymentOrder(bookingId: string, orderId: string) {
   await ensureTourTables();
-  await prisma.tourBooking.update({
-    where: { id: bookingId },
+  await prisma.tourBooking.updateMany({
+    where: { id: bookingId, paymentStatus: awaitingPayment },
     data: { paymentOrderId: orderId, paymentStatus: "UNPAID" },
   });
 }
 
 export async function markTourBookingHeld(bookingId: string, orderId?: string, authId?: string) {
   await ensureTourTables();
-  const current = await prisma.tourBooking.findUnique({ where: { id: bookingId } });
-  if (!current) return { updated: false };
-  if (current.paymentStatus === "PAID" || current.paymentStatus === "HELD") return { updated: false };
-  await prisma.tourBooking.update({
-    where: { id: bookingId },
+  const { count } = await prisma.tourBooking.updateMany({
+    where: { id: bookingId, paymentStatus: awaitingPayment },
     data: {
       paymentStatus: "HELD",
       paymentHeldAt: new Date(),
@@ -52,34 +61,31 @@ export async function markTourBookingHeld(bookingId: string, orderId?: string, a
       ...(authId ? { paymentAuthId: authId } : {}),
     },
   });
-  try {
-    await markTourBookingUnread(bookingId);
-    await notifyTourPartnerOfBooking(bookingId);
-  } catch (error) {
-    console.warn("[tour-payment] partner notice failed", error);
-  }
+  if (!count) return { updated: false };
+  await announceTourBooking(bookingId);
   return { updated: true };
 }
 
 export async function markTourBookingPaid(bookingId: string, orderId?: string) {
   await ensureTourTables();
-  const current = await prisma.tourBooking.findUnique({ where: { id: bookingId } });
-  if (!current) return { updated: false };
-  if (current.paymentStatus === "PAID") return { updated: false };
-  await prisma.tourBooking.update({
-    where: { id: bookingId },
-    data: {
-      paymentStatus: "PAID",
-      ...(orderId ? { paymentOrderId: orderId } : {}),
-    },
+  const data = {
+    paymentStatus: "PAID",
+    ...(orderId ? { paymentOrderId: orderId } : {}),
+  };
+  const first = await prisma.tourBooking.updateMany({
+    where: { id: bookingId, paymentStatus: awaitingPayment },
+    data,
   });
-  try {
-    await markTourBookingUnread(bookingId);
-    await notifyTourPartnerOfBooking(bookingId);
-  } catch (error) {
-    console.warn("[tour-payment] partner notice failed", error);
+  if (first.count) {
+    await announceTourBooking(bookingId);
+    return { updated: true };
   }
-  return { updated: true };
+  // Capture of an existing hold: the booking was already announced.
+  const captured = await prisma.tourBooking.updateMany({
+    where: { id: bookingId, paymentStatus: { in: ["HELD", "CAPTURING"] } },
+    data,
+  });
+  return { updated: captured.count > 0 };
 }
 
 /** BOG callback tour branch. Returns true when the order belongs to a tour booking. */
@@ -97,11 +103,62 @@ export async function handleTourBogCallback(input: {
   } else if (input.statusKey === "completed") {
     await markTourBookingPaid(booking.id, input.bogOrderId || booking.paymentOrderId);
   } else if (input.statusKey === "rejected") {
-    await ensureTourTables();
-    await prisma.tourBooking.update({
-      where: { id: booking.id },
+    await prisma.tourBooking.updateMany({
+      where: { id: booking.id, paymentStatus: "UNPAID" },
       data: { paymentStatus: "FAILED" },
     });
   }
   return true;
 }
+
+const BOG_ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Ask BOG directly, in case its callback is late or was missed. */
+export async function syncTourBogPayment(booking: {
+  id: string;
+  paymentStatus: string;
+  paymentOrderId: string;
+}) {
+  if (booking.paymentStatus !== "UNPAID" || !BOG_ORDER_ID.test(booking.paymentOrderId)) return;
+  const { bogCredentialsConfigured } = await import("@/lib/payments/bog-config");
+  if (!bogCredentialsConfigured()) return;
+  try {
+    const { getBogPaymentDetails } = await import("@/lib/payments/bog-client");
+    const details = await getBogPaymentDetails(booking.paymentOrderId);
+    if (details.externalOrderId !== booking.id) return;
+    await handleTourBogCallback({
+      bogOrderId: booking.paymentOrderId,
+      externalId: booking.id,
+      statusKey: details.statusKey,
+    });
+  } catch (error) {
+    console.warn("[tour-payment] BOG status check failed", error);
+  }
+}
+
+const SYNC_EVERY_MS = 60_000;
+let lastPendingSync = 0;
+
+export async function syncPendingTourBogPayments() {
+  if (Date.now() - lastPendingSync < SYNC_EVERY_MS) return;
+  lastPendingSync = Date.now();
+  try {
+    const { bogCredentialsConfigured } = await import("@/lib/payments/bog-config");
+    if (!bogCredentialsConfigured()) return;
+    await ensureTourTables();
+    const rows = await prisma.tourBooking.findMany({
+      where: {
+        paymentStatus: "UNPAID",
+        paymentOrderId: { not: "" },
+        createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, paymentStatus: true, paymentOrderId: true },
+      take: 5,
+    });
+    await Promise.all(rows.map((row) => syncTourBogPayment(row)));
+  } catch (error) {
+    console.warn("[tour-payment] pending sync failed", error);
+  }
+}
+

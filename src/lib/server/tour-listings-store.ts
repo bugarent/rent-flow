@@ -15,6 +15,7 @@ import {
   type TourTicketOption,
 } from "@/lib/tours/dedicated-catalog";
 import type { TourBookingView } from "@/lib/tours/tour-booking-view";
+import { isTourBookingAwaitingPayment, visibleTourBookingsWhere } from "@/lib/tours/tour-booking-visibility";
 import { tourListingPhoto } from "@/lib/tours/tour-card-src";
 
 function asStringList(value: unknown): string[] {
@@ -634,14 +635,20 @@ function mapTourBooking(row: {
   };
 }
 
-export async function listTourBookings(partnerId?: string, partnerCode?: string): Promise<TourBookingView[]> {
-  await ensureTourTables();
+function visibleTourBookingScope(partnerId?: string, partnerCode?: string): Prisma.TourBookingWhereInput {
   const or = [
     ...(partnerId ? [{ partnerId }] : []),
     ...(partnerCode ? [{ partnerCode }] : []),
   ];
+  return or.length ? { OR: or, ...visibleTourBookingsWhere() } : visibleTourBookingsWhere();
+}
+
+export async function listTourBookings(partnerId?: string, partnerCode?: string): Promise<TourBookingView[]> {
+  await ensureTourTables();
+  const { syncPendingTourBogPayments } = await import("@/lib/server/tour-booking-payment");
+  await syncPendingTourBogPayments();
   const rows = await prisma.tourBooking.findMany({
-    where: or.length ? { OR: or } : undefined,
+    where: visibleTourBookingScope(partnerId, partnerCode),
     orderBy: { createdAt: "desc" },
     take: 200,
   });
@@ -651,12 +658,8 @@ export async function listTourBookings(partnerId?: string, partnerCode?: string)
 
 export async function listTourBookingFlags(partnerId?: string, partnerCode?: string) {
   await ensureTourTables();
-  const or = [
-    ...(partnerId ? [{ partnerId }] : []),
-    ...(partnerCode ? [{ partnerCode }] : []),
-  ];
   const rows = await prisma.tourBooking.findMany({
-    where: or.length ? { OR: or } : undefined,
+    where: visibleTourBookingScope(partnerId, partnerCode),
     select: { id: true, status: true },
     take: 500,
   });
@@ -665,12 +668,8 @@ export async function listTourBookingFlags(partnerId?: string, partnerCode?: str
 
 export async function listTourBookingIds(partnerId?: string, partnerCode?: string) {
   await ensureTourTables();
-  const or = [
-    ...(partnerId ? [{ partnerId }] : []),
-    ...(partnerCode ? [{ partnerCode }] : []),
-  ];
   const rows = await prisma.tourBooking.findMany({
-    where: or.length ? { OR: or } : undefined,
+    where: visibleTourBookingScope(partnerId, partnerCode),
     select: { id: true },
     take: 500,
   });
@@ -679,10 +678,12 @@ export async function listTourBookingIds(partnerId?: string, partnerCode?: strin
 
 export async function getTourBookingOwner(id: string) {
   await ensureTourTables();
-  return prisma.tourBooking.findUnique({
+  const row = await prisma.tourBooking.findUnique({
     where: { id },
-    select: { id: true, partnerId: true, partnerCode: true },
+    select: { id: true, partnerId: true, partnerCode: true, paymentStatus: true },
   });
+  if (!row || isTourBookingAwaitingPayment(row.paymentStatus)) return null;
+  return { id: row.id, partnerId: row.partnerId, partnerCode: row.partnerCode };
 }
 
 export async function setTourBookingStatus(id: string, status: string, cancelReason?: string) {
@@ -690,6 +691,8 @@ export async function setTourBookingStatus(id: string, status: string, cancelRea
   const reason = String(cancelReason || "").trim().slice(0, 500);
   if (status === "CANCELLED" && !reason) throw new Error("Write the cancellation reason");
   await ensureTourTables();
+  const current = await prisma.tourBooking.findUnique({ where: { id }, select: { paymentStatus: true } });
+  if (!current || isTourBookingAwaitingPayment(current.paymentStatus)) throw new Error("Booking not found");
   const row = await prisma.tourBooking.update({
     where: { id },
     data: status === "CANCELLED" ? { status, cancelReason: reason } : { status },

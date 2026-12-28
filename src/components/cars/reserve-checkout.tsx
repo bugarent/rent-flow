@@ -273,6 +273,7 @@ export function ReserveCheckout({
     redirectUrl: string;
   } | null>(null);
   const bookingIdRef = useRef("");
+  const serverPaymentRef = useRef<{ bookingId: string; required: boolean } | null>(null);
   const ordersRef = useRef<{
     bookingId: string;
     bog?: string;
@@ -1290,12 +1291,19 @@ export function ReserveCheckout({
         createData = data;
         bookingIdRef.current = bookingId;
         ordersRef.current = { bookingId };
+        serverPaymentRef.current =
+          typeof data.paymentRequired === "boolean"
+            ? { bookingId, required: data.paymentRequired }
+            : null;
         rememberSuccessPath(bookingId, data);
 
         clearBusinessPartnerReferralCookieClient();
       }
 
-      if (skipGateway) {
+      const serverPayment = serverPaymentRef.current;
+      const freeCheckout =
+        serverPayment?.bookingId === bookingId ? !serverPayment.required : skipGateway;
+      if (freeCheckout) {
         bookingIdRef.current = bookingId;
         if (!successPathRef.current.includes(encodeURIComponent(bookingId))) {
           rememberSuccessPath(bookingId, createData || undefined);
@@ -1414,6 +1422,11 @@ export function ReserveCheckout({
       return { bookingId, orderId, redirectUrl };
     } catch (err) {
       leaveCheckoutRef.current = false;
+      if (skipGateway && bookingIdRef.current) {
+        abandonUnpaidCheckout(bookingIdRef.current);
+        bookingIdRef.current = "";
+        ordersRef.current = { bookingId: "" };
+      }
       setError(err instanceof Error ? err.message : dictionary.booking.createFailed);
       setEmbeddedPay(null);
       requestAnimationFrame(() => {
