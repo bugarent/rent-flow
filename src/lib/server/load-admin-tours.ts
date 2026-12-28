@@ -9,6 +9,7 @@ import { listFileCars } from "@/lib/server/partner-cars-store";
 import { listFilePartnerApplications } from "@/lib/server/partner-applications-store";
 import { ensureTourTables } from "@/lib/server/tour-tables";
 import { ensureTourListingNumbers } from "@/lib/server/tour-listing-numbers";
+import { REMOVED_TOUR_PARTNER_NOTE } from "@/lib/admin/tour-partner-removal";
 
 export type AdminTourRow = {
   id: string;
@@ -183,6 +184,7 @@ export async function loadAdminTourRows(): Promise<{ tours: AdminTourRow[]; dbOf
     });
     for (const car of cars) {
       if (!isTourCarDescription(car.description) || claimed.has(car.id) || seenCars.has(car.id)) continue;
+      if (car.status === "HIDDEN" && car.hiddenReason === REMOVED_TOUR_PARTNER_NOTE) continue;
       seenCars.add(car.id);
       const partner = partners.resolve(car.partnerId);
       pending.push({

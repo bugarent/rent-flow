@@ -5,6 +5,7 @@ import { Ban, Trash2, Eye, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { uiText } from "@/lib/i18n/ui-text";
+import { requestAdminUnreadRefresh } from "@/lib/admin/admin-unread-events";
 import { ADMIN_BASE } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -68,6 +69,7 @@ export function PartnerRowActions({
   locale,
   className,
   compact = false,
+  tourModerationDelete = false,
 }: {
   partnerId: string;
   email?: string;
@@ -77,6 +79,8 @@ export function PartnerRowActions({
   locale?: string;
   className?: string;
   compact?: boolean;
+  /** Tour partner in moderation: delete moves it to rejected requests. */
+  tourModerationDelete?: boolean;
 }) {
   const router = useRouter();
   const adminLocale = useAdminLocale().locale;
@@ -98,6 +102,30 @@ export function PartnerRowActions({
   };
 
   const deletePartner = async () => {
+    if (tourModerationDelete) {
+      const lang = locale || adminLocale;
+      const question = uiText(
+        lang,
+        "Delete this tour partner everywhere? It will stay only in rejected requests.",
+        "წავშალოთ ეს ტურ-პარტნიორი ყველგან? ის დარჩება მხოლოდ უარყოფილ მოთხოვნებში.",
+        "Удалить этого тур-партнёра везде? Он останется только в отклонённых заявках.",
+      );
+      if (!window.confirm(question)) return;
+      setBusy(true);
+      setError("");
+      try {
+        const res = await fetch(`/api/admin/partners/${partnerId}?scope=moderation`, { method: "DELETE" });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || t.failed);
+        requestAdminUnreadRefresh();
+        router.refresh();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t.failed);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!window.confirm(t.confirmDelete)) return;
     setBusy(true);
     setError("");

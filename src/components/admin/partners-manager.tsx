@@ -279,8 +279,14 @@ export function PartnersManager({
       ? ["TOUR"]
       : parseDirectoryPartnerTabs(mode === "directory" ? searchParams.get("partnerTab") : "company"),
   );
-  if (tourDirectory && (tabs.length !== 1 || tabs[0] !== "TOUR")) {
-    setTabs(["TOUR"]);
+  const [tourRejected, setTourRejected] = useState(false);
+  if (!tourDirectory && tourRejected) {
+    setTourRejected(false);
+    if (mode === "directory") setTabs(parseDirectoryPartnerTabs(partnerTabQuery));
+  }
+  const tourTab: DirectoryPartnerTab = tourRejected ? "REJECTED" : "TOUR";
+  if (tourDirectory && (tabs.length !== 1 || tabs[0] !== tourTab)) {
+    setTabs([tourTab]);
   } else if (
     mode === "directory" &&
     !tourDirectory &&
@@ -466,14 +472,16 @@ export function PartnersManager({
       ...p,
       idNumber: (p.personalId || "").trim() || "—",
       partnerCodeLabel:
-        mode === "directory"
+        tourDirectory
+          ? p.tourCode || null
+          : mode === "directory"
           ? displayCodeForTab(p, tabs)
           : p.partnerCode || p.tourCode || null,
       statusLabel: p.statusLabel ?? partnerStatusLabel(p.status),
       fleet: fleetDisplay(p),
       sectorBadges: partnerSectors(p),
     }));
-  }, [filter, initialPartners, mode, tabs, query, countryFilter]);
+  }, [filter, initialPartners, mode, tabs, query, countryFilter, tourDirectory]);
 
   const searchLabel = uiText(
     locale,
@@ -573,6 +581,14 @@ export function PartnersManager({
 
   /** A pill can stand for several tabs (company + private partners are one pill). */
   const toggleDirectoryTab = (group: DirectoryPartnerTab[]) => {
+    if (tourDirectory) {
+      const rejected = group[0] === "REJECTED";
+      setTourRejected(rejected);
+      setTabs([rejected ? "REJECTED" : "TOUR"]);
+      setExpandedId(null);
+      setExpandedMessages([]);
+      return;
+    }
     const on = group.some((tab) => tabs.includes(tab));
     const next = on ? tabs.filter((tab) => !group.includes(tab)) : [...tabs, ...group.filter((tab) => !tabs.includes(tab))];
     if (!next.length) return;
@@ -613,7 +629,8 @@ export function PartnersManager({
       setMessage(data.message || `Status → ${data.status}`);
       const nextStatus = String(data.status || "");
       if (tourDirectory) {
-        setTabs(["TOUR"]);
+        setTourRejected(nextStatus === "REJECTED");
+        setTabs([nextStatus === "REJECTED" ? "REJECTED" : "TOUR"]);
       } else if (mode === "directory") {
         const nextTabs: DirectoryPartnerTab[] =
           nextStatus === "APPROVED"
@@ -656,6 +673,10 @@ export function PartnersManager({
           : filter === "REJECTED"
             ? "rejected"
             : "directory";
+  const isTourModerationRow = (p: PartnerRow) =>
+    (mode === "primary" || mode === "queue") &&
+    partnerSectors(p).includes("tour") &&
+    !partnerSectors(p).includes("fleet");
   const showCustomers = mode === "directory" && tabs.includes("CUSTOMERS");
   const showPartners = !(showCustomers && tabs.length === 1);
 
@@ -667,7 +688,10 @@ export function PartnersManager({
         : mode === "catalog"
           ? [{ value: "DIRECTORY", label: t.directory }]
           : tourDirectory
-            ? []
+            ? [
+                { value: "TOUR", label: t.tourPartners, group: ["TOUR"] },
+                { value: "REJECTED", label: t.rejected },
+              ]
             : [
             { value: "CARS", label: t.partners, group: ["CARS"] },
             { value: "REJECTED", label: t.rejected },
@@ -1081,6 +1105,7 @@ export function PartnersManager({
                                 phone={p.phone}
                                 status={p.status}
                                 returnTab={rowReturnTab}
+                                tourModerationDelete={isTourModerationRow(p)}
                               />
                             </div>
                           </td>
@@ -1402,6 +1427,7 @@ export function PartnersManager({
                         phone={p.phone}
                         status={p.status}
                         returnTab={rowReturnTab}
+                        tourModerationDelete={isTourModerationRow(p)}
                       />
                     </div>
                   </div>

@@ -1359,6 +1359,18 @@ export async function DELETE(
   }
   const { id } = await params;
 
+  if (new URL(_req.url).searchParams.get("scope") === "moderation") {
+    try {
+      const { removeTourPartnerFromModeration } = await import("@/lib/server/remove-tour-partner");
+      if (await removeTourPartnerFromModeration(id)) {
+        return NextResponse.json({ ok: true, status: "REJECTED" });
+      }
+    } catch (error) {
+      console.error("[admin/partners DELETE tour]", error);
+      return NextResponse.json({ error: "Could not delete partner" }, { status: 500 });
+    }
+  }
+
   try {
     const existing = await prisma.partner.findUnique({
       where: { id },

@@ -408,7 +408,7 @@ function collapseCountryCabinetRows(partners: AdminPartnerRow[]): AdminPartnerRo
   for (const row of partners) {
     if (row.parentPartnerId && !tourChild(row)) continue;
     if (row.parentPartnerId && tourChild(row)) {
-      if (row.status === "APPROVED" && byId.has(row.parentPartnerId)) {
+      if ((row.status === "APPROVED" || row.status === "REJECTED") && byId.has(row.parentPartnerId)) {
         collapsed.push({ ...row, isCountryCabinet: false });
       }
       continue;
