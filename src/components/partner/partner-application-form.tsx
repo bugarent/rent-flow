@@ -3,8 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { ResidenceCountrySelect } from "@/components/cars/residence-country-select";
-import { PhoneMessengerIcons } from "@/components/partner/phone-messenger-icons";
-import { DialCodeSelect } from "@/components/partner/phone-country-field";
+import { PartnerApplicationPhoneRow } from "@/components/partner/partner-application-phone-row";
 import { useSurfaceDictionary } from "@/components/providers/use-surface-dictionary";
 import { dialCodeForIso2, nationalDigits } from "@/lib/catalog/dial-codes";
 import { WORLD_COUNTRIES, worldCountryName } from "@/lib/catalog/world-countries";
@@ -170,7 +169,7 @@ function websiteOk(value: string) {
 
 function fieldClass(invalid: boolean) {
   return cn(
-    "mt-1 w-full rounded-md border bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none lg:py-1 lg:text-sm",
+    "mt-1 min-h-11 w-full min-w-0 rounded-lg border bg-white px-3 py-2 text-base font-normal text-slate-900 outline-none sm:min-h-0 sm:rounded-md lg:py-1 lg:text-sm",
     invalid ? "border-red-500 bg-red-50" : "border-[#c5ced8] focus:border-sky-500",
   );
 }
@@ -225,6 +224,16 @@ export function PartnerApplicationForm({
     setError("");
     setLoading(false);
     setShowErrors(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const body = document.body;
+    const previous = body.style.overflow;
+    body.style.overflow = "hidden";
+    return () => {
+      body.style.overflow = previous;
+    };
   }, [open]);
 
   if (!open) return null;
@@ -340,14 +349,18 @@ export function PartnerApplicationForm({
         className="flex h-[100dvh] max-h-[100dvh] w-full max-w-5xl flex-col overflow-hidden rounded-none bg-[#f4f7fb] text-slate-900 shadow-2xl sm:h-auto sm:max-h-[98dvh] sm:rounded-2xl lg:max-w-[min(96vw,1320px)]"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex shrink-0 items-center justify-between border-b bg-white px-4 py-2 sm:px-5 lg:py-1">
-          <h2 className="min-w-0 flex-1 break-words text-lg font-extrabold text-[#0b1f4b] sm:text-xl">{t.title}</h2>
-          <button type="button" className="min-h-10 shrink-0 px-2 text-sm font-semibold text-slate-500" onClick={onClose}>
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b bg-white px-3 pt-[max(0.375rem,env(safe-area-inset-top))] pb-1.5 sm:px-5 sm:py-2 lg:py-1">
+          <h2 className="min-w-0 flex-1 break-words text-base font-extrabold leading-tight text-[#0b1f4b] sm:text-xl">{t.title}</h2>
+          <button
+            type="button"
+            className="min-h-10 shrink-0 rounded-lg bg-slate-100 px-3 text-sm font-semibold text-slate-600 sm:bg-transparent sm:px-2 sm:text-slate-500"
+            onClick={onClose}
+          >
             {t.close}
           </button>
         </div>
         {ok ? (
-          <div className="space-y-3 p-6 text-center">
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-y-auto p-6 text-center sm:block sm:space-y-3">
             <p className="text-lg font-bold text-emerald-800">{t.received}</p>
             <p className="mx-auto max-w-xl text-base leading-relaxed text-slate-600">{t.receivedBody}</p>
             <button type="button" className="min-h-11 rounded-xl bg-[#1d6fe8] px-5 py-2.5 font-bold text-white" onClick={onClose}>
@@ -362,7 +375,7 @@ export function PartnerApplicationForm({
             className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
             <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain p-2 sm:p-3">
-            {error ? <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
+            {error ? <p className="mb-3 hidden rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 lg:block">{error}</p> : null}
             <div
               data-invalid={mark("sectors") ? "true" : undefined}
               className={cn(
@@ -397,8 +410,9 @@ export function PartnerApplicationForm({
                   return (
                     <div
                       key={sector}
+                      onClick={() => toggleSector(sector)}
                       className={cn(
-                        "flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-lg border px-3 py-1.5 transition lg:min-h-10 lg:py-1",
+                        "flex min-h-12 min-w-0 cursor-pointer select-none items-center justify-between gap-3 rounded-lg border px-3 py-1.5 transition sm:min-h-11 lg:min-h-10 lg:py-1",
                         on
                           ? "border-emerald-400 bg-emerald-50"
                           : mark("sectors")
@@ -419,7 +433,10 @@ export function PartnerApplicationForm({
                         role="switch"
                         aria-checked={on}
                         aria-label={sectorLabel(sector)}
-                        onClick={() => toggleSector(sector)}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggleSector(sector);
+                        }}
                         className={cn(
                           "relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition",
                           on ? "bg-emerald-500" : "bg-amber-400",
@@ -438,12 +455,12 @@ export function PartnerApplicationForm({
                 })}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-[#eef3f8] p-3 lg:p-2.5">
-              <div className="grid gap-3 lg:grid-cols-[1.2fr_1.15fr_0.75fr] lg:gap-4">
+            <div className="rounded-xl border border-slate-200 bg-[#eef3f8] p-2.5 sm:p-3 lg:p-2.5">
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1.2fr_1.15fr_0.75fr] lg:gap-4">
                 <div className="min-w-0 space-y-3 lg:space-y-2">
-                  <div className="grid gap-3 sm:grid-cols-2 lg:gap-2">
-                    <TextField label={t.firstName} value={firstName} onChange={setFirstName} invalid={mark("firstName")} />
-                    <TextField label={t.lastName} value={lastName} onChange={setLastName} invalid={mark("lastName")} />
+                  <div className="grid grid-cols-2 items-end gap-2 sm:items-start sm:gap-3 lg:gap-2">
+                    <TextField label={t.firstName} value={firstName} onChange={setFirstName} invalid={mark("firstName")} autoComplete="given-name" />
+                    <TextField label={t.lastName} value={lastName} onChange={setLastName} invalid={mark("lastName")} autoComplete="family-name" />
                   </div>
                   <div>
                     <ResidenceCountrySelect
@@ -474,7 +491,7 @@ export function PartnerApplicationForm({
                     </p>
                     <div
                       className={cn(
-                        "flex flex-wrap gap-1.5 rounded-md p-1 lg:gap-1 lg:p-0.5",
+                        "grid grid-cols-3 gap-1.5 rounded-md p-0.5 min-[400px]:grid-cols-4 sm:flex sm:flex-wrap sm:p-1 lg:gap-1 lg:p-0.5",
                         mark("languages") && "border border-red-500 bg-red-50",
                       )}
                     >
@@ -490,7 +507,7 @@ export function PartnerApplicationForm({
                               )
                             }
                             className={cn(
-                              "min-h-10 rounded-md border px-2.5 py-1 text-xs font-semibold lg:min-h-6 lg:px-2 lg:py-0 lg:text-[11px]",
+                              "min-h-10 min-w-0 truncate rounded-md border px-1 py-1 text-xs font-semibold sm:px-2.5 lg:min-h-6 lg:px-2 lg:py-0 lg:text-[11px]",
                               on
                                 ? "border-emerald-600 bg-emerald-50 text-emerald-900"
                                 : "border-slate-200 bg-white text-slate-600",
@@ -516,9 +533,10 @@ export function PartnerApplicationForm({
                         mark("countries") && !countryWaitingAdd && "border border-red-500 bg-red-50 p-2",
                       )}
                     >
-                      <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                      <div className="mb-1.5 flex items-center gap-2 sm:flex-wrap">
                         <select
-                          className="h-11 min-w-0 flex-1 rounded-md border border-[#c5ced8] bg-white px-3 text-base lg:h-10 lg:text-[15px]"
+                          aria-label={t.countries}
+                          className="h-11 w-0 min-w-0 flex-1 rounded-lg border border-[#c5ced8] bg-white px-2.5 text-base sm:w-auto sm:rounded-md sm:px-3 lg:h-10 lg:text-[15px]"
                           value={addCountry}
                           onChange={(event) => setAddCountry(event.target.value)}
                         >
@@ -534,7 +552,7 @@ export function PartnerApplicationForm({
                           disabled={!addCountry}
                           onClick={addOperatingCountry}
                           className={cn(
-                            "min-h-11 rounded-md px-3 text-sm font-bold text-white lg:min-h-10",
+                            "min-h-11 shrink-0 rounded-lg px-3 text-sm font-bold text-white sm:rounded-md lg:min-h-10",
                             countryWaitingAdd ? "bg-red-600 ring-2 ring-red-300" : "bg-[#28a745] disabled:opacity-45",
                           )}
                         >
@@ -571,7 +589,7 @@ export function PartnerApplicationForm({
                     </div>
                   </div>
 
-                  <PhoneRow
+                  <PartnerApplicationPhoneRow
                     label={t.primaryPhone}
                     iso2={primaryIso2}
                     onIso2Change={setPrimaryIso2}
@@ -584,7 +602,7 @@ export function PartnerApplicationForm({
                     messengersInvalid={mark("primaryMessengers")}
                     hint={t.phoneCodeRequired}
                   />
-                  <PhoneRow
+                  <PartnerApplicationPhoneRow
                     label={t.managerPhone}
                     iso2={managerIso2}
                     onIso2Change={setManagerIso2}
@@ -607,7 +625,7 @@ export function PartnerApplicationForm({
                         {t.website}
                         {noWebsite ? null : <span className="text-[#e11d48]"> *</span>}
                       </p>
-                      <label className="flex min-h-9 cursor-pointer items-center gap-2 text-sm font-semibold text-slate-700">
+                      <label className="flex min-h-10 cursor-pointer items-center gap-2 text-sm font-semibold text-slate-700 sm:min-h-9">
                         <input
                           type="checkbox"
                           className="h-5 w-5 shrink-0 accent-sky-600"
@@ -624,6 +642,8 @@ export function PartnerApplicationForm({
                     <input
                       type="text"
                       inputMode="url"
+                      autoCapitalize="none"
+                      autoCorrect="off"
                       disabled={noWebsite}
                       aria-invalid={mark("website") || undefined}
                       aria-label={t.website}
@@ -638,12 +658,12 @@ export function PartnerApplicationForm({
               <div
                 data-invalid={mark("login") || mark("password") || mark("confirm") ? "true" : undefined}
                 className={cn(
-                  "rounded-md border bg-white p-3",
+                  "rounded-lg border bg-white p-2.5 sm:rounded-md sm:p-3",
                   mark("login") || mark("password") || mark("confirm") ? "border-red-500" : "border-slate-200",
                 )}
               >
                 <p className="text-sm font-semibold text-[#3a4553]">{t.credentials}</p>
-                <div className="mt-1 grid gap-3 sm:grid-cols-3 lg:grid-cols-1 lg:gap-2">
+                <div className="mt-1 grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3 lg:grid-cols-1 lg:gap-2">
                   <TextField
                     label={t.login}
                     value={loginEmail}
@@ -674,7 +694,12 @@ export function PartnerApplicationForm({
               </div>
             </div>
             </div>
-            <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-5 lg:flex lg:items-center lg:gap-4">
+            <div className="shrink-0 border-t border-slate-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_rgba(15,23,42,0.06)] sm:px-5 sm:shadow-none lg:flex lg:items-center lg:gap-4">
+            {error ? (
+              <p role="alert" className="mb-2 max-h-20 overflow-y-auto break-words rounded-lg bg-red-50 px-3 py-1.5 text-sm text-red-700 lg:hidden">
+                {error}
+              </p>
+            ) : null}
             <button
               type="submit"
               disabled={loading}
@@ -682,9 +707,9 @@ export function PartnerApplicationForm({
             >
               {loading ? t.submitting : t.submit}
             </button>
-            <p className="mt-1.5 mb-0.5 text-center text-sm text-slate-600 lg:mb-0 lg:mt-0 lg:shrink-0">
+            <p className="mt-1 text-center text-xs leading-snug text-slate-600 sm:mt-1.5 sm:mb-0.5 sm:text-sm lg:mb-0 lg:mt-0 lg:shrink-0">
               {t.loginPrompt}{" "}
-              <a href={PARTNER_LOGIN} className="font-semibold text-sky-700 hover:underline" onClick={onClose}>
+              <a href={PARTNER_LOGIN} className="inline-block py-1 font-semibold text-sky-700 hover:underline sm:inline sm:py-0" onClick={onClose}>
                 {t.loginLink}
               </a>
             </p>
@@ -716,12 +741,14 @@ function TextField({
   return (
     <label
       data-invalid={invalid ? "true" : undefined}
-      className={cn("block text-sm font-semibold", invalid ? "text-red-700" : "text-[#3a4553]")}
+      className={cn("block min-w-0 break-words text-sm font-semibold", invalid ? "text-red-700" : "text-[#3a4553]")}
     >
       {label} <span className="text-[#e11d48]">*</span>
       <input
         type={type}
         autoComplete={autoComplete}
+        autoCapitalize={type === "email" ? "none" : undefined}
+        inputMode={type === "email" ? "email" : undefined}
         aria-invalid={invalid || undefined}
         className={fieldClass(invalid)}
         value={value}
@@ -729,67 +756,5 @@ function TextField({
       />
       {hint ? <span className="mt-1 block text-sm font-semibold text-red-700">{hint}</span> : null}
     </label>
-  );
-}
-
-function PhoneRow({
-  label,
-  iso2,
-  onIso2Change,
-  value,
-  onChange,
-  messengers,
-  onMessengers,
-  messengerLabels,
-  invalid,
-  messengersInvalid,
-  hint,
-}: {
-  label: string;
-  iso2: string;
-  onIso2Change: (iso2: string) => void;
-  value: string;
-  onChange: (value: string) => void;
-  messengers: PartnerSocialPlatform[];
-  onMessengers: (next: PartnerSocialPlatform[]) => void;
-  messengerLabels: Record<PartnerSocialPlatform, string>;
-  /** Number missing or malformed: the whole row turns red. */
-  invalid: boolean;
-  /** No messenger picked: only the messenger logos turn red. */
-  messengersInvalid: boolean;
-  hint: string;
-}) {
-  return (
-    <div data-invalid={invalid || messengersInvalid ? "true" : undefined}>
-      <p className={cn("mb-1.5 text-sm font-semibold lg:mb-1", invalid ? "text-red-700" : "text-[#3a4553]")}>
-        {label} <span className="text-[#e11d48]">*</span>
-      </p>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch lg:[&_[role=group]_button]:h-7 lg:[&_[role=group]_button]:w-7 lg:[&_button[aria-haspopup=listbox]]:min-h-10 lg:[&_button[aria-haspopup=listbox]]:w-[7.25rem]">
-        <DialCodeSelect iso2={iso2} label={label} onChange={onIso2Change} invalid={invalid} />
-        <div
-          className={cn(
-            "flex min-h-12 min-w-0 flex-1 flex-wrap items-center gap-2 rounded-xl border bg-white px-3 py-1.5 lg:min-h-10 lg:py-0.5",
-            invalid ? "border-red-500 bg-red-50" : "border-[#c5ced8]",
-          )}
-        >
-          <input
-            className="min-h-11 min-w-0 flex-1 border-0 bg-transparent text-base outline-none lg:min-h-9 lg:text-[15px]"
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-            inputMode="tel"
-            autoComplete="tel-national"
-            aria-invalid={invalid || undefined}
-            placeholder="555123456"
-          />
-          <PhoneMessengerIcons
-            selected={messengers}
-            onChange={onMessengers}
-            labels={messengerLabels}
-            invalid={messengersInvalid}
-          />
-        </div>
-      </div>
-      {invalid ? <p className="mt-1 text-sm font-semibold leading-snug text-red-700">{hint}</p> : null}
-    </div>
   );
 }

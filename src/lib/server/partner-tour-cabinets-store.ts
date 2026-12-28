@@ -138,6 +138,45 @@ export async function requestTourCabinet(input: {
   });
 }
 
+/**
+ * Open the tours cabinet for a partner who registered for both sectors at once.
+ * An existing link to the same child keeps the partner's own on/off choice.
+ */
+export async function linkApprovedTourCabinet(input: {
+  parentPartnerId: string;
+  parentEmail: string;
+  parentCompanyName: string;
+  childPartnerId: string;
+}): Promise<TourCabinetApplication> {
+  return withStoreLock(STORE, async () => {
+    const store = parseStore(await readFileForUpdate(STORE));
+    const parentId = input.parentPartnerId.trim();
+    const existing = store.applications
+      .map(normalizeRow)
+      .filter((row) => row.parentPartnerId === parentId)
+      .sort(sortNewest)[0];
+    if (existing?.status === "APPROVED" && existing.childPartnerId) return existing;
+
+    const now = new Date().toISOString();
+    const row: TourCabinetApplication = {
+      id: existing?.id || `tcab_${randomUUID()}`,
+      parentPartnerId: parentId,
+      parentEmail: input.parentEmail.trim().toLowerCase(),
+      parentCompanyName: input.parentCompanyName.trim() || input.parentEmail,
+      status: "APPROVED",
+      enabled: true,
+      childPartnerId: input.childPartnerId,
+      rejectionNote: null,
+      unreadForAdmin: 0,
+      createdAt: existing?.createdAt || now,
+      updatedAt: now,
+    };
+    store.applications = [row, ...store.applications.filter((item) => item.parentPartnerId !== parentId)];
+    await writeStore(store);
+    return row;
+  });
+}
+
 export async function setTourCabinetEnabled(
   parentPartnerId: string,
   enabled: boolean,

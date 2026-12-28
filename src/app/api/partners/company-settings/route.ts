@@ -200,6 +200,9 @@ export async function PATCH(req: Request) {
 
     const nextSettings: PartnerCompanySettings = {
       ...settings,
+      businessSectors: previous.businessSectors.length ? previous.businessSectors : settings.businessSectors,
+      multiSectorGroupId: previous.multiSectorGroupId || settings.multiSectorGroupId,
+      tourSequentialNumber: previous.tourSequentialNumber || settings.tourSequentialNumber,
       deliveryCountryIso2s: countryIso2s,
       deliveryLocationIds: resolvedLocationIds,
     };

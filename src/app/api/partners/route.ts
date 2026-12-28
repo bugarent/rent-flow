@@ -10,7 +10,7 @@ import {
   normalizeRequestedLocationCodes,
   saveApplicationPlaces,
 } from "@/lib/server/partner-search-coverage";
-import type { PartnerCompanySettings } from "@/lib/partners/company-settings";
+import { parseCompanySettings, type PartnerCompanySettings } from "@/lib/partners/company-settings";
 import {
   PARTNER_BUSINESS_SECTORS,
   parseBusinessSectors,
@@ -316,7 +316,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: countryError }, { status: 400 });
     }
     const contactName = `${body.firstName.trim()} ${body.lastName.trim()}`.trim();
-    const businessSectors = parseBusinessSectors(body.businessSectors);
+    const picked = parseBusinessSectors(body.businessSectors);
+    const businessSectors = PARTNER_BUSINESS_SECTORS.filter((sector) => picked.includes(sector));
     if (!businessSectors.length) {
       return NextResponse.json(
         { error: "Select at least one business sector (fleet or tour)." },
@@ -397,7 +398,24 @@ export async function POST(req: Request) {
       let maxUnread = 0;
 
       for (const sector of businessSectors) {
-        const numbers = await allocatePartnerSectorNumbers([sector]);
+        const exact = reopenCandidates.find((c) => {
+          if (usedIds.has(c.id)) return false;
+          const secs = sectorsOfRow(c);
+          return secs.length <= 1 && sectorOfRow(c) === sector;
+        });
+        const legacyMulti = reopenCandidates.find((c) => {
+          if (usedIds.has(c.id) || exact) return false;
+          const secs = sectorsOfRow(c);
+          return secs.length > 1 && secs.includes(sector);
+        });
+        const reopenCandidate = exact || legacyMulti;
+        const keptTour =
+          sector === "tour" && reopenCandidate
+            ? parseCompanySettings(reopenCandidate.companySettings).tourSequentialNumber
+            : null;
+        const numbers = keptTour
+          ? { sequentialNumber: null, tourSequentialNumber: keptTour }
+          : await allocatePartnerSectorNumbers([sector]);
         const placeSettings = buildSectorSettings({
           brandName,
           body,
@@ -415,18 +433,6 @@ export async function POST(req: Request) {
           ...snapshot,
           businessSectors: [sector],
         };
-
-        const exact = reopenCandidates.find((c) => {
-          if (usedIds.has(c.id)) return false;
-          const secs = sectorsOfRow(c);
-          return secs.length <= 1 && sectorOfRow(c) === sector;
-        });
-        const legacyMulti = reopenCandidates.find((c) => {
-          if (usedIds.has(c.id) || exact) return false;
-          const secs = sectorsOfRow(c);
-          return secs.length > 1 && secs.includes(sector);
-        });
-        const reopenCandidate = exact || legacyMulti;
 
         if (reopenCandidate) {
           usedIds.add(reopenCandidate.id);
@@ -503,6 +509,7 @@ export async function POST(req: Request) {
               applicationMessages: messages,
               unreadReapplyCount,
               sequentialNumber,
+              ...(sectorOfRow(reopenCandidate) === "tour" ? { parentPartnerId: null } : {}),
               status: "PENDING",
             },
           });

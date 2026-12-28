@@ -46,6 +46,23 @@ type AuthUser = {
   role: string;
 };
 
+/** A partner approved for both cars and tours signs in to the car cabinet. */
+async function settleLoginCabinets<T extends { id: string; companySettings: unknown; sequentialNumber: number | null }>(
+  partner: T,
+  userId: string,
+): Promise<T> {
+  try {
+    const { settlePartnerSectorCabinets } = await import("@/lib/server/link-multi-sector-cabinets");
+    const fleetId = await settlePartnerSectorCabinets(partner);
+    if (!fleetId || fleetId === partner.id) return partner;
+    const { prisma } = await import("@/lib/prisma");
+    const root = await prisma.partner.findUnique({ where: { userId } });
+    return (root as T | null) || partner;
+  } catch {
+    return partner;
+  }
+}
+
 async function authorizeForPortal(
   credentials: Record<"email" | "password", string> | undefined,
   portal: AuthPortal,
@@ -110,6 +127,7 @@ async function authorizeForPortal(
           }
         }
         if (!partner || !partnerCanAccessPortal(partner.status)) return null;
+        partner = await settleLoginCabinets(partner, user.id);
         try {
           const { rememberPartnerPortalPassword } = await import(
             "@/lib/server/partner-credentials-store"
@@ -130,6 +148,7 @@ async function authorizeForPortal(
           });
         }
         if (!partner || !partnerCanAccessPortal(partner.status)) return null;
+        await settleLoginCabinets(partner, user.id);
       } else if (user.role !== "CUSTOMER") {
         return null;
       }

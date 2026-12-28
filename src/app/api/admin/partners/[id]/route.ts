@@ -632,6 +632,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       : settings.deliveryLocationIds || [];
     const nextSettings = {
       ...settings,
+      businessSectors: settings.businessSectors.length ? settings.businessSectors : previous.businessSectors,
+      multiSectorGroupId: settings.multiSectorGroupId || previous.multiSectorGroupId,
+      tourSequentialNumber: settings.tourSequentialNumber || previous.tourSequentialNumber,
       deliveryCountryIso2s: settings.deliveryCountryIso2s.length
         ? settings.deliveryCountryIso2s
         : parseIso2List(partnerExisting.operatingCountryIso2s),
@@ -755,8 +758,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         await markFilePartnerRead(id);
         const { publishPartnerSearchPlaces } = await import("@/lib/server/partner-search-coverage");
         await publishPartnerSearchPlaces(id);
-        const seq =
-          updated?.sequentialNumber ??
+        const { isTourOnlySector } = await import("@/lib/partners/business-sectors");
+        const seq = isTourOnlySector(parseCompanySettings(file.companySettings).businessSectors)
+          ? null
+          : updated?.sequentialNumber ??
           (await (await import("@/lib/server/ensure-file-partner-code")).ensureFilePartnerSequentialNumber({
             partnerId: id,
             email: file.email,
@@ -1052,8 +1057,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
     }
 
-    let sequentialNumber = existing.sequentialNumber;
-    if (!sequentialNumber || sequentialNumber < PORTAL_ID_START) {
+    const { isTourOnlySector } = await import("@/lib/partners/business-sectors");
+    const tourOnly = isTourOnlySector((await resolveCompanySettings(existing)).businessSectors);
+    let sequentialNumber = tourOnly ? null : existing.sequentialNumber;
+    if (!tourOnly && (!sequentialNumber || sequentialNumber < PORTAL_ID_START)) {
       sequentialNumber = await nextPartnerSequentialNumber();
     }
 
@@ -1161,6 +1168,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       });
     }
 
+    const { settlePartnerSectorCabinets } = await import("@/lib/server/link-multi-sector-cabinets");
+    await settlePartnerSectorCabinets(partner);
+
     const { publishPartnerSearchPlaces } = await import("@/lib/server/partner-search-coverage");
     await publishPartnerSearchPlaces(partner.id);
 
@@ -1247,7 +1257,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     });
     const { retirePartnerSearchPlaces } = await import("@/lib/server/partner-search-coverage");
     await retirePartnerSearchPlaces(id);
-    if (existing.userId) {
+    if (existing.userId && !(await releaseTourHalf(id))) {
       await prisma.user.update({
         where: { id: existing.userId },
         data: { status: "SUSPENDED", role: "VENDOR" },
@@ -1263,7 +1273,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     });
     const { retirePartnerSearchPlaces } = await import("@/lib/server/partner-search-coverage");
     await retirePartnerSearchPlaces(id);
-    if (existing.userId) {
+    if (existing.userId && !(await releaseTourHalf(id))) {
       await prisma.user.update({
         where: { id: existing.userId },
         data: { status: "SUSPENDED" },
@@ -1333,6 +1343,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
       const { publishPartnerSearchPlaces } = await import("@/lib/server/partner-search-coverage");
       await publishPartnerSearchPlaces(id);
+      const { settlePartnerSectorCabinets } = await import("@/lib/server/link-multi-sector-cabinets");
+      await settlePartnerSectorCabinets(existing);
     } catch (error) {
       if (!isDbOfflineError(error)) throw error;
       const file = await getFilePartnerById(id);
@@ -1348,6 +1360,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     },
     { status: 400 },
   );
+}
+
+async function releaseTourHalf(id: string): Promise<boolean> {
+  try {
+    const { releaseMultiSectorTourCabinet } = await import("@/lib/server/link-multi-sector-cabinets");
+    return await releaseMultiSectorTourCabinet(id);
+  } catch (error) {
+    console.warn("[admin/partners] release tour half", id, error);
+    return false;
+  }
 }
 
 export async function DELETE(
@@ -1379,6 +1401,7 @@ export async function DELETE(
     if (existing) {
       const { retirePartnerSearchPlaces } = await import("@/lib/server/partner-search-coverage");
       await retirePartnerSearchPlaces(existing.id);
+      if (existing.userId && (await releaseTourHalf(existing.id))) existing.userId = null;
       try {
         await prisma.partner.delete({ where: { id: existing.id } });
         if (existing.userId) {

@@ -46,5 +46,9 @@ async function queryIdentity(userId: string): Promise<PartnerIdentity | null> {
   return row;
 }
 
+export function forgetPartnerIdentity(userId: string) {
+  memory.delete(userId);
+}
+
 /** Deduplicated within one request, and reused across requests for a few seconds. */
 export const loadPartnerIdentityByUserId = cache(queryIdentity);

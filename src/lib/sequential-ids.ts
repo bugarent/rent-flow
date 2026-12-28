@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { BOOKING_REF_START, PORTAL_ID_START, TOUR_ID_START } from "@/lib/ids";
+import { isTourOnlySector } from "@/lib/partners/business-sectors";
 
 export {
   PORTAL_ID_START,
@@ -21,11 +22,12 @@ type SqlClient = {
   $queryRaw: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<Array<{ value: number | bigint }>>;
   $executeRaw: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<number>;
   partner: {
-    findMany: (args: object) => Promise<Array<{ id: string; sequentialNumber?: number | null; parentPartnerId?: string | null }>>;
+    findMany: (args: object) => Promise<Array<{ id: string; sequentialNumber?: number | null; parentPartnerId?: string | null; companySettings?: unknown }>>;
     findUnique: (args: object) => Promise<{
       id: string;
       sequentialNumber: number | null;
       parentPartnerId?: string | null;
+      companySettings?: unknown;
     } | null>;
     updateMany: (args: object) => Promise<{ count?: number } | unknown>;
     update: (args: object) => Promise<unknown>;
@@ -338,14 +340,20 @@ export async function clearCountryCabinetSequentialNumbers(): Promise<number> {
   }
 }
 
+function tourOnlyRow(row: { companySettings?: unknown }) {
+  const settings = row.companySettings as { businessSectors?: unknown } | null | undefined;
+  return isTourOnlySector(settings?.businessSectors);
+}
+
 /** Assign a unique PRT- code to one partner if missing / legacy (< 1000). */
 export async function ensurePartnerSequentialNumber(partnerId: string): Promise<number | null> {
   try {
     const row = await db.partner.findUnique({
       where: { id: partnerId },
-      select: { id: true, sequentialNumber: true, parentPartnerId: true },
+      select: { id: true, sequentialNumber: true, parentPartnerId: true, companySettings: true },
     });
     if (!row) return null;
+    if (!row.parentPartnerId && tourOnlyRow(row)) return null;
 
     // Clones share the parent PRT — never allocate a new number for a country cabinet.
     if (row.parentPartnerId) {
@@ -395,14 +403,15 @@ export async function backfillSequentialIds() {
   // Country cabinets must keep sequentialNumber null and reuse the parent PRT in the UI.
   await clearCountryCabinetSequentialNumbers();
 
-  const approvedPartners = await db.partner.findMany({
+  const missing = await db.partner.findMany({
     where: {
       parentPartnerId: null,
       OR: [{ sequentialNumber: null }, { sequentialNumber: { lt: PORTAL_ID_START } }],
     },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    select: { id: true },
+    select: { id: true, companySettings: true },
   });
+  const approvedPartners = missing.filter((row) => !tourOnlyRow(row));
 
   if (approvedPartners.length) {
     await db.partner.updateMany({

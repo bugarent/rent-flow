@@ -28,6 +28,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   let user;
   try {
+    const { prisma } = await import("@/lib/prisma");
+    const row = await prisma.partner
+      .findUnique({ where: { id }, select: { id: true, companySettings: true, sequentialNumber: true } })
+      .catch(() => null);
+    if (row) {
+      const { settlePartnerSectorCabinets } = await import("@/lib/server/link-multi-sector-cabinets");
+      await settlePartnerSectorCabinets(row);
+    }
     user = await cabinetUserForPartner(id);
   } catch (error) {
     console.error("[admin/open-cabinet]", id, error);

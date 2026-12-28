@@ -46,9 +46,25 @@ async function resolveFleetSequentialNumber(
  * When an application stored a password, approval creates the cabinet login
  * (vendor user + APPROVED partner) instead of sending a second registration invite.
  * Multi-sector siblings share one email: the first approved row owns userId;
- * later siblings are approved without stealing that link.
+ * later siblings are approved without stealing that link. Once both the car and
+ * the tour half are approved, the car cabinet takes the login and the tour cabinet joins it.
  */
 export async function activatePartnerFromStoredPassword(partnerId: string): Promise<ActivatePartnerLoginResult> {
+  const result = await openPartnerLogin(partnerId);
+  if (result.ok) {
+    const approved = await prisma.partner.findUnique({
+      where: { id: partnerId },
+      select: { id: true, companySettings: true, sequentialNumber: true },
+    });
+    if (approved) {
+      const { settlePartnerSectorCabinets } = await import("@/lib/server/link-multi-sector-cabinets");
+      await settlePartnerSectorCabinets(approved);
+    }
+  }
+  return result;
+}
+
+async function openPartnerLogin(partnerId: string): Promise<ActivatePartnerLoginResult> {
   const partner = await prisma.partner.findUnique({ where: { id: partnerId } });
   if (!partner) return { ok: false, reason: "no-password" };
 
@@ -148,7 +164,8 @@ export async function signInApprovedPartnerWithStoredPassword(email: string, pas
   const partners = await prisma.partner.findMany({
     where: { email: { equals: login, mode: "insensitive" } },
   });
-  const partner = partners.find((row) => partnerCanAccessPortal(row.status));
+  const open = partners.filter((row) => partnerCanAccessPortal(row.status));
+  const partner = open.find((row) => row.userId) || open.find((row) => !row.parentPartnerId) || open[0];
   if (!partner) return null;
 
   const stored = await findStoredPartnerPassword(partner.id, login);

@@ -38,6 +38,12 @@ export function partnerHasSector(raw: unknown, sector: PartnerBusinessSector): b
   return effectiveBusinessSectors(raw).includes(sector);
 }
 
+/** A tour-only partner row: it carries a TOUR number and never a car PRT number. */
+export function isTourOnlySector(raw: unknown): boolean {
+  const sectors = parseBusinessSectors(raw);
+  return sectors.includes("tour") && !sectors.includes("fleet");
+}
+
 /** First (primary) sector on a partner row — each application row should store exactly one. */
 export function primaryBusinessSector(raw: unknown): PartnerBusinessSector {
   return effectiveBusinessSectors(raw)[0] || "fleet";
