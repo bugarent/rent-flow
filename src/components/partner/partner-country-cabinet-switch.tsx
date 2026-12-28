@@ -72,7 +72,7 @@ export function PartnerCountryCabinetSwitch({
   initial?: CabinetSwitchSeed | null;
   initialFresh?: boolean;
 }) {
-  const { locale } = usePartnerLocale();
+  const { locale, dictionary } = usePartnerLocale();
   const t = useMemo(() => {
     if (!tourCabinet) return copyFor(locale);
     return {
@@ -445,7 +445,7 @@ export function PartnerCountryCabinetSwitch({
         }}
         disabled={switching}
         className={cn(
-          "inline-flex h-full min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-2 py-1 text-xs font-extrabold leading-tight text-white shadow-sm ring-1 ring-white/50 hover:brightness-110 md:h-8 md:min-h-0 md:w-auto md:max-w-[15rem] md:justify-start md:gap-1 md:py-0 md:text-[11px]",
+          "inline-flex h-8 w-full min-w-0 items-center justify-center gap-1 rounded-lg px-2 text-xs font-extrabold leading-none whitespace-nowrap text-white shadow-sm ring-1 ring-white/50 hover:brightness-110 md:w-auto md:max-w-[15rem] md:justify-start md:rounded-full md:text-[11px]",
           switching && "opacity-70",
         )}
         style={{ backgroundImage: SWITCH_GRADIENT }}
@@ -453,9 +453,11 @@ export function PartnerCountryCabinetSwitch({
         aria-haspopup="listbox"
         aria-busy={switching}
         title={t.cabinets}
+        aria-label={t.cabinets}
       >
         {triggerIso ? <CountryFlag iso2={triggerIso} className="h-3.5 w-5 shrink-0" /> : null}
-        <span className="min-w-0 md:truncate">{t.cabinets}</span>
+        <span className="min-w-0 truncate leading-normal md:hidden">{dictionary.cabinetSwitch.countries}</span>
+        <span className="hidden min-w-0 truncate leading-normal md:inline">{t.cabinets}</span>
         <ChevronDown className={cn("h-3 w-3 shrink-0 opacity-70 transition", menuOpen && "rotate-180")} />
       </button>
       {menu}

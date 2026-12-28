@@ -1,6 +1,10 @@
 import type { PartnerLocale } from "@/lib/i18n/partner-config";
 import { fillPartnerDictionary, partnerDictionaryExtras } from "@/lib/i18n/partner-dictionary-extra";
 import {
+  partnerCabinetSwitchCopy,
+  type PartnerCabinetSwitchCopy,
+} from "@/lib/i18n/partner-cabinet-switch-copy";
+import {
   partnerUiEn,
   partnerUiKa,
   partnerUiRu,
@@ -13,6 +17,7 @@ export type PartnerDictionary = {
   language: string;
   signOut: string;
   brand: string;
+  cabinetSwitch: PartnerCabinetSwitchCopy;
   nav: {
     dashboard: string;
     fleet: string;
@@ -163,6 +168,7 @@ export type PartnerDictionary = {
 const en: PartnerDictionary = {
   language: "Language",
   signOut: "Sign out",
+  cabinetSwitch: partnerCabinetSwitchCopy.en,
   brand: "Partner Portal",
   nav: {
     dashboard: "Calendar",
@@ -313,6 +319,7 @@ const en: PartnerDictionary = {
 const ka: PartnerDictionary = {
   language: "ენა",
   signOut: "გასვლა",
+  cabinetSwitch: partnerCabinetSwitchCopy.ka,
   brand: "პარტნიორის პორტალი",
   nav: {
     dashboard: "კალენდარი",
@@ -463,6 +470,7 @@ const ka: PartnerDictionary = {
 const ru: PartnerDictionary = {
   language: "Язык",
   signOut: "Выйти",
+  cabinetSwitch: partnerCabinetSwitchCopy.ru,
   brand: "Портал партнёра",
   nav: {
     dashboard: "Календарь",
@@ -618,5 +626,6 @@ export function getPartnerDictionary(locale: PartnerLocale): PartnerDictionary {
   const exact = dictionaries[locale];
   if (exact) return exact;
   const extra = partnerDictionaryExtras[locale];
-  return extra ? fillPartnerDictionary(dictionaries.en, extra) : dictionaries.en;
+  const base = extra ? fillPartnerDictionary(dictionaries.en, extra) : dictionaries.en;
+  return { ...base, cabinetSwitch: partnerCabinetSwitchCopy[locale] ?? partnerCabinetSwitchCopy.en };
 }

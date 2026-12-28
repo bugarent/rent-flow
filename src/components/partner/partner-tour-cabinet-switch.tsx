@@ -12,28 +12,9 @@ import { cn } from "@/lib/utils";
 
 const BEFORE_TOUR_KEY = "rac-cabinet-before-tour";
 
-function copyFor(locale: string) {
-  if (locale === "ka") {
-    return {
-      tours: "ტურების კაბინეტი",
-      cars: "მანქანების კაბინეტი",
-    };
-  }
-  if (locale === "ru") {
-    return {
-      tours: "Кабинет туров",
-      cars: "Кабинет авто",
-    };
-  }
-  return {
-    tours: "Tours cabinet",
-    cars: "Cars cabinet",
-  };
-}
-
 /**
- * After admin approval, sits to the right of the country switcher and opens the tours cabinet.
- * On the tours cabinet it returns to the car cabinet that was open before the switch.
+ * Segmented Fleet | Tours switch shown once the tours cabinet is live.
+ * Going back to Fleet returns to the car cabinet that was open before the switch.
  */
 export function PartnerTourCabinetSwitch({
   className,
@@ -45,8 +26,7 @@ export function PartnerTourCabinetSwitch({
   initial?: CabinetSwitchSeed | null;
   initialFresh?: boolean;
 }) {
-  const { locale } = usePartnerLocale();
-  const t = copyFor(locale);
+  const t = usePartnerLocale().dictionary.cabinetSwitch;
   const [live, setLive] = useState(Boolean(initial?.tourLive));
   const [onTour, setOnTour] = useState(Boolean(initial?.onTourCabinet));
   const [activePartnerId, setActivePartnerId] = useState<string | null>(initial?.activePartnerId ?? null);
@@ -136,35 +116,57 @@ export function PartnerTourCabinetSwitch({
     }
   };
 
-  const label = onTour ? t.cars : t.tours;
+  const tabs = [
+    { id: "fleet", label: t.fleet, Icon: Car, isActive: !onTour, accent: "text-[#2563eb]" },
+    { id: "tours", label: t.tours, Icon: TreePalm, isActive: onTour, accent: "text-[#0d9488]" },
+  ];
 
   return (
     <>
-      {switching ? <RouteLoadingSpinner /> : null}
-      <button
-        type="button"
-        onClick={() => void open()}
-        title={label}
+      <div
+        role="tablist"
+        aria-label={t.label}
+        aria-busy={switching}
+        data-cabinet-tabs
         className={cn(
-          "inline-flex min-h-10 shrink-0 items-center justify-center gap-1 rounded-full px-2 py-1 text-xs font-extrabold leading-tight shadow-sm md:min-h-8 md:whitespace-nowrap md:text-[11px]",
-          onTour
-            ? "text-white ring-1 ring-white/50 hover:brightness-110"
-            : "text-white ring-1 ring-white/50 hover:brightness-110",
+          "inline-flex h-8 min-w-0 items-center gap-0.5 rounded-lg bg-white/15 p-0.5 ring-1 ring-white/30",
           className,
         )}
-        style={
-          onTour
-            ? { backgroundImage: "linear-gradient(90deg, #2563eb 0%, #7c3aed 55%, #db2777 100%)" }
-            : { backgroundImage: "linear-gradient(90deg, #0284c7 0%, #0d9488 52%, #f59e0b 100%)" }
-        }
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+          const index = items.indexOf(document.activeElement as HTMLButtonElement);
+          if (index < 0) return;
+          event.preventDefault();
+          const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+          const forward = (event.key === "ArrowRight") !== rtl;
+          items[(index + (forward ? 1 : items.length - 1)) % items.length]?.focus();
+        }}
       >
-        {onTour ? (
-          <Car className="h-4 w-4 shrink-0" color="#fef9c3" aria-hidden />
-        ) : (
-          <TreePalm className="h-4 w-4 shrink-0" color="#fef9c3" aria-hidden />
-        )}
-        <span className="min-w-0 md:truncate">{label}</span>
-      </button>
+        {tabs.map(({ id, label, Icon, isActive, accent }) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            tabIndex={isActive ? 0 : -1}
+            title={label}
+            onClick={() => {
+              if (!isActive) void open();
+            }}
+            className={cn(
+              "inline-flex h-full min-w-0 flex-auto items-center justify-center gap-1 rounded-md px-2 text-xs leading-none whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-300 md:px-1.5 md:text-[11px]",
+              isActive
+                ? "cursor-default bg-white font-extrabold text-[#0b1f4b] shadow-md"
+                : "font-semibold text-white/80 hover:bg-white/10 hover:text-white",
+            )}
+          >
+            <Icon className={cn("h-3.5 w-3.5 shrink-0", isActive && accent)} aria-hidden />
+            <span className="min-w-0 truncate leading-normal whitespace-nowrap">{label}</span>
+          </button>
+        ))}
+      </div>
+      {switching ? <RouteLoadingSpinner /> : null}
     </>
   );
 }

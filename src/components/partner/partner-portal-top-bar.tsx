@@ -342,11 +342,11 @@ export function PartnerPortalTopBar({
       </nav>
 
       {/* One switch only — after Integration on desktop, on its own row on mobile (no duplicate overlays). */}
-      <div className="order-last flex w-full min-w-0 items-stretch gap-1.5 empty:hidden md:order-none md:w-auto md:shrink-0 md:items-center md:gap-1">
+      <div className="order-last flex w-full min-w-0 flex-nowrap items-center gap-1.5 empty:hidden md:order-none md:w-auto md:shrink-0 md:gap-1">
         {tourCabinet || switchSeed?.onTourCabinet ? null : (
           <PartnerCountryCabinetSwitch
             variant={dark ? "dark" : "light"}
-            className="min-w-0 flex-1 md:ms-0.5 md:flex-none md:shrink-0"
+            className="order-2 min-w-0 flex-1 md:order-none md:ms-0.5 md:flex-none md:shrink-0"
             tourCabinet={tourCabinet}
             initial={switchSeed}
             initialFresh={Boolean(cabinetSwitches?.fresh)}
@@ -354,7 +354,7 @@ export function PartnerPortalTopBar({
         )}
         <PartnerTourCabinetSwitch
           variant={dark ? "dark" : "light"}
-          className="min-w-0 flex-1 md:ms-0.5 md:flex-none md:shrink-0"
+          className="order-1 max-w-full min-w-0 shrink-0 md:order-none md:ms-0.5"
           initial={switchSeed}
           initialFresh={Boolean(cabinetSwitches?.fresh)}
         />
