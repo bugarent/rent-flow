@@ -249,9 +249,12 @@ export async function listPartnerActiveTours(partnerCode: string): Promise<Partn
 
 /** Catalog tours plus this partner's published tour listings that still live on a car row. */
 export async function listPartnerCabinetTours(partnerId: string, partnerCode: string): Promise<PartnerCabinetTour[]> {
-  const listed = await listPartnerActiveTours(partnerCode);
-  const { listUnclaimedPartnerCarTours } = await import("@/lib/server/tour-car-listings");
-  const extras = await listUnclaimedPartnerCarTours(partnerId, partnerCode);
+  const [listed, extras] = await Promise.all([
+    listPartnerActiveTours(partnerCode),
+    import("@/lib/server/tour-car-listings").then(({ listUnclaimedPartnerCarTours }) =>
+      listUnclaimedPartnerCarTours(partnerId, partnerCode),
+    ),
+  ]);
   const seen = new Set(listed.map((tour) => tour.slug));
   return [
     ...listed,

@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { CardImage } from "@/components/ui/site-image";
 import type { AdminTourCard, FleetTourCabinetView } from "@/lib/admin/admin-tour-card";
 import { uiText } from "@/lib/i18n/ui-text";
@@ -8,24 +7,17 @@ import { uiText } from "@/lib/i18n/ui-text";
 type Locale = Parameters<typeof uiText>[0];
 
 /** Loads the tours cabinet of a car partner. Null when that partner has none switched on. */
-export function useFleetTourCabinet(partnerId: string, enabled: boolean): FleetTourCabinetView | null {
-  const [loaded, setLoaded] = useState<{ id: string; cabinet: FleetTourCabinetView | null } | null>(null);
-
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    fetch(`/api/admin/partners/${encodeURIComponent(partnerId)}/tour-cabinet`, { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : { cabinet: null }))
-      .then((data: { cabinet?: FleetTourCabinetView | null }) => {
-        if (!cancelled) setLoaded({ id: partnerId, cabinet: data.cabinet || null });
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [partnerId, enabled]);
-
-  return enabled && loaded?.id === partnerId ? loaded.cabinet : null;
+export async function fetchFleetTourCabinet(partnerId: string): Promise<FleetTourCabinetView | null> {
+  try {
+    const res = await fetch(`/api/admin/partners/${encodeURIComponent(partnerId)}/tour-cabinet`, {
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { cabinet?: FleetTourCabinetView | null };
+    return data.cabinet || null;
+  } catch {
+    return null;
+  }
 }
 
 export function AdminPartnerTourCards({ tours, locale }: { tours: AdminTourCard[]; locale: Locale }) {

@@ -152,6 +152,32 @@ async function migrateTourReviewScoresToTen() {
   });
 }
 
+/** One round trip instead of every migration statement when the schema is already up to date. */
+async function tourSchemaIsCurrent(): Promise<boolean> {
+  try {
+    const rows = await prisma.$queryRawUnsafe<{ columns: number; flags: string | null }[]>(
+      `SELECT
+        (SELECT count(*)::int FROM information_schema.columns
+          WHERE table_schema = 'public' AND (
+            (table_name = 'tour_listings' AND column_name IN ('published', 'rejectionNote', 'guestChoosesTime')) OR
+            (table_name = 'tour_bookings' AND column_name IN ('cancelReason', 'ticketsEur', 'startPriceEur',
+              'partnerDiscountPercent', 'siteDiscountPercent', 'depositPercent', 'onlineEur', 'cashDueEur',
+              'paymentStatus', 'paymentOrderId', 'paymentAuthId', 'paymentHeldAt', 'reviewToken',
+              'reviewInviteSentAt', 'reviewSubmittedAt')) OR
+            (table_name = 'tour_reviews' AND column_name IN ('photoUrls', 'partnerId', 'partnerCode', 'bookingId'))
+          )) AS columns,
+        to_regclass('public.tour_schema_flags')::text AS flags`,
+    );
+    if (rows[0]?.columns !== 22 || !rows[0]?.flags) return false;
+    const flag = await prisma.$queryRawUnsafe<{ value: string }[]>(
+      `SELECT "value" FROM "tour_schema_flags" WHERE "key" = 'tourReviewScoreScale'`,
+    );
+    return flag[0]?.value === "10";
+  } catch {
+    return false;
+  }
+}
+
 /** Create tour tables without `prisma db push`, which would drop the raw HostedFile table. */
 export function ensureTourTables(): Promise<void> {
   if (!ready) {
@@ -159,6 +185,7 @@ export function ensureTourTables(): Promise<void> {
       const found = await prisma.$queryRawUnsafe<{ listings: string | null; bookings: string | null }[]>(
         `SELECT to_regclass('public.tour_listings')::text AS listings, to_regclass('public.tour_bookings')::text AS bookings`,
       );
+      if (found[0]?.listings && found[0]?.bookings && (await tourSchemaIsCurrent())) return;
       if (!found[0]?.listings || !found[0]?.bookings) {
         const tables = [STATEMENTS[0], STATEMENTS[4]];
         const indexes = STATEMENTS.filter((_, index) => index !== 0 && index !== 4);

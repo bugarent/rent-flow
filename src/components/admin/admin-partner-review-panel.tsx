@@ -26,8 +26,8 @@ import { adminBackLabel, uiText, type AdminBackTarget } from "@/lib/i18n/ui-text
 import { ADMIN_BASE } from "@/lib/routes";
 import { displayImageUrl } from "@/lib/media/display-image";
 import { SiteImage } from "@/components/ui/site-image";
-import { AdminPartnerTourCards, useFleetTourCabinet } from "@/components/admin/admin-partner-tour-cards";
-import type { AdminTourCard } from "@/lib/admin/admin-tour-card";
+import { AdminPartnerTourCards, fetchFleetTourCabinet } from "@/components/admin/admin-partner-tour-cards";
+import type { AdminTourCard, FleetTourCabinetView } from "@/lib/admin/admin-tour-card";
 import { cn } from "@/lib/utils";
 import { ListingModerationActions } from "@/components/admin/listing-moderation-actions";
 import { AdminTourPartnerMainForm } from "@/components/admin/admin-tour-partner-main-form";
@@ -416,11 +416,7 @@ export function AdminPartnerReviewPanel({
   const [note, setNote] = useState("");
   const [tab, setTab] = useState<"main" | "cars" | "tours">(initialTab);
   const [partnerTours, setPartnerTours] = useState<AdminTourCard[]>([]);
-  const fleetTourCabinet = useFleetTourCabinet(
-    partnerId,
-    Boolean(detail) &&
-      primaryBusinessSector(parseBusinessSectors(detail?.companySettings?.businessSectors)) !== "tour",
-  );
+  const [fleetTourCabinet, setFleetTourCabinet] = useState<FleetTourCabinetView | null>(null);
   const [catalogLocations, setCatalogLocations] = useState<CatalogLocation[]>([]);
   const [addCountryIso2, setAddCountryIso2] = useState("");
 
@@ -615,9 +611,16 @@ export function AdminPartnerReviewPanel({
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/partners/${encodeURIComponent(partnerId)}`);
-      const data = await res.json();
+      // Both load together so the tours tab is there on the first paint.
+      const [{ res, data }, cabinet] = await Promise.all([
+        fetch(`/api/admin/partners/${encodeURIComponent(partnerId)}`).then(async (res) => ({
+          res,
+          data: await res.json(),
+        })),
+        fetchFleetTourCabinet(partnerId),
+      ]);
       if (!res.ok) throw new Error(data.error || "Failed to load");
+      setFleetTourCabinet(cabinet);
       applyDetail(data as Detail);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Failed to load");
@@ -1037,7 +1040,7 @@ export function AdminPartnerReviewPanel({
               </span>
             ) : null}
           </button>
-          {fleetTourCabinet ? (
+          {fleetTourCabinet && !isTourPartner ? (
             <button
               type="button"
               onClick={() => setTab("tours")}
