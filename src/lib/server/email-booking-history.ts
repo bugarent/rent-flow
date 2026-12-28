@@ -13,7 +13,6 @@ import {
 } from "@/lib/server/custom-booking-chat-store";
 import { listFileBookingsByEmail } from "@/lib/server/customer-bookings-store";
 import { isDbOfflineError } from "@/lib/server/db-errors";
-import { purgeExpiredBookings } from "@/lib/server/purge-expired-bookings";
 import {
   isBookingVisibleBeforePaymentGate,
   prismaExcludeUnpaidOnlineCheckout,
@@ -31,8 +30,6 @@ function guestBooking(detail: BookingInfoDetailPayload, createdAt: string) {
 }
 
 export async function loadEmailBookingHistory(input: { email: string; bookingNumber: string }) {
-  await purgeExpiredBookings({ force: true });
-
   const email = input.email.trim().toLowerCase();
   const parsed = parseBookingRef(input.bookingNumber);
   if (!email || parsed == null) return { ok: false as const, reason: "invalid" as const };

@@ -569,7 +569,7 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       bookingNumber: "Booking number",
       bookingEmailHint: "Use the email saved with your booking",
       retentionNotice:
-        "Booking information is kept for 30 days from the rental start date, then deleted automatically. If you book in advance, those 30 days start on the start date and the booking stays searchable here until then.",
+        "You can look up your booking here until 30 days after the rental start date. If you book in advance, those 30 days start on the start date.",
       bookingsWindowTitle: "Your bookings",
       bookingsNotFound: "No booking was found for this email and booking number.",
       viewDetails: "View details",
@@ -976,7 +976,7 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       bookingNumber: "ჯავშნის ნომერი",
       bookingEmailHint: "ჩაწერეთ ჯავშნისას გამოყენებული ელფოსტა",
       retentionNotice:
-        "ჯავშნის ინფორმაცია ინახება დაწყების დღიდან 30 დღე, შემდეგ ავტომატურად იშლება. წინასწარ დაჯავშნისას ათვლა იწყება დაწყების დღეს და მანამდე ინფორმაცია აქ იძებნება.",
+        "ჯავშნის ინფორმაცია აქ იძებნება ქირაობის დაწყებიდან 30 დღის განმავლობაში. წინასწარ დაჯავშნისას ათვლა იწყება დაწყების დღეს.",
       bookingsWindowTitle: "თქვენი ჯავშნები",
       bookingsNotFound: "ამ ელფოსტითა და ჯავშნის ნომრით ჯავშანი ვერ მოიძებნა.",
       viewDetails: "დეტალების ნახვა",
@@ -1383,7 +1383,7 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       bookingNumber: "Номер бронирования",
       bookingEmailHint: "Укажите почту, сохранённую при бронировании",
       retentionNotice:
-        "Информация о бронировании хранится 30 дней с даты начала аренды, затем удаляется автоматически. Если бронь сделана заранее, отсчёт начинается в день начала и до этого бронь можно найти здесь.",
+        "Информацию о бронировании можно найти здесь в течение 30 дней с даты начала аренды. Если бронь сделана заранее, отсчёт начинается в день начала.",
       bookingsWindowTitle: "Ваши бронирования",
       bookingsNotFound: "Бронирование с этой почтой и номером не найдено.",
       viewDetails: "Подробнее",
@@ -1790,7 +1790,7 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       bookingNumber: "Numéro de réservation",
       bookingEmailHint: "Indiquez l’e-mail enregistré lors de la réservation",
       retentionNotice:
-        "Les informations de réservation sont conservées 30 jours à partir du début de la location, puis supprimées automatiquement. En cas de réservation à l’avance, le décompte commence ce jour-là et la réservation reste consultable ici jusque-là.",
+        "Votre réservation reste consultable ici pendant 30 jours à partir du début de la location. En cas de réservation à l’avance, le décompte commence ce jour-là.",
       bookingsWindowTitle: "Vos réservations",
       bookingsNotFound: "Aucune réservation ne correspond à cet e-mail et à ce numéro.",
       viewDetails: "Voir les détails",
@@ -2197,7 +2197,7 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       bookingNumber: "Buchungsnummer",
       bookingEmailHint: "E-Mail-Adresse aus der Buchung verwenden",
       retentionNotice:
-        "Buchungsdaten werden 30 Tage ab dem Mietbeginn gespeichert und danach automatisch gelöscht. Bei einer früheren Buchung beginnt die Frist am Starttag; bis dahin bleibt die Buchung hier auffindbar.",
+        "Ihre Buchung ist hier bis 30 Tage nach dem Mietbeginn auffindbar. Bei einer früheren Buchung beginnt die Frist am Starttag.",
       bookingsWindowTitle: "Ihre Buchungen",
       bookingsNotFound: "Zu dieser E-Mail und Buchungsnummer wurde keine Buchung gefunden.",
       viewDetails: "Details ansehen",
@@ -2604,7 +2604,7 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       bookingNumber: "Numer rezerwacji",
       bookingEmailHint: "Podaj e-mail zapisany przy rezerwacji",
       retentionNotice:
-        "Informacje o rezerwacji są przechowywane przez 30 dni od dnia rozpoczęcia wynajmu, a potem usuwane automatycznie. Przy wcześniejszej rezerwacji odliczanie zaczyna się w dniu startu i do tego czasu rezerwację można tu znaleźć.",
+        "Rezerwację można tu znaleźć przez 30 dni od dnia rozpoczęcia wynajmu. Przy wcześniejszej rezerwacji odliczanie zaczyna się w dniu startu.",
       bookingsWindowTitle: "Twoje rezerwacje",
       bookingsNotFound: "Nie znaleziono rezerwacji dla tego e-maila i numeru.",
       viewDetails: "Zobacz szczegóły",
@@ -3010,7 +3010,7 @@ export const dictionaries: Partial<Record<Locale, Dictionary>> & { en: Dictionar
       bookingNumber: "رقم الحجز",
       bookingEmailHint: "أدخل البريد المسجّل عند الحجز",
       retentionNotice:
-        "تُحفظ معلومات الحجز لمدة 30 يومًا من تاريخ بدء الإيجار، ثم تُحذف تلقائيًا. إذا تم الحجز مسبقًا، يبدأ العد من يوم البدء ويبقى الحجز قابلاً للبحث هنا حتى ذلك الحين.",
+        "يمكنك البحث عن حجزك هنا لمدة 30 يومًا من تاريخ بدء الإيجار. إذا تم الحجز مسبقًا، يبدأ العد من يوم البدء.",
       bookingsWindowTitle: "حجوزاتك",
       bookingsNotFound: "لم يُعثر على حجز بهذا البريد ورقم الحجز.",
       viewDetails: "عرض التفاصيل",

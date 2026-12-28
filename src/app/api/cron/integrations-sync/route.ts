@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { listDueIntegrations } from "@/lib/integrations/repository";
 import { pullAvailability, pullFleet } from "@/lib/integrations/sync-engine";
-import { purgeExpiredBookings } from "@/lib/server/purge-expired-bookings";
 function authorizeCron(req: Request) {
   const secret = process.env.CRON_SECRET || process.env.INTEGRATIONS_CRON_SECRET;
   if (!secret) return process.env.NODE_ENV !== "production";
@@ -14,11 +13,6 @@ export async function POST(req: Request) {
   if (!authorizeCron(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-
-  const retention = await purgeExpiredBookings().catch((error) => {
-    console.warn("[cron] booking retention", error);
-    return { removed: 0 };
-  });
 
   // Best-effort daily FX refresh when this worker also runs (primary schedule: /api/cron/fx-rates).
   const fx = await import("@/lib/server/fx-rates-sync")
@@ -61,7 +55,6 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     processed: results.length,
-    expiredBookingsRemoved: retention.removed,
     fx,
     channelFeeds,
     tourReviewInvites,
