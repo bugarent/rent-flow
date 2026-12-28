@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Copy } from "lucide-react";
 import {
   PartnerCountryCabinetForm,
   type CountryCabinetPrefill,
@@ -96,11 +97,17 @@ export function PersonalInfoCountryNav({
             "font-extrabold shadow-sm",
             pending.length
               ? "bg-[#eab308] text-[#713f12] hover:bg-[#ca8a04]"
-              : "bg-[#28a745] text-white hover:bg-[#23923d]",
+              : "text-white ring-1 ring-white/50 hover:brightness-110",
           )}
+          style={
+            pending.length
+              ? undefined
+              : { backgroundImage: "linear-gradient(90deg, #7c3aed 0%, #db2777 55%, #f97316 100%)" }
+          }
           title={t.clone}
           aria-busy={pending.length > 0}
         >
+          <Copy className="h-3.5 w-3.5 shrink-0" aria-hidden />
           <span className="hidden sm:inline">{t.clone}</span>
           <span className="sm:hidden">{t.cloneShort}</span>
           {pending.length ? (

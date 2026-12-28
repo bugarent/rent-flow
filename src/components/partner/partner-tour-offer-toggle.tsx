@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import { PartnerTourOfferOffDialog } from "@/components/partner/partner-tour-offer-off-dialog";
 import { cn } from "@/lib/utils";
 
 type TourOfferState = {
@@ -45,6 +46,8 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
   const t = copyFor(locale);
   const [state, setState] = useState<TourOfferState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmingOff, setConfirmingOff] = useState(false);
+  const closeConfirm = useCallback(() => setConfirmingOff(false), []);
 
   const reload = useCallback(() => {
     fetch("/api/partners/tour-cabinet", { cache: "no-store" })
@@ -94,40 +97,52 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
   };
 
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={t.label}
-      title={title}
-      disabled={busy}
-      onClick={() => void toggle()}
-      className={cn(
-        "inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-extrabold whitespace-nowrap shadow-sm disabled:opacity-60 sm:min-h-9 sm:flex-none sm:shrink-0 sm:text-[11px]",
-        pending
-          ? "bg-[#eab308] text-[#713f12] hover:bg-[#ca8a04]"
-          : on
-            ? "bg-[#28a745] text-white hover:bg-[#23923d]"
-            : "bg-[#dc2626] text-white hover:bg-[#b91c1c]",
-        className,
-      )}
-    >
-      <span
-        aria-hidden
+    <>
+      {confirmingOff ? (
+        <PartnerTourOfferOffDialog
+          locale={locale}
+          onCancel={closeConfirm}
+          onConfirm={() => {
+            setConfirmingOff(false);
+            void toggle();
+          }}
+        />
+      ) : null}
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label={t.label}
+        title={title}
+        disabled={busy}
+        onClick={() => (on ? setConfirmingOff(true) : void toggle())}
         className={cn(
-          "relative h-4 w-7 shrink-0 rounded-full transition-colors",
-          on ? "bg-white/35" : "bg-black/25",
+          "inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-extrabold whitespace-nowrap shadow-sm disabled:opacity-60 sm:min-h-9 sm:flex-none sm:shrink-0 sm:text-[11px]",
+          pending
+            ? "bg-[#eab308] text-[#713f12] hover:bg-[#ca8a04]"
+            : on
+              ? "bg-[#28a745] text-white hover:bg-[#23923d]"
+              : "bg-[#dc2626] text-white hover:bg-[#b91c1c]",
+          className,
         )}
       >
         <span
+          aria-hidden
           className={cn(
-            "absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-[inset-inline-start]",
-            on ? "start-3.5" : "start-0.5",
+            "relative h-4 w-7 shrink-0 rounded-full transition-colors",
+            on ? "bg-white/35" : "bg-black/25",
           )}
-        />
-      </span>
-      <span className="min-w-0 truncate">{t.label}</span>
-      {pending ? <span className="hidden md:inline font-bold">· {t.pending}</span> : null}
-    </button>
+        >
+          <span
+            className={cn(
+              "absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-[inset-inline-start]",
+              on ? "start-3.5" : "start-0.5",
+            )}
+          />
+        </span>
+        <span className="min-w-0 truncate">{t.label}</span>
+        {pending ? <span className="hidden md:inline font-bold">· {t.pending}</span> : null}
+      </button>
+    </>
   );
 }

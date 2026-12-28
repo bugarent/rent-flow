@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { ResidenceCountrySelect } from "@/components/cars/residence-country-select";
 import { PhoneMessengerIcons } from "@/components/partner/phone-messenger-icons";
@@ -328,7 +329,8 @@ export function PartnerCountryCabinetForm({
     }
   };
 
-  return (
+  // Portaled to body: the blurred sticky header would otherwise trap this fixed overlay.
+  return createPortal(
     <div
       className="fixed inset-0 z-[230] flex items-end justify-center bg-black/45 sm:items-center sm:p-4"
       role="dialog"
@@ -603,7 +605,8 @@ export function PartnerCountryCabinetForm({
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
