@@ -1,42 +1,37 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { PartnerTourOfferOffDialog } from "@/components/partner/partner-tour-offer-off-dialog";
+import { useTourOfferSeed } from "@/components/partner/tour-offer-seed-context";
+import type { TourOfferState } from "@/lib/partners/tour-offer-state";
 import { cn } from "@/lib/utils";
 
-type TourOfferState = {
-  canRequest: boolean;
-  status: string | null;
-  enabled: boolean;
-  live: boolean;
-};
+/** Latest state for a rendered seed, so a cached back-navigation does not show an old value. */
+const latestBySeed = new WeakMap<TourOfferState>();
 
 function copyFor(locale: string) {
   if (locale === "ka") {
     return {
-      label: "ტურის შეთავაზება",
+      on: "ტურის შეთავაზება ჩართულია",
+      off: "ტურის შეთავაზება გამორთულია",
       pending: "მოდერაციაზე",
       rejected: "უარყოფილია — ჩართეთ თავიდან",
-      on: "ჩართული",
-      off: "გამორთული",
     };
   }
   if (locale === "ru") {
     return {
-      label: "Предложение туров",
+      on: "Предложение туров включено",
+      off: "Предложение туров выключено",
       pending: "на модерации",
       rejected: "отклонено — включите снова",
-      on: "вкл.",
-      off: "выкл.",
     };
   }
   return {
-    label: "Tour offer",
+    on: "Tour offer is on",
+    off: "Tour offer is off",
     pending: "in moderation",
     rejected: "rejected — turn on again",
-    on: "on",
-    off: "off",
   };
 }
 
@@ -44,17 +39,30 @@ function copyFor(locale: string) {
 export function PartnerTourOfferToggle({ className }: { className?: string }) {
   const { locale } = usePartnerLocale();
   const t = copyFor(locale);
-  const [state, setState] = useState<TourOfferState | null>(null);
+  const seed = useTourOfferSeed();
+  const [state, setState] = useState<TourOfferState | null>(() =>
+    seed ? (latestBySeed.get(seed) ?? seed) : null,
+  );
   const [busy, setBusy] = useState(false);
   const [confirmingOff, setConfirmingOff] = useState(false);
   const closeConfirm = useCallback(() => setConfirmingOff(false), []);
+  const requestRef = useRef(0);
+
+  const apply = useCallback(
+    (next: TourOfferState) => {
+      if (seed) latestBySeed.set(seed, next);
+      setState(next);
+    },
+    [seed],
+  );
 
   const reload = useCallback(() => {
+    const request = ++requestRef.current;
     fetch("/api/partners/tour-cabinet", { cache: "no-store" })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) return;
-        setState({
+        if (!res.ok || request !== requestRef.current) return;
+        apply({
           canRequest: Boolean(data.canRequest),
           status: typeof data.status === "string" ? data.status : null,
           enabled: Boolean(data.enabled),
@@ -64,7 +72,7 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
       .catch(() => {
         /* keep last */
       });
-  }, []);
+  }, [apply]);
 
   useEffect(() => {
     reload();
@@ -74,15 +82,17 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
 
   const pending = state.status === "PENDING";
   const on = pending || state.live;
+  const label = on ? t.on : t.off;
   const title = pending
-    ? `${t.label} — ${t.pending}`
+    ? `${label} — ${t.pending}`
     : state.status === "REJECTED"
-      ? `${t.label} — ${t.rejected}`
-      : `${t.label} — ${on ? t.on : t.off}`;
+      ? `${label} — ${t.rejected}`
+      : label;
 
   const toggle = async () => {
     if (busy) return;
     setBusy(true);
+    requestRef.current += 1;
     try {
       const res = await fetch("/api/partners/tour-cabinet", {
         method: "POST",
@@ -90,7 +100,19 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
         body: JSON.stringify({ enabled: !on }),
         cache: "no-store",
       });
-      if (res.ok) reload();
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data && typeof data.live === "boolean") {
+          apply({
+            canRequest: true,
+            status: typeof data.status === "string" ? data.status : null,
+            enabled: Boolean(data.enabled),
+            live: data.live,
+          });
+        } else {
+          reload();
+        }
+      }
     } finally {
       setBusy(false);
     }
@@ -112,12 +134,12 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
         type="button"
         role="switch"
         aria-checked={on}
-        aria-label={t.label}
+        aria-label={label}
         title={title}
         disabled={busy}
         onClick={() => (on ? setConfirmingOff(true) : void toggle())}
         className={cn(
-          "inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-extrabold whitespace-nowrap shadow-sm disabled:opacity-60 sm:min-h-9 sm:flex-none sm:shrink-0 sm:text-[11px]",
+          "inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs leading-tight font-extrabold shadow-sm disabled:opacity-60 sm:min-h-9 sm:flex-none sm:shrink-0 sm:text-[11px] sm:whitespace-nowrap",
           pending
             ? "bg-[#eab308] text-[#713f12] hover:bg-[#ca8a04]"
             : on
@@ -140,7 +162,7 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
             )}
           />
         </span>
-        <span className="min-w-0 truncate">{t.label}</span>
+        <span className="min-w-0 text-center break-words">{label}</span>
         {pending ? <span className="hidden md:inline font-bold">· {t.pending}</span> : null}
       </button>
     </>

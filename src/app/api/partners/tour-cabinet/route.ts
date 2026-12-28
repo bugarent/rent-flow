@@ -1,48 +1,21 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePartnerApi } from "@/lib/auth/sessions";
-import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { tourCabinetIsLive } from "@/lib/partners/tour-cabinet";
 import { resolveActivePartner, resolveRootPartner } from "@/lib/server/active-partner";
-import {
-  readCompanySettingsFile,
-  resolveCompanySettings,
-} from "@/lib/server/partner-company-settings-store";
-import { LOCAL_PARTNER_ID } from "@/lib/auth/local-partner-store";
+import { rootIsFleet } from "@/lib/server/tour-offer-state";
 import {
   cancelPendingTourCabinet,
   getTourCabinetForParent,
   requestTourCabinet,
   setTourCabinetEnabled,
 } from "@/lib/server/partner-tour-cabinets-store";
-import { prisma } from "@/lib/prisma";
-import { isDbOfflineError } from "@/lib/server/db-errors";
 
 export const dynamic = "force-dynamic";
 
 const bodySchema = z.object({
   enabled: z.boolean(),
 });
-
-async function rootIsFleet(rootId: string): Promise<boolean> {
-  try {
-    const partner = await prisma.partner.findUnique({
-      where: { id: rootId },
-      select: { id: true, companySettings: true, companyName: true, email: true, phone: true },
-    });
-    if (partner) {
-      const settings = await resolveCompanySettings(partner);
-      return primaryBusinessSector(settings.businessSectors) !== "tour";
-    }
-  } catch (error) {
-    if (!isDbOfflineError(error)) throw error;
-  }
-
-  const file = await readCompanySettingsFile(rootId).catch(() => null);
-  if (file) return primaryBusinessSector(file.businessSectors) !== "tour";
-  // Local / file fleet cabinets have no Prisma row until they are saved online.
-  return rootId === LOCAL_PARTNER_ID || rootId.startsWith("file-partner-");
-}
 
 export async function GET() {
   const session = await requirePartnerApi();

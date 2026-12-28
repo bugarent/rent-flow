@@ -16,6 +16,8 @@ import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { ensurePartnerSequentialNumber } from "@/lib/sequential-ids";
 import { LOCAL_PARTNER_ID, loadLocalPartner } from "@/lib/auth/local-partner-store";
 import { resolveActivePartner, resolveRootPartner } from "@/lib/server/active-partner";
+import { loadTourOfferSeed } from "@/lib/server/tour-offer-state";
+import { TourOfferSeedProvider } from "@/components/partner/tour-offer-seed-context";
 
 export default async function PartnerPersonalInfoPage() {
   const session = await requirePartner();
@@ -33,12 +35,17 @@ export default async function PartnerPersonalInfoPage() {
   let catalogCountries: Array<{ iso2: string; name: string; hoverRegion: "Europe" | "Asia" }> = [];
   let fxRates = defaultFxRates();
 
+  const rootPromise = resolveRootPartner(session.user.id, session.user.email).catch(() => null);
+  // Loaded with the page so the tour offer switch renders on first paint.
+  const tourOfferPromise = rootPromise
+    .then((root) => (root ? loadTourOfferSeed(root.id) : null))
+    .catch(() => null);
   const [fxResult, countriesResult, rootRef, activeRef] = await Promise.all([
     getFxRates().catch(() => defaultFxRates()),
     listPartnerOperatingCountries().catch(
       () => [] as Array<{ iso2: string; name: string; hoverRegion: "Europe" | "Asia" }>,
     ),
-    resolveRootPartner(session.user.id, session.user.email).catch(() => null),
+    rootPromise,
     resolveActivePartner(session.user.id, session.user.email).catch(() => null),
   ]);
   fxRates = fxResult;
@@ -135,17 +142,21 @@ export default async function PartnerPersonalInfoPage() {
     partnerCode = formatTourCode(settings.tourSequentialNumber);
   }
 
+  const tourOffer = await tourOfferPromise;
+
   return (
-    <PartnerPersonalInfoForm
-      initial={settings}
-      catalogCountries={catalogCountries}
-      countriesEditable={countriesEditable}
-      countriesEditUnlockUntil={countriesEditUnlockUntil}
-      partnerStatus={partnerStatus}
-      pendingRemoderation={pendingRemoderation}
-      partnerCode={partnerCode}
-      fxRates={fxRates}
-      lastAdminNote={lastAdminNote}
-    />
+    <TourOfferSeedProvider seed={tourOffer}>
+      <PartnerPersonalInfoForm
+        initial={settings}
+        catalogCountries={catalogCountries}
+        countriesEditable={countriesEditable}
+        countriesEditUnlockUntil={countriesEditUnlockUntil}
+        partnerStatus={partnerStatus}
+        pendingRemoderation={pendingRemoderation}
+        partnerCode={partnerCode}
+        fxRates={fxRates}
+        lastAdminNote={lastAdminNote}
+      />
+    </TourOfferSeedProvider>
   );
 }
