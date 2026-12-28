@@ -14,7 +14,8 @@ import type { DedicatedTour, TourTicketOption } from "@/lib/tours/dedicated-cata
 import type { TourLocationChoice } from "@/lib/tours/tour-location-options";
 import { PARTNER_BASE } from "@/lib/routes";
 import { prepareListingPhoto } from "@/lib/files/compress-image";
-import { tourCardSrc } from "@/lib/tours/tour-card-src";
+import { TourPhotoUploader } from "@/components/partner/tour-photo-uploader";
+import { tourPhotoCopy } from "@/lib/tours/tour-photo-copy";
 
 const fieldClass =
   "w-full min-h-11 rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#5b4a8a]";
@@ -79,13 +80,13 @@ export function TourListingEditor({
 
   const patch = (partial: Partial<DedicatedTour>) => setTour((prev) => ({ ...prev, ...partial }));
 
-  const upload = async (files: FileList | null) => {
-    if (!files?.length) return;
+  const upload = async (files: File[]) => {
+    if (!files.length) return;
     setBusy(true);
     setError("");
+    const urls = [...tour.imageUrls];
     try {
-      const urls = [...tour.imageUrls];
-      for (const file of Array.from(files).slice(0, 8 - urls.length)) {
+      for (const file of files.slice(0, 8 - urls.length)) {
         const body = new FormData();
         body.append("file", await prepareListingPhoto(file));
         body.append("kind", "listing");
@@ -94,10 +95,10 @@ export function TourListingEditor({
         if (!res.ok || !data.url) throw new Error(typeof data.error === "string" ? data.error : tourUi(locale, "Upload failed", "ატვირთვა ვერ მოხერხდა", "Не удалось загрузить"));
         urls.push(String(data.url));
       }
-      patch({ imageUrls: urls });
     } catch (err) {
       setError(tourApiError(locale, err instanceof Error ? err.message : "", tourUi(locale, "Upload failed", "ატვირთვა ვერ მოხერხდა", "Не удалось загрузить")));
     } finally {
+      patch({ imageUrls: urls });
       setBusy(false);
     }
   };
@@ -128,6 +129,10 @@ export function TourListingEditor({
 
   const save = async () => {
     setError("");
+    if (!tour.imageUrls.length && (!initial.slug || initial.imageUrls.length)) {
+      setError(tourPhotoCopy(locale).required);
+      return;
+    }
     setBusy(true);
     try {
       const payload = withTicketDefaults(
@@ -399,21 +404,14 @@ export function TourListingEditor({
         </button>
       </section>
 
-      <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
-        <h2 className="text-base font-extrabold text-[#0b1f4b]">{tourUi(locale, "Photos", "ფოტოები", "Фото")}</h2>
-        <input type="file" accept="image/*" multiple className="block w-full text-sm" onChange={(event) => void upload(event.target.files)} />
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {tour.imageUrls.map((url) => (
-            <li key={url} className="min-w-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={tourCardSrc(url)} alt={tour.title || tourUi(locale, "Tour photo", "ტურის ფოტო", "Фото тура")} className="aspect-[16/10] w-full rounded-lg object-cover" />
-              <button type="button" className="mt-1 min-h-11 text-sm font-bold text-red-700" onClick={() => patch({ imageUrls: tour.imageUrls.filter((item) => item !== url) })}>
-                {tourUi(locale, "Remove", "წაშლა", "Удалить")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <TourPhotoUploader
+        locale={locale}
+        urls={tour.imageUrls}
+        alt={tour.title}
+        disabled={busy}
+        onUpload={upload}
+        onRemove={(url) => patch({ imageUrls: tour.imageUrls.filter((item) => item !== url) })}
+      />
 
       {error ? <p className="text-sm font-semibold text-red-700">{error}</p> : null}
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">

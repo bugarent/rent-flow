@@ -450,6 +450,7 @@ export function emptyDedicatedTour(locationId = "tbilisi"): DedicatedTour {
   );
   return {
     ...tour,
+    imageUrls: [],
     description: "",
     additionalInfo: "",
     languages: ["English"],

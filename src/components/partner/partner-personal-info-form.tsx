@@ -1044,7 +1044,7 @@ export function PartnerPersonalInfoForm({
               </button>
             ))}
           </nav>
-          {!isAdminReview ? (
+          {!isAdminReview && !isTourCabinet ? (
             <PersonalInfoCountryNav
               tourCabinet={isTourCabinet}
               className="w-full shrink-0 pb-1 sm:w-auto sm:border-s sm:border-black/15 sm:pb-0 sm:ps-1.5"
