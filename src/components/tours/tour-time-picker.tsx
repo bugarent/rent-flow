@@ -14,7 +14,7 @@ function pad2(value: number) {
 }
 
 function cellClass(active: boolean) {
-  return `min-h-10 rounded-lg text-sm font-bold tabular-nums transition-colors ${
+  return `min-h-10 rounded-lg text-sm font-bold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
     active ? "bg-[#0b1f4b] text-white" : "bg-slate-100 text-slate-800 hover:bg-slate-200"
   }`;
 }
@@ -22,15 +22,23 @@ function cellClass(active: boolean) {
 export function TourTimePicker({
   locale,
   initial,
-  editing,
-  taken,
+  editing = false,
+  taken = [],
+  heading,
+  confirmLabel,
+  isAvailable,
+  unavailableNote,
   onConfirm,
   onClose,
 }: {
   locale: string;
   initial: string;
-  editing: boolean;
-  taken: string[];
+  editing?: boolean;
+  taken?: string[];
+  heading?: string;
+  confirmLabel?: string;
+  isAvailable?: (time: string) => boolean;
+  unavailableNote?: string;
   onConfirm: (time: string) => void;
   onClose: () => void;
 }) {
@@ -42,6 +50,23 @@ export function TourTimePicker({
   const closeRef = useRef(onClose);
   const time = `${pad2(hour)}:${pad2(minute)}`;
   const duplicate = taken.some((slot) => normalizeTourTimeslot(slot) === time);
+  const available = (h: number, m: number) => !isAvailable || isAvailable(`${pad2(h)}:${pad2(m)}`);
+  const unavailable = !available(hour, minute);
+  const pickHour = (value: number) => {
+    setHour(value);
+    if (available(value, minute)) return;
+    const next = MINUTES.find((m) => available(value, m));
+    if (next !== undefined) {
+      pickMinute(next);
+      return;
+    }
+    for (let m = 0; m < 60; m += 1) {
+      if (available(value, m)) {
+        pickMinute(m);
+        return;
+      }
+    }
+  };
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -68,7 +93,7 @@ export function TourTimePicker({
     setMinuteDraft(pad2(value));
   };
 
-  const title = tourUi(locale, "Choose time", "დროის არჩევა", "Выбор времени");
+  const title = heading || tourUi(locale, "Choose time", "დროის არჩევა", "Выбор времени");
 
   return createPortal(
     <div
@@ -113,8 +138,9 @@ export function TourTimePicker({
                   key={value}
                   type="button"
                   aria-pressed={hour === value}
+                  disabled={!available(value, 59)}
                   className={cellClass(hour === value)}
-                  onClick={() => setHour(value)}
+                  onClick={() => pickHour(value)}
                 >
                   {pad2(value)}
                 </button>
@@ -147,6 +173,7 @@ export function TourTimePicker({
                   key={value}
                   type="button"
                   aria-pressed={minute === value}
+                  disabled={!available(hour, value)}
                   className={cellClass(minute === value)}
                   onClick={() => pickMinute(value)}
                 >
@@ -163,13 +190,16 @@ export function TourTimePicker({
               {tourUi(locale, "This time is already added.", "ეს დრო უკვე დამატებულია.", "Это время уже добавлено.")}
             </p>
           ) : null}
+          {unavailable && unavailableNote ? <p className="text-sm font-semibold text-amber-700">{unavailableNote}</p> : null}
           <button
             type="button"
-            disabled={duplicate}
+            disabled={duplicate || unavailable}
             onClick={() => onConfirm(time)}
             className="min-h-11 w-full rounded-lg bg-[#15803d] px-4 text-sm font-extrabold text-white disabled:opacity-50"
           >
-            {editing
+            {confirmLabel
+              ? confirmLabel
+              : editing
               ? tourUi(locale, "Save time", "დროის შენახვა", "Сохранить время")
               : tourUi(locale, "Add time", "დროის დამატება", "Добавить время")}{" "}
             {time}

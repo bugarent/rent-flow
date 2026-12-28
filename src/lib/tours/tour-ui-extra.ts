@@ -4,6 +4,7 @@ import { TOUR_UI_EAST } from "@/lib/tours/tour-ui-extra-east";
 import { TOUR_UI_SOUTH } from "@/lib/tours/tour-ui-extra-south";
 import { TOUR_UI_WEST } from "@/lib/tours/tour-ui-extra-west";
 import { TOUR_UI_ERRORS } from "@/lib/tours/tour-ui-errors-data";
+import { TOUR_UI_TIME } from "@/lib/tours/tour-ui-extra-time";
 
 type ExtraLocale = Exclude<Locale, "en" | "ka" | "ru">;
 
@@ -287,15 +288,15 @@ const TOUR_UI_DE: Record<string, string> = {
 };
 
 export const TOUR_UI_EXTRA: Record<ExtraLocale, Record<string, string>> = {
-  de: { ...TOUR_UI_DE, ...TOUR_UI_CHROME.de, ...TOUR_UI_ERRORS.de },
-  es: { ...TOUR_UI_WEST.es, ...TOUR_UI_CHROME.es, ...TOUR_UI_ERRORS.es },
-  fr: { ...TOUR_UI_WEST.fr, ...TOUR_UI_CHROME.fr, ...TOUR_UI_ERRORS.fr },
-  it: { ...TOUR_UI_SOUTH.it, ...TOUR_UI_CHROME.it, ...TOUR_UI_ERRORS.it },
-  nl: { ...TOUR_UI_SOUTH.nl, ...TOUR_UI_CHROME.nl, ...TOUR_UI_ERRORS.nl },
-  pl: { ...TOUR_UI_SOUTH.pl, ...TOUR_UI_CHROME.pl, ...TOUR_UI_ERRORS.pl },
-  tr: { ...TOUR_UI_EAST.tr, ...TOUR_UI_CHROME.tr, ...TOUR_UI_ERRORS.tr },
-  ar: { ...TOUR_UI_EAST.ar, ...TOUR_UI_CHROME.ar, ...TOUR_UI_ERRORS.ar },
-  zh: { ...TOUR_UI_EAST.zh, ...TOUR_UI_CHROME.zh, ...TOUR_UI_ERRORS.zh },
-  ko: { ...TOUR_UI_EAST.ko, ...TOUR_UI_CHROME.ko, ...TOUR_UI_ERRORS.ko },
-  th: { ...TOUR_UI_EAST.th, ...TOUR_UI_CHROME.th, ...TOUR_UI_ERRORS.th },
+  de: { ...TOUR_UI_DE, ...TOUR_UI_CHROME.de, ...TOUR_UI_ERRORS.de, ...TOUR_UI_TIME.de },
+  es: { ...TOUR_UI_WEST.es, ...TOUR_UI_CHROME.es, ...TOUR_UI_ERRORS.es, ...TOUR_UI_TIME.es },
+  fr: { ...TOUR_UI_WEST.fr, ...TOUR_UI_CHROME.fr, ...TOUR_UI_ERRORS.fr, ...TOUR_UI_TIME.fr },
+  it: { ...TOUR_UI_SOUTH.it, ...TOUR_UI_CHROME.it, ...TOUR_UI_ERRORS.it, ...TOUR_UI_TIME.it },
+  nl: { ...TOUR_UI_SOUTH.nl, ...TOUR_UI_CHROME.nl, ...TOUR_UI_ERRORS.nl, ...TOUR_UI_TIME.nl },
+  pl: { ...TOUR_UI_SOUTH.pl, ...TOUR_UI_CHROME.pl, ...TOUR_UI_ERRORS.pl, ...TOUR_UI_TIME.pl },
+  tr: { ...TOUR_UI_EAST.tr, ...TOUR_UI_CHROME.tr, ...TOUR_UI_ERRORS.tr, ...TOUR_UI_TIME.tr },
+  ar: { ...TOUR_UI_EAST.ar, ...TOUR_UI_CHROME.ar, ...TOUR_UI_ERRORS.ar, ...TOUR_UI_TIME.ar },
+  zh: { ...TOUR_UI_EAST.zh, ...TOUR_UI_CHROME.zh, ...TOUR_UI_ERRORS.zh, ...TOUR_UI_TIME.zh },
+  ko: { ...TOUR_UI_EAST.ko, ...TOUR_UI_CHROME.ko, ...TOUR_UI_ERRORS.ko, ...TOUR_UI_TIME.ko },
+  th: { ...TOUR_UI_EAST.th, ...TOUR_UI_CHROME.th, ...TOUR_UI_ERRORS.th, ...TOUR_UI_TIME.th },
 };

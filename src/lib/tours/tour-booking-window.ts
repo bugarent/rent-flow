@@ -19,6 +19,12 @@ export function normalizeTourTimeslot(value: string) {
   return `${pad2(hour)}:${pad2(minute)}`;
 }
 
+/** Guest-chosen time; also reads legacy hour-only slots such as "15". */
+export function guestTourTimeslot(value: string) {
+  const raw = String(value || "").trim();
+  return normalizeTourTimeslot(/^\d{1,2}$/.test(raw) ? `${raw}:00` : raw);
+}
+
 export function tourBookingTimeZone(countryIso2: string) {
   return primaryTimezoneForCountry(countryIso2);
 }
@@ -95,7 +101,7 @@ export function defaultGuestTourTimeslot(
   countryIso2: string,
   now = new Date(),
 ) {
-  const open = bookableTourTimeslots(tourDate, timeslots, countryIso2, now);
+  const open = bookableTourTimeslots(tourDate, timeslots.map(guestTourTimeslot).filter(Boolean), countryIso2, now);
   if (open[0]) return open[0];
   if (!tourDateHasBookableStart(tourDate, timeslots, countryIso2, true, now)) return "";
   const cutoff = tourBookingCutoff(now);

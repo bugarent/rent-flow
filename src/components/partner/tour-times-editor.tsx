@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Clock, Plus } from "lucide-react";
-import { TourTimePicker } from "@/components/partner/tour-time-picker";
+import { TourTimePicker } from "@/components/tours/tour-time-picker";
 import { tourUi } from "@/lib/tours/tour-ui";
 import { normalizeTourTimeslot } from "@/lib/tours/tour-booking-window";
 

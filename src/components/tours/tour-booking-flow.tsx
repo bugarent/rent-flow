@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { TourCardImage } from "@/components/tours/tour-card-image";
+import { TourGuestTimeChoice } from "@/components/tours/tour-guest-time-choice";
 import { BookingReturnRedirect } from "@/components/layout/booking-return-redirect";
 import { TourReviewSummaryLine } from "@/components/tours/tour-review-counts";
 import { TourReviewsModal } from "@/components/tours/tour-reviews-modal";
@@ -21,6 +22,7 @@ import {
   bookableTourTimeslots,
   defaultGuestTourTimeslot,
   earliestTourBookingDate,
+  guestTourTimeslot,
   isTourSlotBookable,
   normalizeTourTimeslot,
   tourDateHasBookableStart,
@@ -53,7 +55,9 @@ export function TourBookingFlow({
   const [date, setDate] = useState(initialDate);
   const [minDate, setMinDate] = useState("");
   const [openSlots, setOpenSlots] = useState(tour.timeslots);
-  const [timeslot, setTimeslot] = useState(tour.timeslots[0] || "");
+  const [timeslot, setTimeslot] = useState(
+    tour.guestChoosesTime ? guestTourTimeslot(tour.timeslots[0] || "") : tour.timeslots[0] || "",
+  );
   const [language, setLanguage] = useState(tour.languages[0] || "English");
   const [qty, setQty] = useState<Record<string, number>>({});
   const [firstName, setFirstName] = useState("");
@@ -114,11 +118,12 @@ export function TourBookingFlow({
       setOpenSlots([]);
       return;
     }
-    const slots = bookableTourTimeslots(date, tour.timeslots, tour.countryIso2);
+    const source = tour.guestChoosesTime ? tour.timeslots.map(guestTourTimeslot).filter(Boolean) : tour.timeslots;
+    const slots = bookableTourTimeslots(date, source, tour.countryIso2);
     setOpenSlots(slots);
     setTimeslot((current) => {
       if (tour.guestChoosesTime) {
-        const chosen = normalizeTourTimeslot(current);
+        const chosen = guestTourTimeslot(current);
         if (chosen && isTourSlotBookable(date, chosen, tour.countryIso2)) return chosen;
         return defaultGuestTourTimeslot(date, tour.timeslots, tour.countryIso2);
       }
@@ -374,39 +379,25 @@ export function TourBookingFlow({
                   )}
                 </span>
               </label>
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-slate-600">{tourUi(locale, "Time", "დრო", "Время")}</span>
-                {tour.guestChoosesTime ? (
-                  <input
-                    type="time"
-                    className={fieldClass}
-                    value={timeslot}
-                    onChange={(event) => setTimeslot(event.target.value)}
-                  />
-                ) : (
+              {tour.guestChoosesTime ? (
+                <TourGuestTimeChoice
+                  locale={locale}
+                  date={date}
+                  countryIso2={tour.countryIso2}
+                  slots={openSlots}
+                  value={timeslot}
+                  onChange={setTimeslot}
+                />
+              ) : (
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-slate-600">{tourUi(locale, "Time", "დრო", "Время")}</span>
                   <select className={fieldClass} value={timeslot} onChange={(event) => setTimeslot(event.target.value)}>
                     {openSlots.map((slot) => (
                       <option key={slot} value={slot}>{slot}</option>
                     ))}
                   </select>
-                )}
-                {tour.guestChoosesTime && openSlots.length ? (
-                  <span className="mt-2 flex flex-wrap gap-2">
-                    {openSlots.map((slot) => (
-                      <button
-                        key={slot}
-                        type="button"
-                        className={`inline-flex min-h-11 items-center rounded-lg border px-3 text-sm font-bold ${
-                          timeslot === slot ? "border-[#0b1f4b] bg-[#0b1f4b] text-white" : "border-slate-200 text-[#0b1f4b]"
-                        }`}
-                        onClick={() => setTimeslot(slot)}
-                      >
-                        {slot}
-                      </button>
-                    ))}
-                  </span>
-                ) : null}
-              </label>
+                </label>
+              )}
               <label className="block">
                 <span className="mb-1 block text-xs font-bold text-slate-600">{tourUi(locale, "Language", "ენა", "Язык")}</span>
                 <select className={fieldClass} value={language} onChange={(event) => setLanguage(event.target.value)}>
