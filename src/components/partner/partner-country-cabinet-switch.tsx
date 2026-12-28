@@ -6,6 +6,8 @@ import { ChevronDown, MoreVertical, Trash2 } from "lucide-react";
 import { CountryFlag } from "@/components/ui/country-flag";
 import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import { fetchPartnerChromeSettings } from "@/components/partner/partner-chrome-settings";
+import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 import { tourCountryName, tourUi } from "@/lib/tours/tour-ui";
 import { PARTNER_BASE } from "@/lib/routes";
@@ -91,6 +93,8 @@ export function PartnerCountryCabinetSwitch({
   /** Full-page RAC spinner from the click until the new cabinet document loads. */
   const [switching, setSwitching] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  /** Stays hidden until the active cabinet is confirmed as a car cabinet. */
+  const [fleetConfirmed, setFleetConfirmed] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [pos, setPos] = useState<MenuPos | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -122,6 +126,17 @@ export function PartnerCountryCabinetSwitch({
   useEffect(() => {
     reload();
   }, [reload]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPartnerChromeSettings().then((data) => {
+      if (cancelled) return;
+      setFleetConfirmed(primaryBusinessSector(data.businessSectors) !== "tour");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useLayoutEffect(() => {
     if (!menuOpen) {
@@ -185,6 +200,7 @@ export function PartnerCountryCabinetSwitch({
   }, [menuOpen]);
 
   const approved = rows.filter((row) => row.status === "APPROVED" && row.childPartnerId);
+  if (tourCabinet || !fleetConfirmed) return null;
   if (!loaded || !approved.length) return null;
 
   const homeName = homeIso

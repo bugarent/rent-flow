@@ -34,7 +34,6 @@ function copyFor(locale: string) {
  */
 export function PartnerTourCabinetSwitch({
   className,
-  variant = "dark",
 }: {
   className?: string;
   variant?: "dark" | "light";
@@ -118,7 +117,6 @@ export function PartnerTourCabinetSwitch({
     }
   };
 
-  const dark = variant === "dark";
   const label = onTour ? t.cars : t.tours;
 
   return (
@@ -131,20 +129,18 @@ export function PartnerTourCabinetSwitch({
         className={cn(
           "inline-flex min-h-10 shrink-0 items-center justify-center gap-1 rounded-full px-2 py-1 text-xs font-extrabold leading-tight shadow-sm md:min-h-8 md:whitespace-nowrap md:text-[11px]",
           onTour
-            ? dark
-              ? "bg-white/15 text-white hover:bg-white/25"
-              : "bg-[#0b1f4b] text-white hover:bg-[#123066]"
+            ? "text-white ring-1 ring-white/50 hover:brightness-110"
             : "text-white ring-1 ring-white/50 hover:brightness-110",
           className,
         )}
         style={
           onTour
-            ? undefined
+            ? { backgroundImage: "linear-gradient(90deg, #2563eb 0%, #7c3aed 55%, #db2777 100%)" }
             : { backgroundImage: "linear-gradient(90deg, #0284c7 0%, #0d9488 52%, #f59e0b 100%)" }
         }
       >
         {onTour ? (
-          <Car className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          <Car className="h-4 w-4 shrink-0" color="#fef9c3" aria-hidden />
         ) : (
           <TreePalm className="h-4 w-4 shrink-0" color="#fef9c3" aria-hidden />
         )}

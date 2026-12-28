@@ -338,11 +338,13 @@ export function PartnerPortalTopBar({
 
       {/* One switch only — after Integration on desktop, on its own row on mobile (no duplicate overlays). */}
       <div className="order-last flex w-full min-w-0 items-stretch gap-1.5 empty:hidden md:order-none md:w-auto md:shrink-0 md:items-center md:gap-1">
-        <PartnerCountryCabinetSwitch
-          variant={dark ? "dark" : "light"}
-          className="min-w-0 flex-1 md:ms-0.5 md:flex-none md:shrink-0"
-          tourCabinet={tourCabinet}
-        />
+        {tourCabinet ? null : (
+          <PartnerCountryCabinetSwitch
+            variant={dark ? "dark" : "light"}
+            className="min-w-0 flex-1 md:ms-0.5 md:flex-none md:shrink-0"
+            tourCabinet={tourCabinet}
+          />
+        )}
         <PartnerTourCabinetSwitch
           variant={dark ? "dark" : "light"}
           className="min-w-0 flex-1 md:ms-0.5 md:flex-none md:shrink-0"
