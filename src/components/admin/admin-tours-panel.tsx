@@ -191,9 +191,9 @@ export function AdminToursPanel({ tours, dbOffline }: { tours: AdminTourRow[]; d
                   {tx("Partner number", "პარტნიორის ნომერი", "Номер партнёра")}
                 </p>
                 <div className="flex min-w-0 flex-col items-start gap-0.5">
-                  {tour.partnerCode && tour.partnerDetailId ? (
+                  {tour.partnerCode && tour.tourPartnerDetailId ? (
                     <Link
-                      href={`${ADMIN_BASE}/partners/${encodeURIComponent(tour.partnerDetailId)}`}
+                      href={`${ADMIN_BASE}/partners/${encodeURIComponent(tour.tourPartnerDetailId)}?returnTab=tour`}
                       title={tour.partnerName}
                       className="inline-flex min-h-10 items-center font-mono text-xs font-black tracking-wide text-[#1d6fe8] underline-offset-2 hover:underline"
                     >
@@ -203,9 +203,9 @@ export function AdminToursPanel({ tours, dbOffline }: { tours: AdminTourRow[]; d
                     <p className="font-mono text-xs font-black tracking-wide text-[#0b1f4b]">{tour.partnerCode || "—"}</p>
                   )}
                   {tour.fleetPartnerCode ? (
-                    tour.partnerDetailId ? (
+                    tour.fleetPartnerDetailId ? (
                       <Link
-                        href={`${ADMIN_BASE}/partners/${encodeURIComponent(tour.partnerDetailId)}`}
+                        href={`${ADMIN_BASE}/partners/${encodeURIComponent(tour.fleetPartnerDetailId)}?tab=cars`}
                         title={tour.partnerName}
                         className="inline-flex min-h-10 items-center font-mono text-xs font-black tracking-wide text-[#1d6fe8] underline-offset-2 hover:underline"
                       >

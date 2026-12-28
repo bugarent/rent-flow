@@ -8,7 +8,7 @@ export default async function AdminPartnerDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }> | { id: string };
-  searchParams: Promise<{ returnTab?: string }>;
+  searchParams: Promise<{ returnTab?: string; tab?: string }>;
 }) {
   await requireAdmin();
   const resolved = await Promise.resolve(params);
@@ -30,6 +30,7 @@ export default async function AdminPartnerDetailPage({
       backHref={backHref}
       backTarget="partners"
       editable
+      initialTab={sp.tab === "cars" ? "cars" : "main"}
     />
   );
 }

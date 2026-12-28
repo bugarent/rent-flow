@@ -402,8 +402,10 @@ export function AdminPartnerReviewPanel({
   backLabel,
   backTarget = "moderation",
   editable = false,
+  initialTab = "main",
   onBack,
 }: {
+  initialTab?: "main" | "cars";
   partnerId: string;
   backHref?: string;
   backLabel?: string;
@@ -424,7 +426,7 @@ export function AdminPartnerReviewPanel({
   const [logoUploading, setLogoUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
-  const [tab, setTab] = useState<"main" | "cars">("main");
+  const [tab, setTab] = useState<"main" | "cars">(initialTab);
   const [partnerTours, setPartnerTours] = useState<AdminTourCard[]>([]);
   const [catalogLocations, setCatalogLocations] = useState<CatalogLocation[]>([]);
   const [addCountryIso2, setAddCountryIso2] = useState("");

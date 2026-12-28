@@ -2,8 +2,7 @@ import "server-only";
 
 import { prisma, reopenDbCircuit } from "@/lib/prisma";
 import { isDbOfflineError } from "@/lib/server/db-errors";
-import { formatPartnerCode, formatTourCode } from "@/lib/ids";
-import { parseCompanySettings } from "@/lib/partners/company-settings";
+import { buildTourPartnerLinks, type TourLinkPartner, type TourLinkPartnerInput } from "@/lib/admin/tour-partner-links";
 import { countriesFromCarDescription } from "@/lib/cars/listing-meta";
 import { isTourCarDescription } from "@/lib/tours/tour-car-listing";
 import { listFileCars } from "@/lib/server/partner-cars-store";
@@ -25,17 +24,14 @@ export type AdminTourRow = {
   /** Car partner number, shown under the tour number when this login has both. */
   fleetPartnerCode: string;
   partnerDetailId: string;
+  /** Tour partner row opened from the TOUR number. */
+  tourPartnerDetailId: string;
+  /** Car partner row opened from the PRT number. */
+  fleetPartnerDetailId: string;
   location: string;
   photoUrl: string;
   source: "car" | "tour";
   updatedAt: string;
-};
-
-type PartnerBits = {
-  id: string;
-  name: string;
-  tourCode: string;
-  fleetCode: string;
 };
 
 function storedTourCode(value: string | null | undefined): string {
@@ -43,12 +39,14 @@ function storedTourCode(value: string | null | undefined): string {
   return code.startsWith("TOUR-") ? code : "";
 }
 
-function codesForListing(partner: PartnerBits | undefined, storedCode: string | null | undefined) {
+function codesForListing(partner: TourLinkPartner | undefined, storedCode: string | null | undefined) {
   const tourCode = partner?.tourCode || storedTourCode(storedCode);
-  const fleetCode = partner?.fleetCode || "";
+  const fleetCode = tourCode ? partner?.fleetCode || "" : "";
   return {
     partnerCode: tourCode,
-    fleetPartnerCode: tourCode && fleetCode ? fleetCode : "",
+    tourPartnerDetailId: partner?.tourDetailId || "",
+    fleetPartnerCode: fleetCode,
+    fleetPartnerDetailId: fleetCode ? partner?.fleetDetailId || "" : "",
   };
 }
 
@@ -57,9 +55,8 @@ function asImageList(value: unknown): string[] {
   return value.map((item) => String(item ?? "").trim()).filter(Boolean);
 }
 
-async function partnerBits(): Promise<Map<string, PartnerBits>> {
-  const map = new Map<string, PartnerBits>();
-  const seqById = new Map<string, number | null>();
+async function partnerBits() {
+  const inputs = new Map<string, TourLinkPartnerInput>();
   try {
     const rows = await prisma.partner.findMany({
       select: {
@@ -67,42 +64,23 @@ async function partnerBits(): Promise<Map<string, PartnerBits>> {
         companyName: true,
         sequentialNumber: true,
         parentPartnerId: true,
+        status: true,
         companySettings: true,
       },
     });
-    for (const row of rows) seqById.set(row.id, row.sequentialNumber);
-    for (const row of rows) {
-      const settings = parseCompanySettings(row.companySettings);
-      const parentId = row.parentPartnerId || "";
-      const ownFleet = formatPartnerCode(row.sequentialNumber) || "";
-      const parentFleet = parentId ? formatPartnerCode(seqById.get(parentId) ?? null) || "" : "";
-      const fleetCode = ownFleet || parentFleet;
-      map.set(row.id, {
-        id: row.id,
-        name: row.companyName || row.id,
-        tourCode: formatTourCode(settings.tourSequentialNumber) || "",
-        fleetCode,
-      });
-    }
+    for (const row of rows) inputs.set(row.id, row);
   } catch (error) {
     console.warn("[admin/tours] partners", error);
   }
   try {
     const filePartners = await listFilePartnerApplications();
     for (const row of filePartners) {
-      if (map.has(row.id)) continue;
-      const settings = parseCompanySettings(row.companySettings);
-      map.set(row.id, {
-        id: row.id,
-        name: row.companyName || row.id,
-        tourCode: formatTourCode(settings.tourSequentialNumber) || "",
-        fleetCode: formatPartnerCode(row.sequentialNumber) || "",
-      });
+      if (!inputs.has(row.id)) inputs.set(row.id, row);
     }
   } catch (error) {
     console.warn("[admin/tours] file partners", error);
   }
-  return map;
+  return buildTourPartnerLinks([...inputs.values()]);
 }
 
 /** Car-table ids that are tours, so the admin cars list can leave them out. */
@@ -147,7 +125,7 @@ export async function loadAdminTourRows(): Promise<{ tours: AdminTourRow[]; dbOf
       claimed.add(row.id);
       claimed.add(row.slug);
       if (row.status === "HIDDEN") continue;
-      const partner = partners.get(row.partnerId);
+      const partner = partners.resolve(row.partnerId, row.partnerCode);
       pending.push({
         id: row.id,
         title: row.title,
@@ -176,7 +154,7 @@ export async function loadAdminTourRows(): Promise<{ tours: AdminTourRow[]; dbOf
     for (const car of fileCars) {
       if (!isTourCarDescription(car.description) || claimed.has(car.id) || seenCars.has(car.id)) continue;
       seenCars.add(car.id);
-      const partner = partners.get(car.partnerId);
+      const partner = partners.resolve(car.partnerId);
       pending.push({
         id: car.id,
         title: car.title || "Tour",
@@ -206,7 +184,7 @@ export async function loadAdminTourRows(): Promise<{ tours: AdminTourRow[]; dbOf
     for (const car of cars) {
       if (!isTourCarDescription(car.description) || claimed.has(car.id) || seenCars.has(car.id)) continue;
       seenCars.add(car.id);
-      const partner = partners.get(car.partnerId);
+      const partner = partners.resolve(car.partnerId);
       pending.push({
         id: car.id,
         title: car.title || "Tour",
