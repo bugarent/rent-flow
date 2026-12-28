@@ -26,6 +26,7 @@ import {
 import { PartnerSelectionBar } from "@/components/admin/partner-broadcast/partner-selection-bar";
 import { PartnerPhoneChecks } from "@/components/admin/partner-broadcast/partner-phone-checks";
 import { PartnerCountriesCell } from "@/components/admin/partner-countries-cell";
+import { PartnerFleetLink } from "@/components/admin/partner-fleet-link";
 import type { PartnerBroadcastTarget } from "@/lib/partners/broadcast-types";
 import { broadcastTargetsFromRows, selectionKeys } from "@/lib/partners/partner-phones";
 
@@ -60,6 +61,8 @@ type PartnerRow = {
   source?: "db" | "file";
   searchText?: string;
   telegramActive?: boolean;
+  /** Car cabinet of a tour partner who has both cabinets active. */
+  fleetLink?: { id: string; code: string } | null;
 };
 
 const PRIMARY_STATUSES = new Set([
@@ -931,6 +934,9 @@ export function PartnersManager({
                                 Open review
                               </button>
                             ) : null}
+                            {tourDirectory && p.fleetLink ? (
+                              <PartnerFleetLink fleet={p.fleetLink} name={p.displayName} />
+                            ) : null}
                           </td>
                           )}
                           <td className="min-w-[8rem] max-w-[13rem] px-2 py-1 align-middle leading-tight">
@@ -1258,6 +1264,9 @@ export function PartnersManager({
                         >
                           Open review
                         </button>
+                      ) : null}
+                      {tourDirectory && p.fleetLink ? (
+                        <PartnerFleetLink fleet={p.fleetLink} name={p.displayName} mobile />
                       ) : null}
                     </div>
                     )}

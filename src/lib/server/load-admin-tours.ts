@@ -56,7 +56,7 @@ function asImageList(value: unknown): string[] {
   return value.map((item) => String(item ?? "").trim()).filter(Boolean);
 }
 
-async function partnerBits() {
+export async function loadTourPartnerLinks() {
   const inputs = new Map<string, TourLinkPartnerInput>();
   try {
     const rows = await prisma.partner.findMany({
@@ -114,7 +114,7 @@ type PendingTour = Omit<AdminTourRow, "listingNumber"> & { keys: string[]; creat
 /** Tour listings for the admin Tours window, oldest first so numbers stay stable. */
 export async function loadAdminTourRows(): Promise<{ tours: AdminTourRow[]; dbOffline: boolean }> {
   reopenDbCircuit();
-  const partners = await partnerBits();
+  const partners = await loadTourPartnerLinks();
   const pending: PendingTour[] = [];
   const claimed = new Set<string>();
   let dbOffline = false;

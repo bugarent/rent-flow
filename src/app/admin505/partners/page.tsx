@@ -8,6 +8,7 @@ import {
   filterDirectoryPartners,
   loadAdminPartnerRows,
 } from "@/lib/server/admin-partner-rows";
+import { withFleetLinks } from "@/lib/server/tour-directory-fleet-links";
 import { loadBookingCustomers } from "@/lib/server/load-booking-customers";
 import { BookingCustomersPanel } from "@/components/admin/booking-customers-panel";
 import { PartnerCountryStats } from "@/components/admin/partner-country-stats";
@@ -156,6 +157,9 @@ export default async function AdminPartnersPage({
         const sectors = partner.businessSectors || [];
         return sectors.length === 0 || sectors.includes("fleet");
       });
+  const listPartners = tourDirectory
+    ? await withFleetLinks(visiblePartners, partnerRows.partners)
+    : visiblePartners;
   const countryStatRows = visiblePartners.map((partner) => ({
     status: partner.status,
     countryIso2s: partner.countryIso2s,
@@ -197,7 +201,7 @@ export default async function AdminPartnersPage({
             </div>
           )}
           <PartnersManager
-            initialPartners={visiblePartners}
+            initialPartners={listPartners}
             mode="directory"
             tourDirectory={tourDirectory}
           />
