@@ -107,8 +107,8 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
         pending
           ? "bg-[#eab308] text-[#713f12] hover:bg-[#ca8a04]"
           : on
-            ? "bg-[#0b1f4b] text-white hover:bg-[#123066]"
-            : "bg-white text-[#0b1f4b] ring-1 ring-[#0b1f4b]/25 hover:bg-slate-50",
+            ? "bg-[#28a745] text-white hover:bg-[#23923d]"
+            : "bg-[#dc2626] text-white hover:bg-[#b91c1c]",
         className,
       )}
     >
@@ -116,14 +116,13 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
         aria-hidden
         className={cn(
           "relative h-4 w-7 shrink-0 rounded-full transition-colors",
-          on ? "bg-white/35" : "bg-[#0b1f4b]/20",
+          on ? "bg-white/35" : "bg-black/25",
         )}
       >
         <span
           className={cn(
             "absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-[inset-inline-start]",
             on ? "start-3.5" : "start-0.5",
-            !on && "bg-[#0b1f4b]",
           )}
         />
       </span>
