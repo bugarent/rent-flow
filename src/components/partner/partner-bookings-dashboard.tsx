@@ -9,6 +9,12 @@ import { BookingInfoModal, type BookingInfoData } from "@/components/bookings/bo
 import { BookingInvoiceModal } from "@/components/invoices/booking-invoice-modal";
 import { useBookingDetailView } from "@/components/bookings/use-booking-detail-view";
 import { formatBookingRef } from "@/lib/ids";
+import { BookingAckButton } from "@/components/bookings/booking-ack-button";
+import {
+  bookingAckFailedLabel,
+  bookingAckRowClass,
+  carBookingAckState,
+} from "@/lib/bookings/booking-acknowledgment";
 
 export type PartnerBookingDashRow = {
   id: string;
@@ -32,10 +38,14 @@ export type PartnerBookingDashRow = {
   listDue: number;
 };
 
+const NO_IDS: string[] = [];
+
 export function PartnerBookingsDashboard({
   bookings,
+  acknowledgedIds = NO_IDS,
 }: {
   bookings: PartnerBookingDashRow[];
+  acknowledgedIds?: string[];
   carCount?: number;
   /** @deprecated Live currency comes from PartnerMoneyProvider. */
   currency?: string;
@@ -49,23 +59,19 @@ export function PartnerBookingsDashboard({
     setItems(bookings);
   }, [bookings]);
 
-  const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const [ackedIds, setAckedIds] = useState<string[]>(acknowledgedIds);
 
   useEffect(() => {
-    let cancelled = false;
-    void fetch("/api/partners/bookings/pending-response", { cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { unreadIds?: string[] } | null) => {
-        if (!cancelled && data && Array.isArray(data.unreadIds)) setPendingIds(data.unreadIds);
-      })
-      .catch(() => null);
-    return () => {
-      cancelled = true;
-    };
-  }, [bookings]);
+    setAckedIds(acknowledgedIds);
+  }, [acknowledgedIds]);
 
-  const answered = (id: string) => {
-    setPendingIds((prev) => prev.filter((item) => item !== id));
+  const acked = useMemo(() => new Set(ackedIds), [ackedIds]);
+  const pendingIds = useMemo(
+    () => items.filter((b) => carBookingAckState(b, acked) === "awaiting").map((b) => b.id),
+    [items, acked],
+  );
+
+  const answered = () => {
     window.dispatchEvent(new Event("rac-partner-booking-unread"));
   };
 
@@ -157,7 +163,7 @@ export function PartnerBookingsDashboard({
       setItems((prev) =>
         prev.map((row) => (row.id === b.id ? { ...row, status: "UNFULFILLED" } : row)),
       );
-      answered(b.id);
+      answered();
     } catch {
       setError(t.deleteFailed);
     } finally {
@@ -176,12 +182,16 @@ export function PartnerBookingsDashboard({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(typeof data.error === "string" ? data.error : t.deleteFailed);
+        setError(typeof data.error === "string" ? data.error : bookingAckFailedLabel(locale));
         return;
       }
-      answered(b.id);
+      setAckedIds((prev) => (prev.includes(b.id) ? prev : [...prev, b.id]));
+      setItems((prev) =>
+        prev.map((row) => (row.id === b.id && row.status === "PENDING" ? { ...row, status: "CONFIRMED" } : row)),
+      );
+      answered();
     } catch {
-      setError(t.deleteFailed);
+      setError(bookingAckFailedLabel(locale));
     } finally {
       setBusyId(null);
     }
@@ -208,6 +218,10 @@ export function PartnerBookingsDashboard({
         attentionFilter="paid"
         attentionSolid
         showPickupDue
+        rowClassName={(row) => {
+          const b = byId.get(row.id);
+          return b ? bookingAckRowClass(carBookingAckState(b, acked)) : undefined;
+        }}
         onView={(row) => {
           const b = byId.get(row.id);
           if (b) openView(b);
@@ -217,34 +231,13 @@ export function PartnerBookingsDashboard({
           if (!b) return null;
           const busy = busyId === b.id;
           const partnerCancelled = b.status === "UNFULFILLED";
-          const awaiting = pendingIds.includes(b.id) && !partnerCancelled;
+          const awaiting = pendingIds.includes(b.id);
           const invoiceLabel =
             locale === "ka" ? "ინვოისი" : locale === "ru" ? "Инвойс" : "Invoice";
-          const confirmLabel =
-            locale === "ka" ? "დადასტურება" : locale === "ru" ? "Подтвердить" : "Confirm";
-          const rejectLabel =
-            locale === "ka" ? "უარყოფა" : locale === "ru" ? "Отклонить" : "Reject";
           return (
             <>
               {awaiting ? (
-                <>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void confirmBooking(b)}
-                    className="inline-flex h-8 items-center rounded-lg bg-emerald-600 px-2.5 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    {confirmLabel}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void deleteBooking(b)}
-                    className="inline-flex h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-2.5 text-xs font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                  >
-                    {rejectLabel}
-                  </button>
-                </>
+                <BookingAckButton locale={locale} busy={busy} onClick={() => void confirmBooking(b)} />
               ) : null}
               <button
                 type="button"
@@ -279,6 +272,16 @@ export function PartnerBookingsDashboard({
           role="partner"
           catalogExtras={catalogExtras}
           onClose={detail.close}
+          partnerAction={
+            pendingIds.includes(viewing.id) && byId.get(viewing.id) ? (
+              <BookingAckButton
+                locale={locale}
+                wide
+                busy={busyId === viewing.id}
+                onClick={() => void confirmBooking(byId.get(viewing.id)!)}
+              />
+            ) : undefined
+          }
         />
       ) : null}
 

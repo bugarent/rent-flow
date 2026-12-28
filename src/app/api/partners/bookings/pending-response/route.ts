@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { getPartnerSession } from "@/lib/auth/sessions";
-import { listFleetPartnerPendingResponseIds } from "@/lib/server/partner-booking-pending-response";
+import {
+  confirmPendingCarBooking,
+  listFleetPartnerPendingResponseIds,
+} from "@/lib/server/partner-booking-pending-response";
 import { markPartnerBookingConfirmed } from "@/lib/server/partner-booking-response-store";
 import { assertPartnerOwnsBooking, resolvePartnerId } from "@/lib/server/partner-booking-access";
 
@@ -21,7 +24,7 @@ export async function GET() {
   }
 }
 
-/** Partner confirms a booking. Rejecting goes through DELETE /api/partners/bookings/[id]. */
+/** Partner reviewed the booking and is handling it. */
 export async function POST(req: Request) {
   const session = await getPartnerSession();
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -34,7 +37,13 @@ export async function POST(req: Request) {
   const owned = await assertPartnerOwnsBooking(bookingId, partnerId, session.user);
   if (!owned) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  await markPartnerBookingConfirmed(bookingId);
+  try {
+    await markPartnerBookingConfirmed(bookingId);
+  } catch (error) {
+    console.warn("[partners/bookings/pending-response] save", error);
+    return NextResponse.json({ ok: false }, { status: 503, headers: NO_STORE });
+  }
+  await confirmPendingCarBooking(bookingId, owned.kind);
   const unreadIds = (await listFleetPartnerPendingResponseIds(session)).filter((id) => id !== bookingId);
   return NextResponse.json({ ok: true, unreadTotal: unreadIds.length, unreadIds }, { headers: NO_STORE });
 }

@@ -12,6 +12,7 @@ import { formatBookingRef } from "@/lib/ids";
 import { cn, convertFromEur } from "@/lib/utils";
 import { earliestPickupLocalInput } from "@/lib/bookings/lead-time";
 import { DateInput } from "@/components/ui/date-input";
+import { bookingAckRowClass, carBookingAckState } from "@/lib/bookings/booking-acknowledgment";
 
 export type AdminBookingDashRow = {
   id: string;
@@ -71,7 +72,15 @@ function bookingSignature(rows: AdminBookingDashRow[]) {
     .join("|");
 }
 
-export function AdminBookingsDashboard({ bookings: initialBookings }: { bookings: AdminBookingDashRow[] }) {
+const NO_IDS: string[] = [];
+
+export function AdminBookingsDashboard({
+  bookings: initialBookings,
+  acknowledgedIds = NO_IDS,
+}: {
+  bookings: AdminBookingDashRow[];
+  acknowledgedIds?: string[];
+}) {
   const { dictionary, locale, currency, fxRates } = useAdminLocale();
   const t = dictionary.bookingsList;
   const router = useRouter();
@@ -86,6 +95,12 @@ export function AdminBookingsDashboard({ bookings: initialBookings }: { bookings
   const [invoiceBookingId, setInvoiceBookingId] = useState<string | null>(null);
   const [partnerCancelledIds, setPartnerCancelledIds] = useState<string[]>([]);
   const markedReadRef = useRef(false);
+  const [ackedIds, setAckedIds] = useState<string[]>(acknowledgedIds);
+  const acked = useMemo(() => new Set(ackedIds), [ackedIds]);
+
+  useEffect(() => {
+    setAckedIds(acknowledgedIds);
+  }, [acknowledgedIds]);
 
   const acknowledgeBooking = (id: string) => {
     setPartnerCancelledIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : prev));
@@ -122,6 +137,13 @@ export function AdminBookingsDashboard({ bookings: initialBookings }: { bookings
       try {
         const res = await fetch("/api/admin/bookings/unread", { cache: "no-store" });
         const data = await res.json().catch(() => ({}));
+        if (!cancelled && res.ok && Array.isArray(data.acknowledgedIds)) {
+          const next = data.acknowledgedIds.map(String) as string[];
+          setAckedIds((prev) => {
+            const merged = [...new Set([...prev, ...next])];
+            return merged.length === prev.length ? prev : merged;
+          });
+        }
         if (cancelled || !res.ok || !Array.isArray(data.partnerCancelledIds)) return;
         setPartnerCancelledIds(data.partnerCancelledIds.map(String));
       } catch {
@@ -347,6 +369,10 @@ export function AdminBookingsDashboard({ bookings: initialBookings }: { bookings
         phaseOrder
         attentionRowIds={partnerCancelledIds}
         attentionFilter="empty"
+        rowClassName={(row) => {
+          const b = byId.get(row.id);
+          return b ? bookingAckRowClass(carBookingAckState(b, acked)) : undefined;
+        }}
         onView={(row) => {
           const b = byId.get(row.id);
           if (b) openDetails(b);

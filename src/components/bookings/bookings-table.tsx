@@ -37,6 +37,8 @@ export type BookingsTableRow = {
   businessPartnerCode?: string;
   /** Extra line under the title. Car rows leave this empty. */
   note?: string;
+  /** Replaces the status badge text, e.g. a tour booking waiting for the partner. */
+  pendingLabel?: string;
 };
 
 const PAGE_SIZE = 25;
@@ -92,12 +94,21 @@ function StatusBadge({
   copy,
   ended = false,
   phase = null,
+  pendingLabel,
 }: {
   status: string;
   copy: BookingsTableCopy;
   ended?: boolean;
   phase?: RentalPhase | null;
+  pendingLabel?: string;
 }) {
+  if (pendingLabel) {
+    return (
+      <span className="inline-flex items-center rounded-full bg-amber-200 px-2.5 py-1 text-xs font-bold text-amber-950 ring-1 ring-amber-400">
+        {pendingLabel}
+      </span>
+    );
+  }
   const tone = phase
     ? phase === "ended"
       ? "ended"
@@ -519,6 +530,7 @@ export function BookingsTable({
                     </td>
                     <td className="min-w-0 px-2 py-2.5 sm:px-3">
                       <StatusBadge
+                        pendingLabel={row.pendingLabel}
                         status={row.status}
                         copy={copy}
                         ended={labelEndedBookings && rentalHasEnded(row.dropoffAt)}
@@ -610,6 +622,7 @@ export function BookingsTable({
                     </button>
                   </div>
                   <StatusBadge
+                    pendingLabel={row.pendingLabel}
                     status={row.status}
                     copy={copy}
                     ended={labelEndedBookings && rentalHasEnded(row.dropoffAt)}

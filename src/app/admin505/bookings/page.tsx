@@ -6,6 +6,7 @@ import { AnalyticsDashboard } from "@/components/admin/analytics-dashboard";
 import { AdminFinancialsPanel } from "@/components/admin/admin-financials-panel";
 import { AdminBookingRefundsPanel } from "@/components/admin/admin-booking-refunds-panel";
 import { loadAdminBookingRows } from "@/lib/server/load-admin-bookings";
+import { acknowledgedBookingIdsFor } from "@/lib/server/partner-booking-response-store";
 import { AdminBookingsSection } from "@/components/admin/admin-bookings-section";
 import { AdminBookingsKindTabs } from "@/components/admin/admin-bookings-kind-tabs";
 import { TourBookingsPanel } from "@/components/admin/tour-bookings-panel";
@@ -94,6 +95,7 @@ export default async function AdminBookingsPage({
   }
 
   const bookingRows = tab === "bookings" ? await loadAdminBookingRows() : [];
+  const acknowledgedIds = bookingRows.length ? await acknowledgedBookingIdsFor(bookingRows) : [];
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10">
@@ -134,7 +136,7 @@ export default async function AdminBookingsPage({
       ) : tab === "refunds" ? (
         <AdminBookingRefundsPanel />
       ) : (
-        <AdminBookingsDashboard bookings={bookingRows} />
+        <AdminBookingsDashboard bookings={bookingRows} acknowledgedIds={acknowledgedIds} />
       )}
       </AdminBookingsSection>
     </div>

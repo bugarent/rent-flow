@@ -12,6 +12,7 @@ import { listFileBookingsForCars } from "@/lib/server/customer-bookings-store";
 import { loadCarsByIds } from "@/lib/server/booking-car-label";
 import { withBookedCarLabels } from "@/lib/server/booking-terms-store";
 import { isDbOfflineError } from "@/lib/server/db-errors";
+import { acknowledgedBookingIdsFor } from "@/lib/server/partner-booking-response-store";
 import {
   isBookingVisibleBeforePaymentGate,
   prismaExcludeUnpaidOnlineCheckout,
@@ -202,7 +203,10 @@ export default async function PartnerBookingsPage() {
 
   return (
     <div className="min-h-screen bg-[#eef2f7]">
-      <PartnerBookingsDashboard bookings={await withBookedCarLabels(rows)} />
+      <PartnerBookingsDashboard
+        bookings={await withBookedCarLabels(rows)}
+        acknowledgedIds={await acknowledgedBookingIdsFor(rows)}
+      />
     </div>
   );
 }

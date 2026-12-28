@@ -320,6 +320,8 @@ export async function POST(req: Request) {
       return {
         deferNotifyUntilPaid: chargeOnline,
         initialPaymentStatus: chargeOnline ? ("UNPAID" as const) : ("PAID" as const),
+        // Car bookings are confirmed automatically; online checkout confirms once paid.
+        initialStatus: chargeOnline ? ("PENDING" as const) : ("CONFIRMED" as const),
       };
     };
     const countryOfResidence = String(
@@ -721,7 +723,7 @@ export async function POST(req: Request) {
         const totalPriceEur = charge.totalPriceEur;
         const depositPaidEur = charge.depositPaidEur;
         const balanceDueEur = charge.balanceDueEur;
-        const { deferNotifyUntilPaid, initialPaymentStatus } = paymentFlagsFor(depositPaidEur);
+        const { deferNotifyUntilPaid, initialPaymentStatus, initialStatus } = paymentFlagsFor(depositPaidEur);
         const guestFirst =
           typeof guestFirstName === "string" && guestFirstName.trim()
             ? guestFirstName.trim()
@@ -753,6 +755,7 @@ export async function POST(req: Request) {
         const booking = await createFileBooking({
           carId: id,
           customerId: session?.user?.id || "guest",
+          status: initialStatus,
           pickupAirportIata: pickupIsCity ? nearestAirportCode(pickupCode) : pickupCode.toUpperCase(),
           dropoffAirportIata: dropoffIsCity
             ? nearestAirportCode(dropoffCode)
@@ -1095,7 +1098,7 @@ export async function POST(req: Request) {
     const totalPriceEur = charge.totalPriceEur;
     const depositPaidEur = charge.depositPaidEur;
     const balanceDueEur = charge.balanceDueEur;
-    const { deferNotifyUntilPaid, initialPaymentStatus } = paymentFlagsFor(depositPaidEur);
+    const { deferNotifyUntilPaid, initialPaymentStatus, initialStatus } = paymentFlagsFor(depositPaidEur);
     const effectiveDepositPercent = bpSplit ? charge.settled.depositPercent : depositPercent;
 
     const guestFirst =
@@ -1136,6 +1139,7 @@ export async function POST(req: Request) {
       const booking = await createFileBooking({
         carId: id,
         customerId: "guest",
+        status: initialStatus,
         pickupAirportIata: pickupIata,
         dropoffAirportIata: dropoffIata,
         pickupAt: pickupAt.toISOString(),
@@ -1247,7 +1251,7 @@ export async function POST(req: Request) {
       dropoffAt,
       bufferEndsAt,
       flightNumber: typeof flightNumber === "string" ? flightNumber.trim() : "",
-      status: "PENDING" as const,
+      status: initialStatus,
       totalPriceEur,
       depositPercent: effectiveDepositPercent,
       depositPaidEur,

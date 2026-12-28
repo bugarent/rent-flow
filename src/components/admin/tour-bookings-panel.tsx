@@ -4,6 +4,7 @@ import { useAdminLocale } from "@/components/providers/admin-locale-context";
 import { TourBookingsBoard } from "@/components/tours/tour-bookings-board";
 import { uiText } from "@/lib/i18n/ui-text";
 import type { TourBookingView } from "@/lib/tours/tour-booking-view";
+import { bookingAckHint } from "@/lib/bookings/booking-acknowledgment";
 
 export function TourBookingsPanel({
   initial,
@@ -26,12 +27,7 @@ export function TourBookingsPanel({
           </h1>
         )}
         <p className="mt-1 text-sm text-slate-600">
-          {uiText(
-            locale,
-            "New bookings stay highlighted until they are opened.",
-            "ახალი ჯავშანი გაყვითლებული რჩება სანამ არ გაიხსნება.",
-            "Новые брони подсвечены, пока их не откроют.",
-          )}
+          {bookingAckHint(locale)}
         </p>
       </div>
       <TourBookingsBoard initial={initial} role="admin" locale={locale} />

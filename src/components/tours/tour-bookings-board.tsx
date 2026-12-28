@@ -7,6 +7,9 @@ import { tourBookingsTableCopy } from "@/lib/tours/tour-bookings-table-copy";
 import { tourUi } from "@/lib/tours/tour-ui";
 import { tourApiError } from "@/lib/tours/tour-api-errors";
 import { tourBookingRange, type TourBookingView } from "@/lib/tours/tour-booking-view";
+import { BookingAckButton } from "@/components/bookings/booking-ack-button";
+import { bookingAckRowClass, bookingPendingLabel } from "@/lib/bookings/booking-acknowledgment";
+import { rentalHasEnded } from "@/lib/bookings/table-filters";
 
 type Role = "admin" | "partner";
 
@@ -28,7 +31,6 @@ export function TourBookingsBoard({
     return status;
   };
   const [rows, setRows] = useState(initial);
-  const [unreadIds, setUnreadIds] = useState<string[]>([]);
   const [openId, setOpenId] = useState<string | null>(null);
   const [invoiceId, setInvoiceId] = useState<string | null>(null);
   const [rejectId, setRejectId] = useState<string | null>(null);
@@ -42,17 +44,27 @@ export function TourBookingsBoard({
   }, [initial]);
 
   useEffect(() => {
+    if (role !== "admin") return;
     let cancelled = false;
-    const load = async () => {
-      const res = await fetch(`${api}/unread`, { cache: "no-store" });
-      const data = (await res.json().catch(() => ({}))) as { unreadIds?: string[] };
-      if (!cancelled && res.ok) setUnreadIds(Array.isArray(data.unreadIds) ? data.unreadIds : []);
-    };
-    void load();
+    const timer = window.setInterval(async () => {
+      try {
+        const res = await fetch(api, { cache: "no-store" });
+        const data = (await res.json().catch(() => ({}))) as { bookings?: TourBookingView[] };
+        if (cancelled || !res.ok || !Array.isArray(data.bookings)) return;
+        const next = data.bookings;
+        const signature = (list: TourBookingView[]) => list.map((row) => `${row.id}:${row.status}`).join("|");
+        setRows((prev) => (signature(prev) === signature(next) ? prev : next));
+      } catch {
+        /* keep the current rows */
+      }
+    }, 15000);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
     };
-  }, [api]);
+  }, [api, role]);
+
+  const pendingIds = useMemo(() => rows.filter((row) => row.status === "PENDING").map((row) => row.id), [rows]);
 
   const byId = useMemo(() => new Map(rows.map((row) => [row.id, row])), [rows]);
   const open = openId ? byId.get(openId) || null : null;
@@ -74,6 +86,7 @@ export function TourBookingsBoard({
           dropoffAt: range.dropoffAt,
           totalPrice: row.totalEur,
           currency: "EUR",
+          pendingLabel: row.status === "PENDING" ? bookingPendingLabel(locale) : undefined,
           note:
             row.status === "CANCELLED" && row.cancelReason
               ? `${tx("Reason", "მიზეზი", "Причина")}: ${row.cancelReason}`
@@ -84,7 +97,6 @@ export function TourBookingsBoard({
   );
 
   const markRead = async (id: string) => {
-    setUnreadIds((prev) => prev.filter((item) => item !== id));
     await fetch(`${api}/unread`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -122,7 +134,7 @@ export function TourBookingsBoard({
 
   const view = (id: string) => {
     setOpenId(id);
-    // Partners keep the yellow alert until they confirm or reject; only admin clears it on open.
+    // The row stays yellow until the partner confirms; opening only clears the admin's unread count.
     if (role === "admin") void markRead(id);
   };
 
@@ -140,16 +152,13 @@ export function TourBookingsBoard({
         initialFilter="paid"
         periodStatus
         phaseOrder
-        attentionRowIds={unreadIds}
+        attentionRowIds={pendingIds}
         attentionFilter="paid"
         attentionSolid
         fitWidth
-        rowClassName={
-          role === "admin"
-            ? (row) =>
-                row.status === "CONFIRMED"
-                  ? "border-emerald-200 bg-emerald-50 hover:bg-emerald-100/80"
-                  : undefined
+        rowClassName={(row) =>
+          row.status === "CONFIRMED" && !rentalHasEnded(row.dropoffAt)
+            ? bookingAckRowClass("acknowledged")
             : undefined
         }
         onView={(row) => view(row.id)}
@@ -162,14 +171,11 @@ export function TourBookingsBoard({
           return (
             <>
               {role === "partner" && booking.status === "PENDING" ? (
-                <button
-                  type="button"
-                  disabled={Boolean(busy)}
+                <BookingAckButton
+                  locale={locale}
+                  busy={Boolean(busy)}
                   onClick={() => void setStatus(booking.id, "CONFIRMED")}
-                  className={`${actionBtn} bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50`}
-                >
-                  {tx("Confirm", "დადასტურება", "Подтвердить")}
-                </button>
+                />
               ) : null}
               <button
                 type="button"
@@ -186,7 +192,7 @@ export function TourBookingsBoard({
               >
                 {tx("Invoice", "ინვოისი", "Инвойс")}
               </button>
-              {role === "partner" && booking.status !== "CANCELLED" ? (
+              {role === "partner" && booking.status !== "CANCELLED" && booking.status !== "PENDING" ? (
                 <button
                   type="button"
                   disabled={Boolean(busy)}
@@ -243,14 +249,12 @@ export function TourBookingsBoard({
             value={`€${open.cashDueEur.toFixed(2)}`}
           />
           {role === "partner" && open.status === "PENDING" ? (
-            <button
-              type="button"
-              disabled={Boolean(busy)}
+            <BookingAckButton
+              locale={locale}
+              wide
+              busy={Boolean(busy)}
               onClick={() => void setStatus(open.id, "CONFIRMED")}
-              className="inline-flex min-h-11 items-center rounded-lg bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
-            >
-              {tx("Confirm booking", "ჯავშნის დადასტურება", "Подтвердить бронь")}
-            </button>
+            />
           ) : (
             <p className="text-sm font-bold text-slate-600">{statusText(open.status)}</p>
           )}

@@ -68,8 +68,11 @@ export function BookingInfoModal({
   onConfirmPending,
   onDelete,
   onOpenInvoice,
+  partnerAction,
   loading = false,
 }: {
+  /** Partner acknowledgment shown under the price bar. */
+  partnerAction?: React.ReactNode;
   open: boolean;
   /** Full booking still loading: header shows the list row, body shows a skeleton, no actions. */
   loading?: boolean;
@@ -1147,6 +1150,9 @@ export function BookingInfoModal({
 
         {readOnly ? (
           <PartnerPriceBar t={t} booking={booking} calendarView={calendarView} />
+        ) : null}
+        {readOnly && partnerAction ? (
+          <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">{partnerAction}</div>
         ) : null}
 
         <FooterActions

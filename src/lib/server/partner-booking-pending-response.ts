@@ -3,19 +3,16 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 import { listFileCarsForPartner } from "@/lib/server/partner-cars-store";
-import { listFileBookingsForCars } from "@/lib/server/customer-bookings-store";
+import { getFileBooking, listFileBookingsForCars, updateFileBooking } from "@/lib/server/customer-bookings-store";
 import { resolveActivePartner } from "@/lib/server/active-partner";
 import { listPartnerConfirmedBookingIds } from "@/lib/server/partner-booking-response-store";
+import { FLEET_RESPONSE_SINCE_ISO } from "@/lib/bookings/booking-acknowledgment";
 import {
   isBookingVisibleBeforePaymentGate,
   prismaExcludeUnpaidOnlineCheckout,
 } from "@/lib/bookings/payment-visibility";
 
-/**
- * Bookings made before this moment never ask for an answer, so partners are not
- * flooded with old rows the first time the alert goes live.
- */
-export const FLEET_RESPONSE_SINCE = new Date("2026-12-21T10:00:00.000Z");
+export const FLEET_RESPONSE_SINCE = new Date(FLEET_RESPONSE_SINCE_ISO);
 
 /** Bookings the fleet partner still has to confirm or reject. Rejecting sets UNFULFILLED, which clears it. */
 export async function listFleetPartnerPendingResponseIds(session: {
@@ -97,4 +94,23 @@ export async function listFleetPartnerPendingResponseIds(session: {
   }
 
   return [...pending];
+}
+
+/** Older visible car bookings may still be PENDING; acknowledging settles them as confirmed. */
+export async function confirmPendingCarBooking(bookingId: string, kind: "db" | "file") {
+  try {
+    if (kind === "db") {
+      await prisma.booking.updateMany({
+        where: { id: bookingId, status: "PENDING", ...prismaExcludeUnpaidOnlineCheckout() },
+        data: { status: "CONFIRMED" },
+      });
+      return;
+    }
+    const file = await getFileBooking(bookingId);
+    if (file?.status === "PENDING" && isBookingVisibleBeforePaymentGate(file)) {
+      await updateFileBooking(bookingId, { status: "CONFIRMED" });
+    }
+  } catch (error) {
+    console.warn("[partner-booking-pending] confirm", error);
+  }
 }

@@ -11,6 +11,7 @@ import {
 } from "@/lib/server/admin-booking-unread-store";
 import { listAllFileBookings } from "@/lib/server/customer-bookings-store";
 import { isDbOfflineError } from "@/lib/server/db-errors";
+import { listPartnerConfirmedBookingIds } from "@/lib/server/partner-booking-response-store";
 
 async function existingBookingIds(): Promise<Set<string>> {
   const ids = new Set<string>();
@@ -40,12 +41,13 @@ export async function GET() {
   try {
     const existing = await existingBookingIds();
     const unreadTotal = await pruneBookingUnread(existing);
-    const [unreadIds, partnerCancelledIds] = await Promise.all([
+    const [unreadIds, partnerCancelledIds, acknowledged] = await Promise.all([
       listUnreadBookingIds(),
       listPartnerCancelledUnreadIds(),
+      listPartnerConfirmedBookingIds(),
     ]);
     return NextResponse.json(
-      { unreadTotal, unreadIds, partnerCancelledIds },
+      { unreadTotal, unreadIds, partnerCancelledIds, acknowledgedIds: [...acknowledged] },
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
