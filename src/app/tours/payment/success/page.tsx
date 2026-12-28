@@ -54,6 +54,12 @@ export default async function TourPaymentSuccessPage({
               "Сумма списывается после окончания тура.",
             )}
           </p>
+          {booking.cashDueEur > 0 ? (
+            <p>
+              {tourUi(locale, "Pay the tour operator in cash at the start", "ტუროპერატორს ტურის დაწყებისას ხელზე", "Туроператору наличными в начале тура")}:{" "}
+              <span className="font-extrabold">{formatTourEuro(booking.cashDueEur)}</span>
+            </p>
+          ) : null}
         </div>
       ) : (
         <p className="mt-4 text-sm text-slate-600">

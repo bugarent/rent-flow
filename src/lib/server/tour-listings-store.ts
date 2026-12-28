@@ -498,7 +498,7 @@ export async function createTourBooking(input: TourBookingInput) {
   const money = settleTourBookingMoney({
     ticketsEur: priced.total,
     startPriceEur,
-    depositPercent: 100,
+    depositPercent: tourSettings.depositPercent,
     siteDiscountPercent: tourSettings.siteDiscountPercent,
     partnerDiscountPercent: partnerTourDiscountPercent(tourSettings, [partnerCode, partnerId]),
   });

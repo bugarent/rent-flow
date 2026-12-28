@@ -284,7 +284,7 @@ export function TourBookingFlow({
           ) : step === "pay" ? (
             <div className="space-y-3">
               <h2 className="text-lg font-extrabold text-[#0b1f4b]">
-                {tourUi(locale, "Hold the booking amount", "ჯავშნის თანხის დაბლოკვა", "Заблокировать сумму брони")}
+                {tourUi(locale, "Pay online", "ონლაინ გადახდა", "Онлайн-оплата")}
               </h2>
               <p className="text-sm text-slate-700">
                 {tourUi(locale, "Reference", "ნომერი", "Номер")} <span className="font-extrabold">{reference}</span>
@@ -539,15 +539,27 @@ function TourMoneyLines({
         <span>{tourUi(locale, "Total", "ჯამი", "Итого")}</span>
         <span>{euro(money.chargedEur)}</span>
       </p>
-      <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 font-extrabold text-[#15803d]">
-        <span>
-          {tourUi(locale, "Held on your card until the tour ends", "ბარათზე დაიბლოკება ტურის დასრულებამდე", "Блокируется на карте до окончания тура")}
-        </span>
-        <span>{euro(money.onlineEur)}</span>
-      </p>
-      <p className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 font-extrabold text-[#0b1f4b]">
-        <span>{tourUi(locale, "Charged after the tour ends", "ჩამოიჭრება ტურის დასრულების შემდეგ", "Списывается после окончания тура")}</span>
-        <span>{euro(money.onlineEur)}</span>
+      {money.depositPercent > 0 ? (
+        <div className="border-t border-slate-200 pt-1.5">
+          <p className="flex justify-between gap-3 font-extrabold text-[#15803d]">
+            <span className="min-w-0 break-words">
+              {tourUi(locale, "Pay online now", "ახლა ონლაინ გადასახდელი", "Оплатить онлайн сейчас")} ({money.depositPercent}%)
+            </span>
+            <span className="shrink-0">{euro(money.onlineEur)}</span>
+          </p>
+          <p className="mt-0.5 text-xs leading-snug text-slate-500">
+            {tourUi(
+              locale,
+              "The amount is charged after the tour ends.",
+              "თანხა ჩამოიჭრება ტურის დასრულების შემდეგ.",
+              "Сумма списывается после окончания тура.",
+            )}
+          </p>
+        </div>
+      ) : null}
+      <p className="flex justify-between gap-3 pt-1 font-extrabold text-[#0b1f4b]">
+        <span className="min-w-0 break-words">{tourUi(locale, "Pay the tour operator in cash at the start", "ტუროპერატორს ტურის დაწყებისას ხელზე", "Туроператору наличными в начале тура")}</span>
+        <span className="shrink-0">{euro(money.cashDueEur)}</span>
       </p>
     </div>
   );
