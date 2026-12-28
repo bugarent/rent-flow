@@ -2,21 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
+import { TourClockDial } from "@/components/tours/tour-clock-dial";
 import { tourUi } from "@/lib/tours/tour-ui";
 import { normalizeTourTimeslot } from "@/lib/tours/tour-booking-window";
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = Array.from({ length: 12 }, (_, i) => i * 5);
 
 function pad2(value: number) {
   return String(value).padStart(2, "0");
-}
-
-function cellClass(active: boolean) {
-  return `min-h-10 rounded-lg text-sm font-bold tabular-nums transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
-    active ? "bg-[#0b1f4b] text-white" : "bg-slate-100 text-slate-800 hover:bg-slate-200"
-  }`;
 }
 
 export function TourTimePicker({
@@ -45,24 +39,25 @@ export function TourTimePicker({
   const start = normalizeTourTimeslot(initial) || "09:00";
   const [hour, setHour] = useState(Number(start.slice(0, 2)));
   const [minute, setMinute] = useState(Number(start.slice(3, 5)));
-  const [minuteDraft, setMinuteDraft] = useState(pad2(Number(start.slice(3, 5))));
+  const [mode, setMode] = useState<"hour" | "minute">("hour");
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   const time = `${pad2(hour)}:${pad2(minute)}`;
   const duplicate = taken.some((slot) => normalizeTourTimeslot(slot) === time);
   const available = (h: number, m: number) => !isAvailable || isAvailable(`${pad2(h)}:${pad2(m)}`);
   const unavailable = !available(hour, minute);
+
   const pickHour = (value: number) => {
     setHour(value);
     if (available(value, minute)) return;
     const next = MINUTES.find((m) => available(value, m));
     if (next !== undefined) {
-      pickMinute(next);
+      setMinute(next);
       return;
     }
     for (let m = 0; m < 60; m += 1) {
       if (available(value, m)) {
-        pickMinute(m);
+        setMinute(m);
         return;
       }
     }
@@ -88,12 +83,26 @@ export function TourTimePicker({
     };
   }, []);
 
-  const pickMinute = (value: number) => {
-    setMinute(value);
-    setMinuteDraft(pad2(value));
-  };
-
   const title = heading || tourUi(locale, "Choose time", "დროის არჩევა", "Выбор времени");
+  const hourLabel = tourUi(locale, "Hour", "საათი", "Час");
+  const minuteLabel = tourUi(locale, "Minute", "წუთი", "Минута");
+
+  const segment = (kind: "hour" | "minute", value: number, label: string) => (
+    <button
+      type="button"
+      aria-pressed={mode === kind}
+      aria-label={`${label} ${pad2(value)}`}
+      onClick={() => setMode(kind)}
+      className={`flex w-24 flex-col items-center rounded-xl px-2 py-1.5 transition-colors ${
+        mode === kind ? "bg-[#1d6fe8] text-white" : "bg-slate-100 text-[#0b1f4b] hover:bg-slate-200"
+      }`}
+    >
+      <span className="text-4xl leading-none font-extrabold tabular-nums">{pad2(value)}</span>
+      <span className={`mt-1 text-xs font-bold ${mode === kind ? "text-white/90" : "text-slate-500"}`}>{label}</span>
+    </button>
+  );
+
+  const stepButton = "inline-flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-[#0b1f4b] hover:bg-slate-200 disabled:opacity-35";
 
   return createPortal(
     <div
@@ -108,15 +117,10 @@ export function TourTimePicker({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="mx-auto flex max-h-[90dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl outline-none sm:rounded-2xl"
+        className="mx-auto flex max-h-[95dvh] w-full max-w-sm flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl outline-none sm:rounded-2xl"
       >
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <div className="min-w-0">
-            <h3 className="text-sm font-extrabold text-[#0b1f4b]">{title}</h3>
-            <p className="text-3xl font-extrabold tabular-nums text-[#0b1f4b]" aria-live="polite">
-              {time}
-            </p>
-          </div>
+        <div className="flex items-center justify-between gap-3 px-4 pt-3">
+          <h3 className="min-w-0 text-sm font-extrabold break-words text-[#0b1f4b]">{title}</h3>
           <button
             type="button"
             onClick={onClose}
@@ -127,60 +131,51 @@ export function TourTimePicker({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
-          <div>
-            <p className="mb-2 text-xs font-bold text-slate-600">
-              {tourUi(locale, "Hour (00–23)", "საათი (00–23)", "Час (00–23)")}
-            </p>
-            <div className="grid grid-cols-6 gap-1.5">
-              {HOURS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={hour === value}
-                  disabled={!available(value, 59)}
-                  className={cellClass(hour === value)}
-                  onClick={() => pickHour(value)}
-                >
-                  {pad2(value)}
-                </button>
-              ))}
-            </div>
+        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3">
+          <div dir="ltr" className="flex items-center justify-center gap-2">
+            {segment("hour", hour, hourLabel)}
+            <span className="text-3xl font-extrabold text-[#0b1f4b]">:</span>
+            {segment("minute", minute, minuteLabel)}
           </div>
 
-          <div>
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-xs font-bold text-slate-600">{tourUi(locale, "Minute", "წუთი", "Минута")}</p>
-              <input
-                type="text"
-                inputMode="numeric"
-                maxLength={2}
-                aria-label={tourUi(locale, "Exact minute", "ზუსტი წუთი", "Точная минута")}
-                value={minuteDraft}
-                onChange={(event) => {
-                  const digits = event.target.value.replace(/\D/g, "").slice(0, 2);
-                  const next = Math.min(59, Number(digits) || 0);
-                  setMinute(next);
-                  setMinuteDraft(Number(digits) > 59 ? "59" : digits);
-                }}
-                onBlur={() => setMinuteDraft(pad2(minute))}
-                className="h-10 w-16 rounded-lg border border-slate-300 text-center text-base font-bold tabular-nums text-slate-900 outline-none focus:border-[#5b4a8a]"
-              />
-            </div>
-            <div className="grid grid-cols-6 gap-1.5">
-              {MINUTES.map((value) => (
+          <TourClockDial
+            mode={mode}
+            value={mode === "hour" ? hour : minute}
+            isDisabled={(value) => (mode === "hour" ? !available(value, 59) : !available(hour, value))}
+            onPick={mode === "hour" ? pickHour : setMinute}
+            onRelease={() => {
+              if (mode === "hour") setMode("minute");
+            }}
+          />
+
+          <div className="flex h-10 items-center justify-center gap-3">
+            {mode === "minute" ? (
+              <>
                 <button
-                  key={value}
                   type="button"
-                  aria-pressed={minute === value}
-                  disabled={!available(hour, value)}
-                  className={cellClass(minute === value)}
-                  onClick={() => pickMinute(value)}
+                  aria-label={`${minuteLabel} −1`}
+                  disabled={minute === 0 || !available(hour, minute - 1)}
+                  onClick={() => setMinute(minute - 1)}
+                  className={stepButton}
                 >
-                  {pad2(value)}
+                  <Minus className="h-4 w-4" />
                 </button>
-              ))}
-            </div>
+                <span className="text-xs font-bold text-slate-600">{tourUi(locale, "Exact minute", "ზუსტი წუთი", "Точная минута")}</span>
+                <button
+                  type="button"
+                  aria-label={`${minuteLabel} +1`}
+                  disabled={minute === 59 || !available(hour, minute + 1)}
+                  onClick={() => setMinute(minute + 1)}
+                  className={stepButton}
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </>
+            ) : (
+              <p className="text-center text-xs font-semibold text-slate-500">
+                {tourUi(locale, "Tap an hour on the clock", "დააჭირეთ საათზე სასურველ დროს", "Нажмите на нужный час на циферблате")}
+              </p>
+            )}
           </div>
         </div>
 
@@ -200,8 +195,8 @@ export function TourTimePicker({
             {confirmLabel
               ? confirmLabel
               : editing
-              ? tourUi(locale, "Save time", "დროის შენახვა", "Сохранить время")
-              : tourUi(locale, "Add time", "დროის დამატება", "Добавить время")}{" "}
+                ? tourUi(locale, "Save time", "დროის შენახვა", "Сохранить время")
+                : tourUi(locale, "Add time", "დროის დამატება", "Добавить время")}{" "}
             {time}
           </button>
         </div>
