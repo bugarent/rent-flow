@@ -15,7 +15,6 @@ function copyFor(locale: string) {
   if (locale === "ka") {
     return {
       label: "ტურის შეთავაზება",
-      short: "ტური",
       pending: "მოდერაციაზე",
       rejected: "უარყოფილია — ჩართეთ თავიდან",
       on: "ჩართული",
@@ -25,7 +24,6 @@ function copyFor(locale: string) {
   if (locale === "ru") {
     return {
       label: "Предложение туров",
-      short: "Туры",
       pending: "на модерации",
       rejected: "отклонено — включите снова",
       on: "вкл.",
@@ -34,7 +32,6 @@ function copyFor(locale: string) {
   }
   return {
     label: "Tour offer",
-    short: "Tours",
     pending: "in moderation",
     rejected: "rejected — turn on again",
     on: "on",
@@ -106,7 +103,7 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
       disabled={busy}
       onClick={() => void toggle()}
       className={cn(
-        "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-extrabold whitespace-nowrap shadow-sm disabled:opacity-60",
+        "inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-extrabold whitespace-nowrap shadow-sm disabled:opacity-60 sm:min-h-9 sm:flex-none sm:shrink-0 sm:text-[11px]",
         pending
           ? "bg-[#eab308] text-[#713f12] hover:bg-[#ca8a04]"
           : on
@@ -118,7 +115,7 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
       <span
         aria-hidden
         className={cn(
-          "relative h-4 w-7 rounded-full transition-colors",
+          "relative h-4 w-7 shrink-0 rounded-full transition-colors",
           on ? "bg-white/35" : "bg-[#0b1f4b]/20",
         )}
       >
@@ -130,8 +127,7 @@ export function PartnerTourOfferToggle({ className }: { className?: string }) {
           )}
         />
       </span>
-      <span className="hidden sm:inline">{t.label}</span>
-      <span className="sm:hidden">{t.short}</span>
+      <span className="min-w-0 truncate">{t.label}</span>
       {pending ? <span className="hidden md:inline font-bold">· {t.pending}</span> : null}
     </button>
   );

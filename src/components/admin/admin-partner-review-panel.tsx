@@ -25,7 +25,9 @@ import { formatTourCode } from "@/lib/ids";
 import { adminBackLabel, uiText, type AdminBackTarget } from "@/lib/i18n/ui-text";
 import { ADMIN_BASE } from "@/lib/routes";
 import { displayImageUrl } from "@/lib/media/display-image";
-import { CardImage, SiteImage } from "@/components/ui/site-image";
+import { SiteImage } from "@/components/ui/site-image";
+import { AdminPartnerTourCards, useFleetTourCabinet } from "@/components/admin/admin-partner-tour-cards";
+import type { AdminTourCard } from "@/lib/admin/admin-tour-card";
 import { cn } from "@/lib/utils";
 import { ListingModerationActions } from "@/components/admin/listing-moderation-actions";
 import { AdminTourPartnerMainForm } from "@/components/admin/admin-tour-partner-main-form";
@@ -178,20 +180,6 @@ type PendingBatch = {
   changes: Change[];
 };
 
-type AdminTourCard = {
-  slug: string;
-  title: string;
-  summary: string;
-  locationName: string;
-  countryName: string;
-  durationLabel: string;
-  priceEur: number;
-  imageUrl: string;
-  imageAlt: string;
-  moderationStatus?: string;
-  rejectionNote?: string;
-};
-
 type CarRow = {
   id: string;
   title: string;
@@ -271,7 +259,7 @@ function NestedWindow({
     >
       <header
         className={cn(
-          "flex items-center justify-between border-b px-5 py-3.5 text-[15px] font-bold tracking-wide",
+          "flex items-center justify-between border-b px-3 py-2.5 text-[15px] font-bold tracking-wide sm:px-5 sm:py-3.5",
           changed ? "border-red-200 bg-red-50 text-red-900" : "border-[#cfd8e3] bg-[#d9e2e8] text-[#2a3340]",
           onSelect && "cursor-pointer hover:brightness-[0.98]",
         )}
@@ -294,7 +282,7 @@ function NestedWindow({
           <ChangedMark />
         ) : null}
       </header>
-      {children ? <div className="bg-[#fbfcfd] px-5 py-5 sm:px-7 sm:py-6">{children}</div> : null}
+      {children ? <div className="bg-[#fbfcfd] px-3 py-3 sm:px-7 sm:py-6">{children}</div> : null}
     </section>
   );
 }
@@ -426,8 +414,13 @@ export function AdminPartnerReviewPanel({
   const [logoUploading, setLogoUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
-  const [tab, setTab] = useState<"main" | "cars">(initialTab);
+  const [tab, setTab] = useState<"main" | "cars" | "tours">(initialTab);
   const [partnerTours, setPartnerTours] = useState<AdminTourCard[]>([]);
+  const fleetTourCabinet = useFleetTourCabinet(
+    partnerId,
+    Boolean(detail) &&
+      primaryBusinessSector(parseBusinessSectors(detail?.companySettings?.businessSectors)) !== "tour",
+  );
   const [catalogLocations, setCatalogLocations] = useState<CatalogLocation[]>([]);
   const [addCountryIso2, setAddCountryIso2] = useState("");
 
@@ -984,7 +977,7 @@ export function AdminPartnerReviewPanel({
     >
       <div className={cn("h-1.5 w-full shrink-0", statusTheme.bar)} aria-hidden />
       <header className={cn("shrink-0 border-b", statusTheme.header)}>
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-1.5 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2 sm:px-5">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 sm:px-5">
           <button
             type="button"
             onClick={handleBack}
@@ -993,13 +986,13 @@ export function AdminPartnerReviewPanel({
           >
             {resolvedBackLabel}
           </button>
-          <h1 className={cn("min-w-0 flex-1 break-words text-sm font-extrabold leading-tight sm:text-base", statusTheme.headerText)}>
+          <h1 className={cn("order-last min-w-0 basis-full break-words text-sm font-extrabold leading-tight sm:order-none sm:flex-1 sm:basis-0 sm:text-base", statusTheme.headerText)}>
             {pageTitle}
             <span className="ms-2 font-mono text-xs font-bold opacity-80 sm:text-sm">{code}</span>
           </h1>
           <span
             className={cn(
-              "rounded-full px-2.5 py-0.5 text-[11px] font-extrabold",
+              "ms-auto rounded-full px-2.5 py-0.5 text-[11px] font-extrabold sm:ms-0",
               statusTheme.badge,
             )}
           >
@@ -1008,7 +1001,8 @@ export function AdminPartnerReviewPanel({
         </div>
         <nav
           className={cn(
-            "mx-auto flex max-w-[1200px] gap-1 overflow-x-auto border-t px-3 py-1 sm:px-5",
+            "mx-auto flex max-w-[1200px] flex-wrap gap-1 border-t px-2 py-1 sm:flex-nowrap sm:overflow-x-auto sm:px-5",
+            "[&>button]:min-h-10 [&>button]:px-2 sm:[&>button]:min-h-11 sm:[&>button]:px-3",
             statusTheme.navBorder,
           )}
         >
@@ -1043,6 +1037,21 @@ export function AdminPartnerReviewPanel({
               </span>
             ) : null}
           </button>
+          {fleetTourCabinet ? (
+            <button
+              type="button"
+              onClick={() => setTab("tours")}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center rounded px-3 py-1.5 text-xs font-bold",
+                tab === "tours" ? statusTheme.tabActive + " underline decoration-2 underline-offset-2" : statusTheme.tabIdle,
+              )}
+            >
+              {uiText(locale, "Tours list", "ტურების ჩამონათვალი", "Список туров")}
+              <span className="ms-1 rounded-full bg-slate-700/80 px-1.5 py-0.5 text-[10px] text-white">
+                {fleetTourCabinet.tours.length}
+              </span>
+            </button>
+          ) : null}
         </nav>
       </header>
 
@@ -1690,61 +1699,14 @@ export function AdminPartnerReviewPanel({
         ) : isTourPartner ? (
           <>
             <NestedWindow title={uiText(locale, "Tours", "ტურები", "Туры")}>
-              {partnerTours.length === 0 ? (
-                <p className="text-sm text-slate-500">
-                  {uiText(locale, "No active tours yet.", "აქტიური ტური ჯერ არ არის.", "Активных туров пока нет.")}
-                </p>
-              ) : (
-                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                  {partnerTours.map((tour) => {
-                    const price = Number.isInteger(tour.priceEur) ? `€${tour.priceEur}` : `€${Number(tour.priceEur).toFixed(2)}`;
-                    const status = String(tour.moderationStatus || "APPROVED").toUpperCase();
-                    const pending = status === "PENDING" || status === "PENDING_REMODERATION";
-                    const rejected = status === "REJECTED";
-                    const publicHref = pending || rejected ? "" : `/tours/${tour.slug}`;
-                    return (
-                      <li key={tour.slug} className="min-w-0">
-                        <a
-                          href={publicHref || undefined}
-                          target={publicHref ? "_blank" : undefined}
-                          rel={publicHref ? "noreferrer" : undefined}
-                          className={`flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border shadow-sm ${
-                            rejected
-                              ? "border-red-400 bg-red-50"
-                              : pending
-                                ? "border-amber-400 bg-amber-50"
-                                : "border-slate-200 bg-white"
-                          }`}
-                        >
-                          <div className="relative aspect-[16/10] bg-slate-100">
-                            <CardImage src={tour.imageUrl} alt={tour.imageAlt || tour.title} />
-                          </div>
-                          <div className="flex min-w-0 flex-1 flex-col p-3">
-                            <p className="line-clamp-2 text-base font-extrabold leading-snug text-[#0b1f4b]">{tour.title}</p>
-                            {pending || rejected ? (
-                              <p className={`mt-1 text-xs font-extrabold ${rejected ? "text-red-800" : "text-amber-900"}`}>
-                                {rejected
-                                  ? uiText(locale, "Rejected", "უარყოფილია", "Отклонён")
-                                  : uiText(locale, "In review", "მოდერაციაზეა", "На модерации")}
-                              </p>
-                            ) : null}
-                            <p className="mt-1 text-sm text-slate-500">
-                              {tour.locationName}
-                              {tour.countryName ? `, ${tour.countryName}` : ""}
-                            </p>
-                            <p className="mt-auto pt-3 text-xs font-bold text-[#15803d]">
-                              {tour.durationLabel} · {price}
-                            </p>
-                          </div>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
+              <AdminPartnerTourCards tours={partnerTours} locale={locale} />
             </NestedWindow>
             <AdminTourPartnerRejectedReviews partnerCode={code} />
           </>
+        ) : tab === "tours" && fleetTourCabinet ? (
+          <NestedWindow title={uiText(locale, "Tours list", "ტურების ჩამონათვალი", "Список туров")}>
+            <AdminPartnerTourCards tours={fleetTourCabinet.tours} locale={locale} />
+          </NestedWindow>
         ) : (
           <NestedWindow title={labels.cars} changed={pendingListings}>
             {(detail.cars || []).length === 0 ? (
@@ -1845,7 +1807,8 @@ export function AdminPartnerReviewPanel({
           ) : null}
           <div
             className={cn(
-              "flex flex-wrap gap-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:inline-flex [&_button]:min-h-11 [&_button]:items-center",
+              "flex flex-wrap gap-1.5 sm:gap-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:inline-flex [&_button]:min-h-10 [&_button]:items-center sm:[&_button]:min-h-11",
+              "[&_button]:flex-auto [&_button]:justify-center [&_button]:px-2.5 [&_button]:py-1.5 [&_button]:text-xs sm:[&_button]:flex-initial sm:[&_button]:px-4 sm:[&_button]:py-2 sm:[&_button]:text-sm",
               isAwaiting || isRejected ? "mt-2" : "",
             )}
           >

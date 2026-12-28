@@ -82,7 +82,7 @@ export function PersonalInfoCountryNav({
   ];
 
   const tabClass =
-    "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 whitespace-nowrap";
+    "inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 py-1 text-xs whitespace-nowrap sm:min-h-9 sm:text-[length:inherit]";
 
   return (
     <>

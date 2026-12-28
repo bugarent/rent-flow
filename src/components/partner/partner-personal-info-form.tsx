@@ -1012,9 +1012,9 @@ export function PartnerPersonalInfoForm({
             </p>
           </div>
         ) : null}
-        <div className="flex items-stretch gap-1 px-2 py-0.5 sm:px-4 lg:px-6">
+        <div className="flex flex-wrap items-stretch gap-1 px-2 py-0.5 sm:flex-nowrap sm:px-4 lg:px-6">
           <nav
-            className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto text-[11px] font-semibold"
+            className="flex min-h-9 min-w-0 basis-full gap-0.5 overflow-x-auto text-xs font-semibold sm:min-h-0 sm:flex-1 sm:basis-0 sm:text-[11px]"
             aria-label={dictionary.calendar.personalInfo}
           >
             {navSections.map((s) => (
@@ -1047,7 +1047,7 @@ export function PartnerPersonalInfoForm({
           {!isAdminReview ? (
             <PersonalInfoCountryNav
               tourCabinet={isTourCabinet}
-              className="shrink-0 border-s border-black/15 ps-1.5"
+              className="w-full shrink-0 pb-1 sm:w-auto sm:border-s sm:border-black/15 sm:pb-0 sm:ps-1.5"
               homeCountryIso2={
                 (settings.deliveryCountryIso2s?.[0] || officeCountryIso2 || "").toUpperCase() || undefined
               }

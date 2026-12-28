@@ -272,7 +272,7 @@ export function PartnerPortalTopBar({
     );
 
   return (
-    <div className={cn("flex w-full min-w-0 items-center gap-x-1", className)}>
+    <div className={cn("flex w-full min-w-0 flex-wrap items-center gap-x-1 gap-y-1.5 md:flex-nowrap", className)}>
       <button
         type="button"
         className={cn(
@@ -336,16 +336,18 @@ export function PartnerPortalTopBar({
         })}
       </nav>
 
-      {/* One switch only — after Integration on desktop, on the bar on mobile (no duplicate overlays). */}
-      <PartnerCountryCabinetSwitch
-        variant={dark ? "dark" : "light"}
-        className="ms-0.5 shrink-0"
-        tourCabinet={tourCabinet}
-      />
-      <PartnerTourCabinetSwitch
-        variant={dark ? "dark" : "light"}
-        className="ms-0.5 shrink-0"
-      />
+      {/* One switch only — after Integration on desktop, on its own row on mobile (no duplicate overlays). */}
+      <div className="order-last flex w-full min-w-0 items-stretch gap-1.5 empty:hidden md:order-none md:w-auto md:shrink-0 md:items-center md:gap-1">
+        <PartnerCountryCabinetSwitch
+          variant={dark ? "dark" : "light"}
+          className="min-w-0 flex-1 md:ms-0.5 md:flex-none md:shrink-0"
+          tourCabinet={tourCabinet}
+        />
+        <PartnerTourCabinetSwitch
+          variant={dark ? "dark" : "light"}
+          className="min-w-0 flex-1 md:ms-0.5 md:flex-none md:shrink-0"
+        />
+      </div>
 
       <div className="ms-auto flex shrink-0 items-center gap-1">
         <PartnerCurrencySelect

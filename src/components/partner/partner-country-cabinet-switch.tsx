@@ -294,8 +294,19 @@ export function PartnerCountryCabinetSwitch({
               maxHeight: pos.maxHeight,
               zIndex: 80,
             }}
-            className="overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-slate-900 shadow-lg"
+            className={
+              tourCabinet
+                ? "overflow-y-auto rounded-lg border border-violet-200 bg-white pb-1 text-slate-900 shadow-lg"
+                : "overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-slate-900 shadow-lg"
+            }
           >
+            {tourCabinet ? (
+              <div
+                aria-hidden
+                className="sticky top-0 z-10 mb-1 h-1.5"
+                style={{ backgroundImage: "linear-gradient(90deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%)" }}
+              />
+            ) : null}
             <button
               type="button"
               role="option"
@@ -304,6 +315,7 @@ export function PartnerCountryCabinetSwitch({
               className={cn(
                 "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold hover:bg-slate-50",
                 onHome ? "bg-emerald-50 text-emerald-900" : "text-slate-800",
+                tourCabinet && (onHome ? "bg-violet-50 text-violet-900 hover:bg-violet-100" : "hover:bg-violet-50"),
               )}
               onClick={() => void openCabinet(null)}
             >
@@ -322,6 +334,7 @@ export function PartnerCountryCabinetSwitch({
                   className={cn(
                     "group relative flex items-stretch",
                     selected ? "bg-emerald-50" : "hover:bg-slate-50",
+                    tourCabinet && (selected ? "bg-violet-50" : "hover:bg-violet-50"),
                   )}
                 >
                   <button
@@ -332,6 +345,7 @@ export function PartnerCountryCabinetSwitch({
                     className={cn(
                       "flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold",
                       selected ? "text-emerald-900" : "text-slate-800",
+                      tourCabinet && selected && "text-violet-900",
                     )}
                     onClick={() => void openCabinet(row.childPartnerId)}
                   >
@@ -406,19 +420,26 @@ export function PartnerCountryCabinetSwitch({
         }}
         disabled={switching}
         className={cn(
-          "inline-flex h-7 max-w-[8.75rem] items-center gap-1 rounded-md px-1.5 text-[11px] font-semibold sm:max-w-[14rem]",
+          "inline-flex h-full min-h-10 w-full items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold leading-tight md:h-7 md:min-h-0 md:w-auto md:max-w-[14rem] md:justify-start md:gap-1 md:px-1.5 md:py-0 md:text-[11px]",
           dark
             ? "border border-white/25 bg-white/10 text-white hover:bg-white/15"
             : "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
+          tourCabinet &&
+            "rounded-full border-0 font-extrabold text-white shadow-sm ring-1 ring-white/50 hover:brightness-110 md:h-8 md:px-2",
           switching && "opacity-70",
         )}
+        style={
+          tourCabinet
+            ? { backgroundImage: "linear-gradient(90deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%)" }
+            : undefined
+        }
         aria-expanded={menuOpen}
         aria-haspopup="listbox"
         aria-busy={switching}
         title={t.cabinets}
       >
-        {triggerIso ? <CountryFlag iso2={triggerIso} className="hidden h-3.5 w-5 shrink-0 sm:block" /> : null}
-        <span className="min-w-0 truncate">{t.cabinets}</span>
+        {triggerIso ? <CountryFlag iso2={triggerIso} className="h-3.5 w-5 shrink-0" /> : null}
+        <span className="min-w-0 md:truncate">{t.cabinets}</span>
         <ChevronDown className={cn("h-3 w-3 shrink-0 opacity-70 transition", menuOpen && "rotate-180")} />
       </button>
       {menu}

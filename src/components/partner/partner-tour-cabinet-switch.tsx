@@ -14,23 +14,17 @@ function copyFor(locale: string) {
     return {
       tours: "ტურების კაბინეტი",
       cars: "მანქანების კაბინეტი",
-      toursShort: "ტურები",
-      carsShort: "მანქანები",
     };
   }
   if (locale === "ru") {
     return {
       tours: "Кабинет туров",
       cars: "Кабинет авто",
-      toursShort: "Туры",
-      carsShort: "Авто",
     };
   }
   return {
     tours: "Tours cabinet",
     cars: "Cars cabinet",
-    toursShort: "Tours",
-    carsShort: "Cars",
   };
 }
 
@@ -126,7 +120,6 @@ export function PartnerTourCabinetSwitch({
 
   const dark = variant === "dark";
   const label = onTour ? t.cars : t.tours;
-  const short = onTour ? t.carsShort : t.toursShort;
 
   return (
     <>
@@ -136,7 +129,7 @@ export function PartnerTourCabinetSwitch({
         onClick={() => void open()}
         title={label}
         className={cn(
-          "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[11px] font-extrabold whitespace-nowrap shadow-sm",
+          "inline-flex min-h-10 shrink-0 items-center justify-center gap-1 rounded-full px-2 py-1 text-xs font-extrabold leading-tight shadow-sm md:min-h-8 md:whitespace-nowrap md:text-[11px]",
           onTour
             ? dark
               ? "bg-white/15 text-white hover:bg-white/25"
@@ -155,8 +148,7 @@ export function PartnerTourCabinetSwitch({
         ) : (
           <TreePalm className="h-4 w-4 shrink-0" color="#fef9c3" aria-hidden />
         )}
-        <span className="hidden sm:inline">{label}</span>
-        <span className="sm:hidden">{short}</span>
+        <span className="min-w-0 md:truncate">{label}</span>
       </button>
     </>
   );
