@@ -112,11 +112,31 @@ function noticeText(
     .join("\n");
 }
 
-function mailHtml(text: string) {
-  return `<div style="font-family:sans-serif;line-height:1.6;white-space:pre-wrap">${text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")}</div>`;
+function escapeHtml(text: string) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+const BOOKING_LINK_LABEL = "Booking link: ";
+
+function withBookingLink(text: string, link: string) {
+  if (!link) return text;
+  const lines = text.split("\n");
+  const at = lines.findIndex((line) => line.startsWith("Reference: "));
+  lines.splice(at >= 0 ? at + 1 : 1, 0, `${BOOKING_LINK_LABEL}${link}`);
+  return lines.join("\n");
+}
+
+function mailHtml(text: string, link = "") {
+  let body = escapeHtml(text);
+  if (link) {
+    const href = escapeHtml(link).replace(/"/g, "&quot;");
+    body = body.replace(
+      escapeHtml(`${BOOKING_LINK_LABEL}${link}`),
+      () =>
+        `${BOOKING_LINK_LABEL}<a href="${href}" style="color:#1d6fe8;font-weight:700;text-decoration:underline">View your booking</a>`,
+    );
+  }
+  return `<div style="font-family:sans-serif;line-height:1.6;white-space:pre-wrap">${body}</div>`;
 }
 
 function guestSubject(event: BookingNoticeEvent, reference: string | null) {
@@ -194,7 +214,16 @@ async function deliverBookingNotice(input: {
   ].join("\n");
   const subject = noticeSubject(input.event, reference);
   const guestEmail = String(input.booking.guestEmail || "").trim();
-  const guestText = [guestGreeting(input.event, input.booking, name), "", text, "", guestSignOff(name)].join("\n");
+  const guestLink = isValidEmail(guestEmail)
+    ? await (await import("@/lib/server/guest-booking-link")).guestBookingLink(input.booking.id, guestEmail)
+    : "";
+  const guestText = [
+    guestGreeting(input.event, input.booking, name),
+    "",
+    withBookingLink(text, guestLink),
+    "",
+    guestSignOff(name),
+  ].join("\n");
 
   const partnerRecipients = input.partnerEmails
     .map((email) => String(email || "").trim())
@@ -233,7 +262,7 @@ async function deliverBookingNotice(input: {
           ...(isValidEmail(from) ? { from, replyTo: from } : {}),
           subject: letter.subject,
           text: letter.text,
-          html: mailHtml(letter.text),
+          html: mailHtml(letter.text, letter.role === "guest" ? guestLink : ""),
           event: input.event,
           userId: input.userId,
           payload: {

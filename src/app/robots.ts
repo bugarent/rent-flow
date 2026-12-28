@@ -28,6 +28,7 @@ export default function robots(): MetadataRoute.Robots {
           "/invoice",
           "/invoice/",
           "/reviews/",
+          "/booking/view/",
           "/register",
           "/admin",
           "/vendor",
