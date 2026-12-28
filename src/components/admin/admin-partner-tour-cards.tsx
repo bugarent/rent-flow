@@ -1,22 +1,29 @@
 "use client";
 
 import { CardImage } from "@/components/ui/site-image";
-import type { AdminTourCard, FleetTourCabinetView } from "@/lib/admin/admin-tour-card";
+import type { AdminTourCard, FleetTourCabinetView, TourFleetCabinetView } from "@/lib/admin/admin-tour-card";
 import { uiText } from "@/lib/i18n/ui-text";
 
 type Locale = Parameters<typeof uiText>[0];
 
-/** Loads the tours cabinet of a car partner. Null when that partner has none switched on. */
-export async function fetchFleetTourCabinet(partnerId: string): Promise<FleetTourCabinetView | null> {
+type PairedCabinet = {
+  cabinet: FleetTourCabinetView | null;
+  fleet: TourFleetCabinetView | null;
+  ownTours?: AdminTourCard[];
+};
+
+/** Loads the other cabinet of a partner that has both car and tour cabinets switched on. */
+export async function fetchPairedCabinet(partnerId: string): Promise<PairedCabinet> {
+  const none = { cabinet: null, fleet: null };
   try {
     const res = await fetch(`/api/admin/partners/${encodeURIComponent(partnerId)}/tour-cabinet`, {
       cache: "no-store",
     });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { cabinet?: FleetTourCabinetView | null };
-    return data.cabinet || null;
+    if (!res.ok) return none;
+    const data = (await res.json()) as Partial<PairedCabinet>;
+    return { cabinet: data.cabinet || null, fleet: data.fleet || null, ownTours: data.ownTours };
   } catch {
-    return null;
+    return none;
   }
 }
 

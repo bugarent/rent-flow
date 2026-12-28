@@ -26,8 +26,9 @@ import { adminBackLabel, uiText, type AdminBackTarget } from "@/lib/i18n/ui-text
 import { ADMIN_BASE } from "@/lib/routes";
 import { displayImageUrl } from "@/lib/media/display-image";
 import { SiteImage } from "@/components/ui/site-image";
-import { AdminPartnerTourCards, fetchFleetTourCabinet } from "@/components/admin/admin-partner-tour-cards";
-import type { AdminTourCard, FleetTourCabinetView } from "@/lib/admin/admin-tour-card";
+import { AdminPartnerTourCards, fetchPairedCabinet } from "@/components/admin/admin-partner-tour-cards";
+import { AdminPartnerLinkedCars } from "@/components/admin/admin-partner-linked-cars";
+import type { AdminTourCard, FleetTourCabinetView, TourFleetCabinetView } from "@/lib/admin/admin-tour-card";
 import { cn } from "@/lib/utils";
 import { ListingModerationActions } from "@/components/admin/listing-moderation-actions";
 import { AdminTourPartnerMainForm } from "@/components/admin/admin-tour-partner-main-form";
@@ -414,9 +415,10 @@ export function AdminPartnerReviewPanel({
   const [logoUploading, setLogoUploading] = useState(false);
   const [message, setMessage] = useState("");
   const [note, setNote] = useState("");
-  const [tab, setTab] = useState<"main" | "cars" | "tours">(initialTab);
+  const [tab, setTab] = useState<"main" | "cars" | "tours" | "fleet">(initialTab);
   const [partnerTours, setPartnerTours] = useState<AdminTourCard[]>([]);
   const [fleetTourCabinet, setFleetTourCabinet] = useState<FleetTourCabinetView | null>(null);
+  const [tourFleetCabinet, setTourFleetCabinet] = useState<TourFleetCabinetView | null>(null);
   const [catalogLocations, setCatalogLocations] = useState<CatalogLocation[]>([]);
   const [addCountryIso2, setAddCountryIso2] = useState("");
 
@@ -612,15 +614,17 @@ export function AdminPartnerReviewPanel({
     setLoading(true);
     try {
       // Both load together so the tours tab is there on the first paint.
-      const [{ res, data }, cabinet] = await Promise.all([
+      const [{ res, data }, paired] = await Promise.all([
         fetch(`/api/admin/partners/${encodeURIComponent(partnerId)}`).then(async (res) => ({
           res,
           data: await res.json(),
         })),
-        fetchFleetTourCabinet(partnerId),
+        fetchPairedCabinet(partnerId),
       ]);
       if (!res.ok) throw new Error(data.error || "Failed to load");
-      setFleetTourCabinet(cabinet);
+      setFleetTourCabinet(paired.cabinet);
+      setTourFleetCabinet(paired.fleet);
+      if (paired.ownTours) setPartnerTours(paired.ownTours);
       applyDetail(data as Detail);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Failed to load");
@@ -1020,6 +1024,21 @@ export function AdminPartnerReviewPanel({
           >
             {labels.mainInfo}
           </button>
+          {isTourPartner && tourFleetCabinet ? (
+            <button
+              type="button"
+              onClick={() => setTab("fleet")}
+              className={cn(
+                "inline-flex min-h-11 shrink-0 items-center rounded px-3 py-1.5 text-xs font-bold",
+                tab === "fleet" ? statusTheme.tabActive + " underline decoration-2 underline-offset-2" : statusTheme.tabIdle,
+              )}
+            >
+              {uiText(locale, "Cars", "მანქანები", "Автомобили")}
+              <span className="ms-1 rounded-full bg-slate-700/80 px-1.5 py-0.5 text-[10px] text-white">
+                {tourFleetCabinet.cars.length}
+              </span>
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setTab("cars")}
@@ -1029,8 +1048,16 @@ export function AdminPartnerReviewPanel({
               pendingListings && "text-red-800",
             )}
           >
-            {isTourPartner ? uiText(locale, "Tours", "ტურები", "Туры") : labels.cars}
-            {isTourPartner ? (
+            {isTourPartner
+              ? uiText(locale, "Tours", "ტურები", "Туры")
+              : fleetTourCabinet
+                ? uiText(locale, "Cars", "მანქანები", "Автомобили")
+                : labels.cars}
+            {!isTourPartner && fleetTourCabinet ? (
+              <span className="ms-1 rounded-full bg-slate-700/80 px-1.5 py-0.5 text-[10px] text-white">
+                {detail.cars?.length || 0}
+              </span>
+            ) : isTourPartner ? (
               <span className="ms-1 rounded-full bg-slate-700/80 px-1.5 py-0.5 text-[10px] text-white">
                 {partnerTours.length}
               </span>
@@ -1049,7 +1076,7 @@ export function AdminPartnerReviewPanel({
                 tab === "tours" ? statusTheme.tabActive + " underline decoration-2 underline-offset-2" : statusTheme.tabIdle,
               )}
             >
-              {uiText(locale, "Tours list", "ტურების ჩამონათვალი", "Список туров")}
+              {uiText(locale, "Tours", "ტურები", "Туры")}
               <span className="ms-1 rounded-full bg-slate-700/80 px-1.5 py-0.5 text-[10px] text-white">
                 {fleetTourCabinet.tours.length}
               </span>
@@ -1698,6 +1725,14 @@ export function AdminPartnerReviewPanel({
                 ) : null}
               </div>
             </div>
+          </NestedWindow>
+        ) : isTourPartner && tab === "fleet" && tourFleetCabinet ? (
+          <NestedWindow title={labels.cars}>
+            <AdminPartnerLinkedCars
+              cars={tourFleetCabinet.cars}
+              locale={locale}
+              onChanged={() => void fetchPairedCabinet(partnerId).then((next) => setTourFleetCabinet(next.fleet))}
+            />
           </NestedWindow>
         ) : isTourPartner ? (
           <>

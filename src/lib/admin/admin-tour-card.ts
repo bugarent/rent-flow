@@ -18,3 +18,22 @@ export type FleetTourCabinetView = {
   partnerCode: string;
   tours: AdminTourCard[];
 };
+
+export type AdminCarCard = {
+  id: string;
+  title: string;
+  make: string;
+  model: string;
+  year: number;
+  status: string;
+  photoUrl?: string | null;
+  country?: string;
+  bodyType?: string;
+};
+
+/** Cars of the car cabinet that shares an account with a tour partner. */
+export type TourFleetCabinetView = {
+  partnerId: string;
+  partnerCode: string;
+  cars: AdminCarCard[];
+};
