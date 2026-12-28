@@ -90,7 +90,7 @@ export function PartnerPortalTopBar({
     }
     let cancelled = false;
     void fetchPartnerChromeSettings().then((data) => {
-      if (cancelled || data.businessSectors.length === 0) return;
+      if (cancelled || (data.businessSectors.length === 0 && !data.loaded)) return;
       const next = primaryBusinessSector(data.businessSectors);
       setPrimarySector((current) => (current === next ? current : next));
       persistPref(PARTNER_SECTOR_COOKIE, PARTNER_SECTOR_STORAGE, next);

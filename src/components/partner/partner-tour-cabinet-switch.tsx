@@ -5,6 +5,8 @@ import { Car, TreePalm } from "lucide-react";
 import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import type { CabinetSwitchSeed } from "@/lib/partners/cabinet-switch-seed";
+import { PARTNER_SECTOR_COOKIE, PARTNER_SECTOR_STORAGE } from "@/lib/i18n/partner-config";
+import { persistPref } from "@/lib/i18n/pref-storage";
 import { PARTNER_BASE } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -127,6 +129,7 @@ export function PartnerTourCabinetSwitch({
           return;
         }
       }
+      persistPref(PARTNER_SECTOR_COOKIE, PARTNER_SECTOR_STORAGE, onTour ? "fleet" : "tour");
       window.location.assign(PARTNER_BASE);
     } catch {
       setSwitching(false);

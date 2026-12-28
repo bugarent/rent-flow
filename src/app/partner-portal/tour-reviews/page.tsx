@@ -36,9 +36,9 @@ export default async function PartnerTourReviewsPage() {
   }
 
   const sectors = parseBusinessSectors(settings.businessSectors);
-  const remembered = await readPartnerPrimarySector();
-  const tourCabinet =
-    primaryBusinessSector(sectors) === "tour" || (sectors.length === 0 && remembered === "tour");
+  const tourCabinet = partnerId
+    ? primaryBusinessSector(sectors) === "tour"
+    : (await readPartnerPrimarySector()) === "tour";
   if (!tourCabinet) redirect(PARTNER_BASE);
 
   const reviews = partnerId

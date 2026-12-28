@@ -6,7 +6,7 @@ import { resolveActivePartner } from "@/lib/server/active-partner";
 import { prisma } from "@/lib/prisma";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
 import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
-import { parseBusinessSectors } from "@/lib/partners/business-sectors";
+import { isTourOnlySector } from "@/lib/partners/business-sectors";
 import { readPartnerPrimarySector } from "@/lib/server/partner-preferences";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 
@@ -14,6 +14,7 @@ import { isDbOfflineError } from "@/lib/server/db-errors";
 export default async function PartnerPortalHomePage() {
   const session = await requirePartner();
   let settings = parseCompanySettings(null);
+  let loaded = false;
   try {
     const active = await resolveActivePartner(session.user.id, session.user.email);
     if (active?.id) {
@@ -23,17 +24,17 @@ export default async function PartnerPortalHomePage() {
       });
       if (partner) {
         settings = await resolveCompanySettings(partner);
+        loaded = true;
       }
     }
   } catch (error) {
     if (!isDbOfflineError(error)) throw error;
   }
 
-  const sectors = parseBusinessSectors(settings.businessSectors);
-  const remembered = await readPartnerPrimarySector();
-  const tourCabinet =
-    (sectors.includes("tour") && !sectors.includes("fleet")) ||
-    (sectors.length === 0 && remembered === "tour");
+  // A loaded cabinet with no sector is a car cabinet; the remembered sector may be left over from tours.
+  const tourCabinet = loaded
+    ? isTourOnlySector(settings.businessSectors)
+    : (await readPartnerPrimarySector()) === "tour";
   if (tourCabinet) {
     redirect(`${PARTNER_BASE}/tours`);
   }

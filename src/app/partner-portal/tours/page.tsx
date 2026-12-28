@@ -6,7 +6,7 @@ import { resolveActivePartner } from "@/lib/server/active-partner";
 import { prisma } from "@/lib/prisma";
 import { parseCompanySettings } from "@/lib/partners/company-settings";
 import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
-import { parseBusinessSectors } from "@/lib/partners/business-sectors";
+import { isTourOnlySector, parseBusinessSectors } from "@/lib/partners/business-sectors";
 import { readPartnerPrimarySector } from "@/lib/server/partner-preferences";
 import { formatTourCode } from "@/lib/ids";
 import { isDbOfflineError } from "@/lib/server/db-errors";
@@ -17,6 +17,7 @@ export default async function PartnerToursPage() {
   const session = await requirePartner();
   let settings = parseCompanySettings(null);
   let partnerId = "";
+  let loaded = false;
   try {
     const active = await resolveActivePartner(session.user.id, session.user.email);
     if (active?.id) {
@@ -25,17 +26,17 @@ export default async function PartnerToursPage() {
         where: { id: active.id },
         select: { id: true, companySettings: true },
       });
-      if (partner) settings = await resolveCompanySettings(partner);
+      if (partner) {
+        settings = await resolveCompanySettings(partner);
+        loaded = true;
+      }
     }
   } catch (error) {
     if (!isDbOfflineError(error)) throw error;
   }
 
   const sectors = parseBusinessSectors(settings.businessSectors);
-  const remembered = await readPartnerPrimarySector();
-  const tourCabinet =
-    (sectors.includes("tour") && !sectors.includes("fleet")) ||
-    (sectors.length === 0 && remembered === "tour");
+  const tourCabinet = loaded ? isTourOnlySector(sectors) : (await readPartnerPrimarySector()) === "tour";
   if (!tourCabinet) redirect(PARTNER_BASE);
 
   const tourCode = formatTourCode(settings.tourSequentialNumber);

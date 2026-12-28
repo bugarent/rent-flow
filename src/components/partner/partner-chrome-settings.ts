@@ -10,6 +10,8 @@ export type PartnerChromeSettings = {
   pricingCurrency: PartnerPricingCurrency | null;
   pendingRemoderation: boolean;
   businessSectors: PartnerBusinessSector[];
+  /** True once the cabinet settings were read, so an empty sector list means a car cabinet. */
+  loaded?: boolean;
 };
 
 /** One shared fetch for top-bar currency + remodeation banner (avoids stacking /me). */
@@ -47,6 +49,7 @@ export function fetchPartnerChromeSettings(force = false): Promise<PartnerChrome
         pricingCurrency,
         pendingRemoderation: Boolean(data.moderation?.pendingRemoderation),
         businessSectors: parseBusinessSectors(data.settings?.businessSectors),
+        loaded: Boolean(data.settings),
       };
       cached = next;
       cachedAt = Date.now();

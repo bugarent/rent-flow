@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requirePartnerApi } from "@/lib/auth/sessions";
 import { ACTIVE_CABINET_COOKIE } from "@/lib/partners/active-cabinet-cookie";
+import { PARTNER_SECTOR_COOKIE } from "@/lib/i18n/partner-config";
+import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
 import { tourCabinetIsLive } from "@/lib/partners/tour-cabinet";
 import { resolveRootPartner } from "@/lib/server/active-partner";
 import { getTourCabinetForParent } from "@/lib/server/partner-tour-cabinets-store";
@@ -15,7 +17,8 @@ const bodySchema = z.object({
   partnerId: z.string().trim().nullable().optional(),
 });
 
-function cabinetCookie(res: NextResponse, partnerId: string | null) {
+function cabinetCookie(res: NextResponse, partnerId: string | null, sector: PartnerBusinessSector) {
+  res.cookies.set(PARTNER_SECTOR_COOKIE, sector, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
   if (!partnerId) {
     res.cookies.set(ACTIVE_CABINET_COOKIE, "", { path: "/", maxAge: 0 });
     return;
@@ -51,13 +54,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Tour cabinet is not active" }, { status: 409 });
     }
     const res = NextResponse.json({ activePartnerId: row.childPartnerId, tourCabinet: true });
-    cabinetCookie(res, row.childPartnerId);
+    cabinetCookie(res, row.childPartnerId, "tour");
     return res;
   }
 
   if (!partnerId || partnerId === root.id) {
     const res = NextResponse.json({ activePartnerId: root.id, tourCabinet: false });
-    cabinetCookie(res, null);
+    cabinetCookie(res, null, "fleet");
     return res;
   }
 
@@ -69,6 +72,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Cabinet not found" }, { status: 404 });
   }
   const res = NextResponse.json({ activePartnerId: partnerId, tourCabinet: false });
-  cabinetCookie(res, partnerId);
+  cabinetCookie(res, partnerId, "fleet");
   return res;
 }

@@ -2,15 +2,16 @@ import { redirect } from "next/navigation";
 import { requirePartner } from "@/lib/auth/guards";
 import { TourListingEditor } from "@/components/partner/tour-listing-editor";
 import { emptyDedicatedTour } from "@/lib/tours/dedicated-catalog";
-import { readPartnerLocale, readPartnerPrimarySector } from "@/lib/server/partner-preferences";
+import { readPartnerLocale } from "@/lib/server/partner-preferences";
+import { readActiveCabinetSector } from "@/lib/server/active-cabinet-sector";
 import { localizeEmptyTour } from "@/lib/tours/localize-empty-tour";
 import { readPartnerOperatingIso2s } from "@/lib/server/tour-operating-countries";
 import { tourLocationsForCountries } from "@/lib/tours/tour-location-options";
 import { PARTNER_BASE } from "@/lib/routes";
 
 export default async function NewTourPage() {
-  await requirePartner();
-  const sector = await readPartnerPrimarySector();
+  const session = await requirePartner();
+  const sector = await readActiveCabinetSector(session.user.id, session.user.email);
   if (sector && sector !== "tour") redirect(`${PARTNER_BASE}/cars/new`);
   const locations = tourLocationsForCountries(await readPartnerOperatingIso2s());
   const loc = locations.find((item) => item.id === "tbilisi") ?? locations[0];

@@ -6,21 +6,20 @@ import { resolveActivePartner } from "@/lib/server/active-partner";
 import { prisma } from "@/lib/prisma";
 import { resolveCompanySettings } from "@/lib/server/partner-company-settings-store";
 import { formatTourCode } from "@/lib/ids";
-import { readPartnerPrimarySector } from "@/lib/server/partner-preferences";
+import { primaryBusinessSector } from "@/lib/partners/business-sectors";
 import { readPartnerOperatingIso2s } from "@/lib/server/tour-operating-countries";
 import { tourLocationsForCountries, withCurrentTourLocation } from "@/lib/tours/tour-location-options";
 import { PARTNER_BASE } from "@/lib/routes";
 
 export default async function EditTourPage({ params }: { params: Promise<{ slug: string }> }) {
   const session = await requirePartner();
-  const sector = await readPartnerPrimarySector();
-  if (sector && sector !== "tour") redirect(PARTNER_BASE);
   const { slug } = await params;
   const active = await resolveActivePartner(session.user.id, session.user.email);
   if (!active?.id) notFound();
   const partner = await prisma.partner.findUnique({ where: { id: active.id } });
   if (!partner) notFound();
   const settings = await resolveCompanySettings(partner);
+  if (primaryBusinessSector(settings.businessSectors) !== "tour") redirect(PARTNER_BASE);
   const partnerCode = formatTourCode(settings.tourSequentialNumber) || partner.id;
   const tour = await getPartnerCabinetTour(slug, partner.id, partnerCode);
   if (!tour) notFound();
