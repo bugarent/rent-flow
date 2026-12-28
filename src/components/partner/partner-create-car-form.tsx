@@ -46,6 +46,7 @@ import { usePartnerMoneyOptional } from "@/components/providers/partner-money-co
 import { cn, formatMoney } from "@/lib/utils";
 import {
   compressImageForUpload,
+  prepareListingPhoto,
   DOCUMENT_MAX_EDGE,
   DOCUMENT_TARGET_BYTES,
 } from "@/lib/files/compress-image";
@@ -404,7 +405,7 @@ function formatUploadError(err: unknown, locale: string, fallback: string): stri
 async function postUpload(file: File, document: boolean): Promise<{ url: string; styled: boolean }> {
   const fd = new FormData();
   fd.append("file", file);
-  if (document) fd.append("kind", "document");
+  fd.append("kind", document ? "document" : "listing");
   const res = await fetch("/api/partners/uploads", { method: "POST", body: fd });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(typeof data.error === "string" ? data.error : "Upload failed");
@@ -422,8 +423,8 @@ async function uploadFile(file: File, options?: { original?: boolean; document?:
         targetBytes: DOCUMENT_TARGET_BYTES,
         preferSharpness: true,
       })
-    : options?.original && file.size <= 3.5 * 1024 * 1024
-      ? file
+    : options?.original
+      ? await prepareListingPhoto(file)
       : await compressImageForUpload(file);
   try {
     return await postUpload(payload, document);

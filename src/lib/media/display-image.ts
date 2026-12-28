@@ -51,10 +51,15 @@ export function optimizeCloudinaryUrl(
   }
 }
 
+function isLocalTourAvif(url: string): boolean {
+  return /^\/images\/tours\/[^?#]+\.avif$/i.test(url);
+}
+
 /** URL types `displayImageUrl` can resize (others are served as they are). */
 export function canResizeImage(url: string): boolean {
   if (!url || /^(blob|data):/i.test(url) || /\.svg($|\?)/i.test(url)) return false;
   if (url.startsWith("/") && !url.startsWith("//")) {
+    if (isLocalTourAvif(url)) return false;
     return !url.startsWith("/_next/") && (url.startsWith("/uploads/") || !url.includes("?"));
   }
   try {
@@ -62,6 +67,25 @@ export function canResizeImage(url: string): boolean {
     return host === "res.cloudinary.com" || host === "images.unsplash.com";
   } catch {
     return false;
+  }
+}
+
+/** Social crawlers often cannot read AVIF, so share previews get a JPEG copy. */
+export function sharePreviewImageUrl(url: string): string {
+  if (!/\.avif(?:$|\?)/i.test(url)) return url;
+  if (isLocalTourAvif(url)) return url.replace(/\.avif$/i, ".webp");
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname !== "res.cloudinary.com") return url;
+    const marker = "/upload/";
+    const idx = parsed.pathname.indexOf(marker);
+    if (idx < 0) return url;
+    const prefix = parsed.pathname.slice(0, idx + marker.length);
+    const rest = parsed.pathname.slice(idx + marker.length).replace(/\.avif$/i, ".jpg");
+    parsed.pathname = `${prefix}f_jpg,q_auto,w_1200,c_limit/${rest}`;
+    return parsed.toString();
+  } catch {
+    return url;
   }
 }
 
@@ -77,6 +101,11 @@ export function displayImageUrl(url: string, width = 480, opts?: { forSrcset?: b
       return `${pathOnly}?w=${optimizerWidth(width)}`;
     }
     if (url.includes("?")) return url;
+    if (isLocalTourAvif(url)) {
+      return width <= 960 && !url.endsWith(".card.avif") && /^\/images\/tours\/(places\/|tour-(cave|hike|jeep|active|relax)\.)/.test(url)
+        ? url.replace(/\.avif$/i, ".card.avif")
+        : url;
+    }
     return `/_next/image?url=${encodeURIComponent(url)}&w=${optimizerWidth(width)}&q=75`;
   }
   try {

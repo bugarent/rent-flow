@@ -11,6 +11,8 @@ import {
 import { createPortal } from "react-dom";
 import { Crop, Download, Minus, Plus, X } from "lucide-react";
 import { PartnerImageEditor } from "@/components/partner/partner-image-editor";
+import { LightboxPhoto } from "@/components/partner/lightbox-photo";
+import { useVisualViewportBox } from "@/components/partner/use-visual-viewport-box";
 import { cn } from "@/lib/utils";
 
 const ZOOM_MIN = 0.5;
@@ -64,6 +66,8 @@ export function PartnerImageLightbox({
   onEdited,
   asDocument = false,
   locale = "en",
+  listingPhoto = false,
+  thumbnail,
 }: {
   src: string | null;
   onClose: () => void;
@@ -72,6 +76,9 @@ export function PartnerImageLightbox({
   onEdited?: (url: string) => void;
   asDocument?: boolean;
   locale?: string;
+  /** Car / tour gallery photo: open a light screen-sized copy. */
+  listingPhoto?: boolean;
+  thumbnail?: string;
 }) {
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -79,6 +86,7 @@ export function PartnerImageLightbox({
   const [mounted, setMounted] = useState(false);
   const [editing, setEditing] = useState(false);
   const dragOrigin = useRef<{ x: number; y: number; ox: number; oy: number } | null>(null);
+  const viewportBox = useVisualViewportBox(Boolean(src));
 
   useEffect(() => {
     setMounted(true);
@@ -178,24 +186,25 @@ export function PartnerImageLightbox({
 
   const dialog = (
     <div
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/45 p-3 sm:p-6"
+      className="fixed inset-0 z-[80] flex items-center justify-center overflow-hidden bg-slate-900/45 p-3 sm:p-6"
+      style={viewportBox}
       role="dialog"
       aria-modal="true"
       onClick={onClose}
     >
       <div
-        className="relative flex max-h-[min(88dvh,820px)] w-full max-w-[min(94vw,860px)] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="relative mx-auto flex max-h-full w-full min-w-0 max-w-[860px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-3 py-2">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 border-b border-slate-100 px-2 py-2 sm:gap-2 sm:px-3">
           {title ? (
-            <p className="me-auto truncate text-sm font-bold text-slate-800">{title}</p>
+            <p className="me-auto min-w-0 flex-1 truncate text-sm font-bold text-slate-800">{title}</p>
           ) : (
             <span className="me-auto" />
           )}
           <button
             type="button"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+            className="inline-flex h-10 w-10 shrink-0 items-center sm:h-8 sm:w-8 justify-center rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-40"
             onClick={zoomOut}
             disabled={zoom <= ZOOM_MIN}
             title="Zoom out"
@@ -203,12 +212,12 @@ export function PartnerImageLightbox({
           >
             <Minus className="h-4 w-4" />
           </button>
-          <span className="min-w-[3rem] text-center text-xs font-bold tabular-nums text-slate-600">
+          <span className="min-w-[2.75rem] text-center sm:min-w-[3rem] text-xs font-bold tabular-nums text-slate-600">
             {Math.round(zoom * 100)}%
           </span>
           <button
             type="button"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+            className="inline-flex h-10 w-10 shrink-0 items-center sm:h-8 sm:w-8 justify-center rounded-full border border-slate-200 text-slate-700 hover:bg-slate-100 disabled:opacity-40"
             onClick={zoomIn}
             disabled={zoom >= ZOOM_MAX}
             title="Zoom in"
@@ -219,7 +228,7 @@ export function PartnerImageLightbox({
           {onEdited ? (
             <button
               type="button"
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-sky-200 bg-sky-50 px-2.5 text-xs font-bold text-sky-800 hover:bg-sky-100"
+              className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-full sm:h-8 sm:min-w-0 border border-sky-200 bg-sky-50 px-2.5 text-xs font-bold text-sky-800 hover:bg-sky-100"
               onClick={() => setEditing(true)}
               title={locale === "ka" ? "კორექტირება" : locale === "ru" ? "Править" : "Edit"}
             >
@@ -231,7 +240,7 @@ export function PartnerImageLightbox({
           ) : null}
           <button
             type="button"
-            className="inline-flex h-8 items-center gap-1 rounded-full border border-slate-200 px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
+            className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1 rounded-full sm:h-8 sm:min-w-0 border border-slate-200 px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-100"
             onClick={() => void downloadImage(src)}
             title="Download"
           >
@@ -240,7 +249,7 @@ export function PartnerImageLightbox({
           </button>
           <button
             type="button"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100"
+            className="inline-flex h-10 w-10 shrink-0 items-center sm:h-8 sm:w-8 justify-center rounded-full text-slate-600 hover:bg-slate-100"
             onClick={onClose}
             aria-label="Close"
           >
@@ -258,17 +267,30 @@ export function PartnerImageLightbox({
           onPointerCancel={endDrag}
           onWheel={onWheel}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={src}
-            alt=""
-            draggable={false}
-            className={cn(
-              "max-h-[min(70dvh,640px)] w-auto max-w-full origin-center select-none object-contain",
-              !dragging && "transition-transform duration-150",
-            )}
-            style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
-          />
+          {listingPhoto ? (
+            <LightboxPhoto
+              key={src}
+              src={src}
+              thumbnail={thumbnail}
+              className={cn(
+                "max-h-full max-w-full origin-center select-none object-contain",
+                !dragging && "transition-transform duration-150",
+              )}
+              style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={src}
+              alt=""
+              draggable={false}
+              className={cn(
+                "max-h-[min(70dvh,640px)] w-auto max-w-full origin-center select-none object-contain",
+                !dragging && "transition-transform duration-150",
+              )}
+              style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${zoom})` }}
+            />
+          )}
         </div>
       </div>
     </div>

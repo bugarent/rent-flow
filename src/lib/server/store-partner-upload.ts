@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import sharp from "sharp";
 import { uploadImageToCloudinary } from "@/lib/server/cloudinary-upload";
 import { persistUploadedFile } from "@/lib/server/persist-upload";
+import { encodeListingPhoto } from "@/lib/server/listing-photo-encode";
 import { encodeTourPhoto } from "@/lib/tours/tour-photo-encode";
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -141,6 +142,25 @@ export async function storePartnerUpload(file: File, kind?: string | null): Prom
   if (sniffed === "pdf") {
     const name = `${Date.now()}-${randomBytes(6).toString("hex")}.pdf`;
     return { url: await putHosted(name, bytes, "application/pdf") };
+  }
+
+  if (kind === "listing") {
+    const encoded = await encodeListingPhoto(bytes);
+    const readable = sniffed === "jpeg" || sniffed === "png" || sniffed === "gif" || sniffed === "webp";
+    if (!encoded && !readable) throw new Error("PNG, JPG, WEBP, GIF, HEIC or PDF only");
+    // An already tiny file that would grow is stored as it came.
+    const useEncoded = encoded && !(readable && encoded.bytes.length >= bytes.length) ? encoded : null;
+    const original = sniffed ?? "jpeg";
+    const payload = useEncoded ? useEncoded.bytes : bytes;
+    const contentType = useEncoded ? useEncoded.contentType : contentTypeOf(original);
+    const ext = useEncoded ? useEncoded.ext : extOf(original);
+    const name = `lp-${Date.now()}-${randomBytes(6).toString("hex")}.${ext}`;
+    try {
+      return { url: await putCloudinary(payload, name.replace(/\.[^.]+$/, "")) };
+    } catch (error) {
+      console.error("[upload] listing image host failed, storing file", error);
+      return { url: await putHosted(name, payload, contentType) };
+    }
   }
 
   if (kind === "tour") {

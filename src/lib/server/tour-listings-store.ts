@@ -15,6 +15,7 @@ import {
   type TourTicketOption,
 } from "@/lib/tours/dedicated-catalog";
 import type { TourBookingView } from "@/lib/tours/tour-booking-view";
+import { tourListingPhoto } from "@/lib/tours/tour-card-src";
 
 function asStringList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
@@ -72,7 +73,7 @@ function fromRow(row: {
   groupSize: number;
   minPeople: number;
 }): DedicatedTour {
-  const images = asStringList(row.imageUrls);
+  const images = asStringList(row.imageUrls).map(tourListingPhoto);
   return {
     id: row.id,
     slug: row.slug,
@@ -146,7 +147,7 @@ function publishedTour(value: unknown): DedicatedTour | null {
     endPoint: String(row.endPoint || ""),
     additionalInfo: String(row.additionalInfo || ""),
     tickets: asTickets(row.tickets),
-    imageUrls: asStringList(row.imageUrls),
+    imageUrls: asStringList(row.imageUrls).map(tourListingPhoto),
     imageAlt: String(row.imageAlt || `${title}`),
     groupSize: Number(row.groupSize) || 12,
     minPeople: Number(row.minPeople) || 1,

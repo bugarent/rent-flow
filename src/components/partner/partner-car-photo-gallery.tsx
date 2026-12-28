@@ -90,9 +90,11 @@ export function PartnerCarPhotoGallery({
   const fileRefs = useRef<Array<HTMLInputElement | null>>([]);
   const galleryRef = useRef<HTMLDivElement | null>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [lightboxThumb, setLightboxThumb] = useState("");
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
   const longPressTimer = useRef<number | null>(null);
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
   const dragFromRef = useRef<number | null>(null);
   const dragOverRef = useRef<number | null>(null);
   const suppressClick = useRef(false);
@@ -239,7 +241,7 @@ export function PartnerCarPhotoGallery({
               key={`slot-${index}`}
               data-photo-slot={index}
               className={cn(
-                "relative flex min-h-[160px] flex-col overflow-hidden rounded-xl border-2 bg-white shadow-sm transition",
+                "relative flex min-h-[160px] min-w-0 flex-col overflow-hidden rounded-xl border-2 bg-white shadow-sm transition",
                 slotInvalid ? "border-red-400" : "border-slate-200",
                 isDragging && "opacity-60 ring-2 ring-sky-400",
                 isOver && "border-sky-500 bg-sky-50",
@@ -253,6 +255,7 @@ export function PartnerCarPhotoGallery({
                   const target = e.target as HTMLElement;
                   if (target.closest("button")) return;
                   clearLongPress();
+                  suppressClick.current = false;
                   if (e.pointerType === "mouse") {
                     dragFromRef.current = index;
                     dragOverRef.current = index;
@@ -260,6 +263,7 @@ export function PartnerCarPhotoGallery({
                     setDragOver(index);
                     return;
                   }
+                  pressStart.current = { x: e.clientX, y: e.clientY };
                   longPressTimer.current = window.setTimeout(() => {
                     dragFromRef.current = index;
                     dragOverRef.current = index;
@@ -267,6 +271,11 @@ export function PartnerCarPhotoGallery({
                     setDragOver(index);
                     suppressClick.current = true;
                   }, LONG_PRESS_MS);
+                }}
+                onPointerMove={(e) => {
+                  const start = pressStart.current;
+                  if (longPressTimer.current == null || !start) return;
+                  if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) clearLongPress();
                 }}
                 onPointerUp={clearLongPress}
                 onPointerCancel={clearLongPress}
@@ -285,11 +294,13 @@ export function PartnerCarPhotoGallery({
                       sizes="(max-width: 639px) 50vw, 220px"
                       className="cursor-zoom-in object-cover"
                       draggable={false}
-                      onClick={() => {
+                      onClick={(e) => {
                         if (suppressClick.current) {
                           suppressClick.current = false;
                           return;
                         }
+                        const thumb = e.currentTarget;
+                        setLightboxThumb(thumb.complete && thumb.naturalWidth > 0 ? thumb.currentSrc || thumb.src : "");
                         setLightboxIndex(index);
                       }}
                     />
@@ -382,8 +393,11 @@ export function PartnerCarPhotoGallery({
         onClose={() => setLightboxIndex(null)}
         anchorRef={galleryRef}
         locale={locale}
+        listingPhoto
+        thumbnail={lightboxThumb}
         onEdited={(url) => {
           if (lightboxIndex == null) return;
+          setLightboxThumb("");
           const next = padSlots(photosRef.current);
           next[lightboxIndex] = url;
           commitSlots(next);

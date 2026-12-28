@@ -1,14 +1,15 @@
 import type { PublicTourOffer, TourPlaceCard } from "@/lib/tours/tours-catalog";
+import { tourListingPhoto } from "@/lib/tours/tour-card-src";
 
 export const TOUR_PARTNER_CODE = "TOUR-1112";
 export const TOUR_PARTNER_EMAIL = "bugarent@gmail.com";
 
 const IMG = {
-  cave: "/images/tours/tour-cave.webp",
-  hike: "/images/tours/tour-hike.webp",
-  jeep: "/images/tours/tour-jeep.webp",
-  active: "/images/tours/tour-active.webp",
-  relax: "/images/tours/tour-relax.webp",
+  cave: "/images/tours/tour-cave.avif",
+  hike: "/images/tours/tour-hike.avif",
+  jeep: "/images/tours/tour-jeep.avif",
+  active: "/images/tours/tour-active.avif",
+  relax: "/images/tours/tour-relax.avif",
 } as const;
 
 export type TourThemeImage = keyof typeof IMG;
@@ -76,7 +77,7 @@ type Spec = {
 };
 
 function tourPhoto(image: string) {
-  if (image.startsWith("/")) return image;
+  if (image.startsWith("/")) return tourListingPhoto(image);
   return IMG[image as TourThemeImage] || IMG.hike;
 }
 
@@ -376,7 +377,7 @@ export function toursToPublicCatalog(tours: DedicatedTour[]): { places: TourPlac
         country: list[0]?.countryName || loc?.country || "",
         countryIso2: list[0]?.countryIso2 || loc?.countryIso2 || "",
         kind: "city" as const,
-        imageUrl: PLACE_COVER[id] || list[0]?.imageUrls[0] || "/images/tours/tour-hike.webp",
+        imageUrl: tourListingPhoto(PLACE_COVER[id] || list[0]?.imageUrls[0] || IMG.hike),
         tourCount: list.length,
         keys: [code, id],
       };
@@ -390,7 +391,7 @@ export function toursToPublicCatalog(tours: DedicatedTour[]): { places: TourPlac
       summary: tour.summary,
       dayCount: 1,
       durationLabel: tour.durationLabel,
-      imageUrl: tour.imageUrls[0] || "/images/tours/tour-hike.webp",
+      imageUrl: tour.imageUrls[0] || IMG.hike,
       priceFromEur: tour.priceEur,
       priceEur: tour.priceEur,
       pricePerPerson: true,
@@ -409,7 +410,7 @@ export function dedicatedPublicCatalog(): { places: TourPlaceCard[]; tours: Publ
     country: loc.country,
     countryIso2: loc.iso,
     kind: "city" as const,
-    imageUrl: PLACE_COVER[loc.id] || loc.tours[0]?.imageUrls[0] || IMG.hike,
+    imageUrl: tourListingPhoto(PLACE_COVER[loc.id] || loc.tours[0]?.imageUrls[0] || IMG.hike),
     tourCount: loc.tours.length,
     keys: [loc.code, loc.id],
   }));

@@ -10,6 +10,7 @@ import { createPortal } from "react-dom";
 import { RotateCcw, RotateCw, X } from "lucide-react";
 import {
   compressImageForUpload,
+  prepareListingPhoto,
   DOCUMENT_MAX_EDGE,
   DOCUMENT_TARGET_BYTES,
 } from "@/lib/files/compress-image";
@@ -143,10 +144,10 @@ async function uploadEdited(file: File, asDocument: boolean): Promise<string> {
         targetBytes: DOCUMENT_TARGET_BYTES,
         preferSharpness: true,
       })
-    : await compressImageForUpload(file);
+    : await prepareListingPhoto(file);
   const fd = new FormData();
   fd.append("file", payload);
-  if (asDocument) fd.append("kind", "document");
+  fd.append("kind", asDocument ? "document" : "listing");
   const res = await fetch("/api/partners/uploads", { method: "POST", body: fd });
   const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
   if (!res.ok || !data.url) throw new Error(data.error || "Upload failed");

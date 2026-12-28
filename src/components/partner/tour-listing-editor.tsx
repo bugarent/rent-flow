@@ -13,6 +13,8 @@ import { partnerCurrencySymbol } from "@/lib/partners/pricing-currency";
 import type { DedicatedTour, TourTicketOption } from "@/lib/tours/dedicated-catalog";
 import type { TourLocationChoice } from "@/lib/tours/tour-location-options";
 import { PARTNER_BASE } from "@/lib/routes";
+import { prepareListingPhoto } from "@/lib/files/compress-image";
+import { tourCardSrc } from "@/lib/tours/tour-card-src";
 
 const fieldClass =
   "w-full min-h-11 rounded-md border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#5b4a8a]";
@@ -85,8 +87,8 @@ export function TourListingEditor({
       const urls = [...tour.imageUrls];
       for (const file of Array.from(files).slice(0, 8 - urls.length)) {
         const body = new FormData();
-        body.append("file", file);
-        body.append("kind", "tour");
+        body.append("file", await prepareListingPhoto(file));
+        body.append("kind", "listing");
         const res = await fetch("/api/partners/uploads", { method: "POST", body });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.url) throw new Error(typeof data.error === "string" ? data.error : tourUi(locale, "Upload failed", "ატვირთვა ვერ მოხერხდა", "Не удалось загрузить"));
@@ -404,7 +406,7 @@ export function TourListingEditor({
           {tour.imageUrls.map((url) => (
             <li key={url} className="min-w-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={url} alt={tour.title || tourUi(locale, "Tour photo", "ტურის ფოტო", "Фото тура")} className="aspect-[16/10] w-full rounded-lg object-cover" />
+              <img src={tourCardSrc(url)} alt={tour.title || tourUi(locale, "Tour photo", "ტურის ფოტო", "Фото тура")} className="aspect-[16/10] w-full rounded-lg object-cover" />
               <button type="button" className="mt-1 min-h-11 text-sm font-bold text-red-700" onClick={() => patch({ imageUrls: tour.imageUrls.filter((item) => item !== url) })}>
                 {tourUi(locale, "Remove", "წაშლა", "Удалить")}
               </button>

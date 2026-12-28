@@ -170,6 +170,26 @@ function encodedFile(blob: Blob, mime: EncodeMime): File {
 }
 
 /**
+ * Listing photos are encoded on the server, so the browser only shrinks files
+ * too heavy to send. That single pass keeps the photo sharp.
+ */
+export async function prepareListingPhoto(file: File): Promise<File> {
+  if (!shouldTryDecode(file) || file.size <= HARD_MAX_BYTES) return file;
+  try {
+    const source = (await bitmapFromFile(file, DEFAULT_MAX_EDGE, true)) ?? (await imageElementFromFile(file));
+    if (!source) return file;
+    const canvas = drawToCanvas(source, DEFAULT_MAX_EDGE, true);
+    if ("close" in source) source.close();
+    if (!canvas) return file;
+    const blob = await canvasToBlob(canvas, 0.92, "image/jpeg");
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], "photo.jpg", { type: "image/jpeg", lastModified: Date.now() });
+  } catch {
+    return file;
+  }
+}
+
+/**
  * Resize + encode images before upload. PDFs pass through.
  * Falls back to the original file if the browser cannot decode the image.
  */
