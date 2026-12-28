@@ -56,10 +56,13 @@ function groupByPartner(cars: AdminCarRow[]) {
     { key: string; code: string; name: string; cars: AdminCarRow[] }
   >();
   for (const car of cars) {
-    const key = car.partnerId || car.partnerCode || car.id;
+    const key = car.partnerCode || car.partnerDetailId || car.partnerId || car.id;
     const group = groups.get(key);
     if (group) {
       group.cars.push(car);
+      if (group.name.includes("@") && car.partnerName && !car.partnerName.includes("@")) {
+        group.name = car.partnerName;
+      }
       continue;
     }
     groups.set(key, {
@@ -269,12 +272,6 @@ export function AdminCarsPanel({
     colPlate: uiText(locale, "Plate", "სახ. ნომერი", "Госномер"),
     colPartnerNumber: uiText(locale, "Partner number", "პარტნიორის ნომერი", "Номер партнёра"),
     pendingTab: uiText(locale, "Awaiting moderation", "მოდერაციის მოლოდინში", "Ждут модерации"),
-    pendingHint: uiText(
-      locale,
-      "Listings that are not approved. The status is shown on each car.",
-      "განცხადებები, რომლებიც არ არის დამტკიცებული. სტატუსი წერია თითოეულ მანქანაზე.",
-      "Объявления, которые не одобрены. Статус указан у каждой машины.",
-    ),
     liveTab: uiText(locale, "Active cars", "აქტიური მანქანები", "Активные машины"),
     pendingEmpty: uiText(
       locale,
@@ -443,12 +440,6 @@ export function AdminCarsPanel({
           </span>
         </button>
       </div>
-
-      {view === "pending" ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          {labels.pendingHint}
-        </p>
-      ) : null}
 
       {deleteError ? (
         <p className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">

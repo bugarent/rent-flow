@@ -135,7 +135,7 @@ function resolvePartner(
     partnerCode: car.partnerCode || hit?.code || "",
     partnerPhone: car.partnerPhone || hit?.phone || "",
     partnerEmail: car.partnerEmail || hit?.email || "",
-    partnerName: car.partnerName !== "—" ? car.partnerName : hit?.name || car.partnerName,
+    partnerName: hit?.name || car.partnerName,
   };
 }
 
