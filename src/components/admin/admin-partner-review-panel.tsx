@@ -1813,6 +1813,7 @@ export function AdminPartnerReviewPanel({
               "flex flex-wrap gap-1.5 sm:gap-2 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_button]:inline-flex [&_button]:min-h-10 [&_button]:items-center sm:[&_button]:min-h-11",
               "[&_button]:flex-auto [&_button]:justify-center [&_button]:px-2.5 [&_button]:py-1.5 [&_button]:text-xs sm:[&_button]:flex-initial sm:[&_button]:px-4 sm:[&_button]:py-2 sm:[&_button]:text-sm",
               isAwaiting || isRejected ? "mt-2" : "",
+              isTourPartner && "max-sm:[&_button]:text-center max-sm:[&_button]:leading-tight",
             )}
           >
             {isPrimaryPartner || status === "PENDING_REMODERATION" ? (
@@ -1908,13 +1909,25 @@ export function AdminPartnerReviewPanel({
                   </button>
                 ) : null}
                 {openCabinetButton}
-                <button
-                  type="button"
-                  onClick={handleBack}
-                  className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
-                >
-                  {labels.goBack}
-                </button>
+                {isTourPartner ? (
+                  <span className="hidden sm:contents">
+                    <button
+                      type="button"
+                      onClick={handleBack}
+                      className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
+                    >
+                      {labels.goBack}
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700"
+                  >
+                    {labels.goBack}
+                  </button>
+                )}
               </>
             )}
           </div>

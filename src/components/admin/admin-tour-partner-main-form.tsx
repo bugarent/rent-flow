@@ -63,7 +63,7 @@ export type TourPartnerFormLabels = {
 };
 
 const inputClass =
-  "w-full rounded-md border border-[#c5ced8] bg-white px-2.5 py-1.5 text-base font-semibold text-[#1f2937] outline-none focus:border-slate-500 sm:text-sm";
+  "min-h-11 w-full min-w-0 rounded-md border border-[#c5ced8] bg-white px-2.5 py-1.5 text-base font-semibold text-[#1f2937] outline-none focus:border-slate-500 sm:min-h-0 sm:text-sm";
 const inputChangedClass = "border-red-500 bg-red-50 text-red-950";
 
 function locationMatchesId(loc: CatalogLocation, id: string) {
@@ -219,7 +219,7 @@ function CompactField({
       ) : (
         <p
           className={cn(
-            "min-h-9 rounded-md border px-2.5 py-1.5 text-sm font-semibold text-[#1f2937]",
+            "min-h-9 break-words rounded-md border px-2.5 py-1.5 text-sm font-semibold text-[#1f2937]",
             changed ? "border-red-500 bg-red-50" : "border-[#c5ced8] bg-white",
           )}
         >
@@ -318,15 +318,15 @@ export function AdminTourPartnerMainForm({
       >
         <span>{labels.mainInfo}</span>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden bg-[#fbfcfd] px-3 py-2 sm:gap-2.5 sm:px-4 sm:py-2.5">
-        <div className="flex items-start gap-2 sm:gap-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-x-hidden overflow-y-auto overscroll-contain bg-[#fbfcfd] px-3 py-3 sm:gap-2.5 sm:px-4 sm:py-2.5">
+        <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-start">
           <div
             className={cn(
-              "w-[5.75rem] shrink-0 rounded-none border border-dashed bg-white p-1.5 sm:w-[6.5rem]",
+              "flex w-full shrink-0 flex-wrap items-center gap-2 rounded-md border border-dashed bg-white p-2 sm:block sm:w-[6.5rem] sm:rounded-none sm:p-1.5",
               ch("logoUrl") ? "border-red-500 bg-red-50" : "border-slate-300",
             )}
           >
-            <p className={cn("mb-1 text-[11px] font-semibold", ch("logoUrl") ? "text-red-700" : "text-[#3a4553]")}>
+            <p className={cn("basis-full text-xs font-semibold sm:mb-1 sm:text-[11px]", ch("logoUrl") ? "text-red-700" : "text-[#3a4553]")}>
               {labels.logo}
             </p>
             {logoSrc ? (
@@ -343,7 +343,7 @@ export function AdminTourPartnerMainForm({
               </div>
             )}
             {editable ? (
-              <div className="mt-1.5 flex flex-col gap-1">
+              <div className="flex min-w-0 flex-1 flex-wrap gap-2 sm:mt-1.5 sm:flex-col sm:gap-1">
                 <input
                   ref={logoInputRef}
                   type="file"
@@ -354,7 +354,7 @@ export function AdminTourPartnerMainForm({
                 <button
                   type="button"
                   disabled={logoUploading || busy}
-                  className="min-h-8 rounded border border-slate-300 bg-white px-1.5 py-1 text-[10px] font-bold text-slate-700 disabled:opacity-60"
+                  className="min-h-10 rounded border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-700 disabled:opacity-60 sm:min-h-8 sm:px-1.5 sm:text-[10px]"
                   onClick={() => logoInputRef.current?.click()}
                 >
                   {logoUploading ? "…" : settings.logoUrl ? labels.replace : labels.upload}
@@ -363,7 +363,7 @@ export function AdminTourPartnerMainForm({
                   <button
                     type="button"
                     disabled={busy}
-                    className="min-h-8 rounded border border-red-200 bg-red-50 px-1.5 py-1 text-[10px] font-bold text-red-800 disabled:opacity-60"
+                    className="min-h-10 rounded border border-red-200 bg-red-50 px-3 py-1 text-xs font-bold text-red-800 disabled:opacity-60 sm:min-h-8 sm:px-1.5 sm:text-[10px]"
                     onClick={() => patchDraft({ logoUrl: "" })}
                   >
                     {labels.deleteLogo}
@@ -377,7 +377,7 @@ export function AdminTourPartnerMainForm({
               </p>
             ) : null}
           </div>
-          <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 self-center sm:gap-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 sm:flex-1 sm:grid-cols-2 sm:self-center">
             <CompactField
               label={labels.firstName}
               required
@@ -399,8 +399,8 @@ export function AdminTourPartnerMainForm({
           </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-cols-2 gap-2 sm:gap-3">
-          <div className="flex min-w-0 flex-col gap-2">
+        <div className="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-3 sm:gap-2">
             <CompactField
               label={labels.brandName}
               required
@@ -410,7 +410,7 @@ export function AdminTourPartnerMainForm({
               changed={Boolean(ch("title"))}
               previous={ch("title")?.from}
             />
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-2">
               <CompactField
                 label={labels.email}
                 required
@@ -464,7 +464,7 @@ export function AdminTourPartnerMainForm({
                           type="button"
                           onClick={() => toggleClientLanguage(code)}
                           className={cn(
-                            "min-h-8 rounded-md border px-2 py-1 text-[11px] font-semibold",
+                            "min-h-10 rounded-md border px-2.5 py-1 text-xs font-semibold sm:min-h-8 sm:px-2 sm:text-[11px]",
                             on
                               ? "border-emerald-600 bg-emerald-50 text-emerald-900"
                               : "border-slate-200 bg-white text-slate-600 hover:border-slate-300",
@@ -522,7 +522,7 @@ export function AdminTourPartnerMainForm({
             ) : null}
           </div>
 
-          <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-3 sm:gap-2">
             <div>
               <p
                 className={cn(
@@ -536,7 +536,7 @@ export function AdminTourPartnerMainForm({
                 {editable ? (
                   <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                     <select
-                      className={cn(inputClass, "min-w-0 flex-1")}
+                      className={cn(inputClass, "min-w-0 flex-1 basis-40 sm:basis-0")}
                       value={addCountryIso2}
                       onChange={(e) => setAddCountryIso2(e.target.value)}
                     >
@@ -553,7 +553,7 @@ export function AdminTourPartnerMainForm({
                       type="button"
                       disabled={!addCountryIso2}
                       onClick={() => addDeliveryCountry(addCountryIso2)}
-                      className="min-h-9 rounded-md bg-[#28a745] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-45"
+                      className="min-h-11 shrink-0 rounded-md bg-[#28a745] px-3 py-1.5 text-xs font-bold text-white disabled:opacity-45 sm:min-h-9"
                     >
                       {labels.addCountry}
                     </button>
@@ -583,7 +583,7 @@ export function AdminTourPartnerMainForm({
                             {editable ? (
                               <button
                                 type="button"
-                                className="min-h-8 shrink-0 text-xs font-semibold text-red-700"
+                                className="min-h-10 shrink-0 px-1 text-xs font-semibold text-red-700 sm:min-h-8 sm:px-0"
                                 onClick={() => removeDeliveryCountry(iso2)}
                               >
                                 {labels.remove}
@@ -593,7 +593,7 @@ export function AdminTourPartnerMainForm({
                           {editable ? (
                             <div className="mt-1 space-y-1">
                               <select
-                                className={cn(inputClass, "text-xs")}
+                                className={cn(inputClass, "sm:text-xs")}
                                 disabled={editableLocs.length === 0}
                                 value=""
                                 onChange={(e) => {
@@ -628,7 +628,7 @@ export function AdminTourPartnerMainForm({
                                       <span className="truncate font-semibold text-slate-800">{loc.label}</span>
                                       <button
                                         type="button"
-                                        className="shrink-0 font-semibold text-red-700"
+                                        className="min-h-9 shrink-0 px-1 font-semibold text-red-700 sm:min-h-0 sm:px-0"
                                         onClick={() => toggleDeliveryLocation(loc.id, iso2)}
                                       >
                                         {labels.remove}
@@ -679,7 +679,7 @@ export function AdminTourPartnerMainForm({
               ) : null}
             </div>
 
-            <div className="grid grid-cols-1 gap-2">
+            <div className="grid grid-cols-1 gap-3 sm:gap-2">
               <PhoneBlock
                 label={labels.primaryPhone}
                 changed={Boolean(ch("primaryPhone") || ch("primaryMessengers"))}
@@ -751,7 +751,7 @@ function PhoneBlock({
         )}
       >
         <PartnerPhoneChat
-          className="min-w-0 flex-1 text-sm"
+          className="min-w-0 flex-1 basis-52 text-base sm:basis-0 sm:text-sm"
           locale={locale}
           phone={phone}
           messengers={messengers}
