@@ -40,13 +40,14 @@ import { usePreferences } from "@/components/providers/preferences-context";
 import { CustomBookingStartModal, loadCustomBookingStartModal } from "@/components/layout/lazy-modals";
 import { preloadProps } from "@/lib/client/preload";
 import type { CustomBookingChannelsConfig } from "@/lib/catalog/custom-booking-channels";
+import { addLocalIsoDays } from "@/lib/bookings/lead-time";
 import {
-  addLocalIsoDays,
-  clampPickupSelection,
-  earliestPickupIsoDate,
-  isPickupSlotAllowed,
-  suggestPickupSelection,
-} from "@/lib/bookings/lead-time";
+  clampSearchPickup,
+  defaultSearchPickup,
+  isSearchPickupAllowed,
+  searchEarliestPickupDate,
+  searchPickupTimeZone,
+} from "@/lib/bookings/search-pickup-time";
 import {
   returnPlacesForPickup,
   type CrossBorderReturnsData,
@@ -844,17 +845,26 @@ export function AirportSearch({
   const [dropoffDate, setDropoffDate] = useState(() => defaultSearchDateRange().dropoffDate);
   const [pickupTime, setPickupTime] = useState("10:00");
   const [dropoffTime, setDropoffTime] = useState("10:00");
+  const pickupEdited = useRef(false);
+  const pickupTimeZone = searchPickupTimeZone(pickup, options.find((o) => o.iata === pickup)?.countryIso2 || countryIso2);
 
   useEffect(() => {
-    // Auto time = min booking lead + 1h; guest can still pick any legal hour later.
-    const slot = suggestPickupSelection(pickupDate, TIME_OPTIONS);
-    setMinPickupDate(earliestPickupIsoDate());
+    // Auto time = three hours from now at the pickup place; guest can pick any slot from two hours on.
+    setMinPickupDate(searchEarliestPickupDate(pickupTimeZone));
+    if (pickupEdited.current) {
+      const slot = clampSearchPickup(pickupDate, pickupTime, pickupTimeZone);
+      setPickupDate(slot.date);
+      setPickupTime(slot.time);
+      return;
+    }
+    const slot = defaultSearchPickup(pickupTimeZone);
     setPickupDate(slot.date);
     setPickupTime(slot.time);
     setDropoffDate(addLocalIsoDays(slot.date, 3));
+    setDropoffTime(slot.time);
     // Clock-based lead time is applied after mount so server and client markup match.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pickupTimeZone]);
   const [pickupAddress, setPickupAddress] = useState("");
   const [dropoffAddress, setDropoffAddress] = useState("");
   const [customBookingOpen, setCustomBookingOpen] = useState(false);
@@ -1028,7 +1038,7 @@ export function AirportSearch({
   /** Results URL for the current form, or null while the trip is incomplete. */
   const searchHref = (): string | null => {
     if (!pickup) return null;
-    const safeSlot = clampPickupSelection(pickupDate, pickupTime, TIME_OPTIONS);
+    const safeSlot = clampSearchPickup(pickupDate, pickupTime, pickupTimeZone);
     const safePickupDate = safeSlot.date;
     const safeDropoffDate = clampDateToMin(dropoffDate, safePickupDate);
     const safePickupTime = safeSlot.time;
@@ -1206,9 +1216,10 @@ export function AirportSearch({
                   timeLabel={`${dictionary.home.pickupDateShort} — ${pickupTime}`}
                   time={pickupTime}
                   onOpenCalendar={() => setCalendarField("pickup")}
-                  isTimeDisabled={(value) => !isPickupSlotAllowed(pickupDate, value)}
+                  isTimeDisabled={(value) => !isSearchPickupAllowed(pickupDate, value, pickupTimeZone)}
                   onTimeChange={(value) => {
-                    if (!isPickupSlotAllowed(pickupDate, value)) return;
+                    if (!isSearchPickupAllowed(pickupDate, value, pickupTimeZone)) return;
+                    pickupEdited.current = true;
                     setPickupTime(value);
                   }}
                 />
@@ -1221,7 +1232,10 @@ export function AirportSearch({
                   time={dropoffTime}
                   onOpenCalendar={() => setCalendarField("dropoff")}
                   isTimeDisabled={(value) => dropoffDate === pickupDate && value <= pickupTime}
-                  onTimeChange={setDropoffTime}
+                  onTimeChange={(value) => {
+                    pickupEdited.current = true;
+                    setDropoffTime(value);
+                  }}
                 />
               </label>
             </div>
@@ -1258,14 +1272,15 @@ export function AirportSearch({
           initialField={calendarField}
           pickupDate={pickupDate}
           dropoffDate={dropoffDate}
-          minDate={minPickupDate || earliestPickupIsoDate()}
+          minDate={minPickupDate || searchEarliestPickupDate(pickupTimeZone)}
           locale={locale}
           pickupLabel={dictionary.home.pickupDateShort}
           dropoffLabel={dictionary.home.dropoffDateShort}
           closeLabel={dictionary.common.closeMenu}
           onClose={() => setCalendarField(null)}
           onApply={(range) => {
-            const slot = clampPickupSelection(range.pickupDate, pickupTime, TIME_OPTIONS);
+            pickupEdited.current = true;
+            const slot = clampSearchPickup(range.pickupDate, pickupTime, pickupTimeZone);
             setPickupDate(slot.date);
             setPickupTime(slot.time);
             setDropoffDate(clampDateToMin(range.dropoffDate, slot.date));

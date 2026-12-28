@@ -1,13 +1,9 @@
 /** Platform default: bookings must be at least 2 hours before pickup. */
 export const DEFAULT_BOOKING_LEAD_MINUTES = 120;
 
-/**
- * Effective lead time for a delivery location.
- * Partner `travelTimeMinutes` > 0 = explicit restriction; otherwise platform default (2h).
- */
-export function resolveBookingLeadMinutes(travelTimeMinutes?: number | null): number {
-  const partner = Math.max(0, Math.floor(Number(travelTimeMinutes) || 0));
-  return partner > 0 ? partner : DEFAULT_BOOKING_LEAD_MINUTES;
+/** Every listing can be booked from two hours ahead; delivery travel time does not change this. */
+export function resolveBookingLeadMinutes(_travelTimeMinutes?: number | null): number {
+  return DEFAULT_BOOKING_LEAD_MINUTES;
 }
 
 /** Whole minutes from now until pickup (floored, never negative). */

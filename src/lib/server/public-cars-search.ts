@@ -116,7 +116,10 @@ export async function searchPublicCars(query: PublicCarsQuery, timer?: Timer): P
 
   const start = validDate(query.startDate?.trim());
   if (start && pickup) {
-    const minutesUntilPickup = Math.max(0, Math.floor((start.getTime() - Date.now()) / 60000));
+    const { searchPickupInstant, searchPickupTimeZone } = await import("@/lib/bookings/search-pickup-time");
+    const { DEFAULT_AIRPORT_TIMEZONE } = await import("@/lib/datetime/airport-timezone");
+    const pickupAt = searchPickupInstant(String(query.startDate), searchPickupTimeZone(pickup) || DEFAULT_AIRPORT_TIMEZONE) ?? start;
+    const minutesUntilPickup = Math.max(0, Math.floor((pickupAt.getTime() - Date.now()) / 60000));
     const { meetsBookingLeadTime } = await import("@/lib/delivery/booking-lead");
     const { matchDeliveryRowsForPlace } = await import("@/lib/delivery/trip-fees");
     cars = cars.filter((car) =>

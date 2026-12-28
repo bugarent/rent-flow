@@ -32,6 +32,8 @@ import {
 } from "@/lib/server/partner-extras-prefs-store";
 import { computeTripDeliveryFees, matchDeliveryRowsForPlace } from "@/lib/delivery/trip-fees";
 import { meetsBookingLeadTime, resolveBookingLeadMinutes } from "@/lib/delivery/booking-lead";
+import { normalizeSearchRange, searchPickupInstant, searchPickupTimeZone } from "@/lib/bookings/search-pickup-time";
+import { DEFAULT_AIRPORT_TIMEZONE } from "@/lib/datetime/airport-timezone";
 import { SearchTracePanel, type SearchTraceRow } from "@/components/cars/search-trace-panel";
 import {
   CarsSearchResults,
@@ -175,9 +177,11 @@ export default async function CarsPage({
   }>;
 }) {
   const [
-    { startDate, endDate, pickup, dropoff, category, country, pickupAddress, dropoffAddress, debug },
+    { startDate: rawStartDate, endDate: rawEndDate, pickup, dropoff, category, country, pickupAddress, dropoffAddress, debug },
     { locale },
   ] = await Promise.all([searchParams, readPreferences()]);
+  const pickupTimeZone = searchPickupTimeZone(pickup, pickup?.trim() ? "" : country) || DEFAULT_AIRPORT_TIMEZONE;
+  const { startDate, endDate } = normalizeSearchRange(rawStartDate, rawEndDate, pickupTimeZone);
   const traceEnabled = debug === "1" && (await isAdminViewer());
   const trace: SearchTraceRow[] = [];
   const carLabel = (car: { make: string; model: string; title?: string }) =>
@@ -503,8 +507,8 @@ export default async function CarsPage({
   }
 
   if (startDate && pickupIata) {
-    const pickupAt = new Date(startDate);
-    if (!Number.isNaN(pickupAt.getTime())) {
+    const pickupAt = searchPickupInstant(startDate, pickupTimeZone);
+    if (pickupAt) {
       const minutesUntilPickup = Math.max(0, Math.floor((pickupAt.getTime() - new Date().getTime()) / 60000));
       const dropoffCode = (dropoff || pickupIata).trim();
       cars = keepCars(cars, (car) => {

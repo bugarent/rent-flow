@@ -17,7 +17,13 @@ import { worldCountryName } from "@/lib/catalog/world-countries";
 import { useCrossBorderReturns } from "@/components/search/use-cross-border-returns";
 import { usePreferences } from "@/components/providers/preferences-context";
 import { cn } from "@/lib/utils";
-import { clampPickupSelection, earliestPickupIsoDate, isPickupSlotAllowed } from "@/lib/bookings/lead-time";
+import {
+  clampSearchPickup,
+  isSearchPickupAllowed,
+  searchEarliestPickupDate,
+  searchPickupTimeZone,
+} from "@/lib/bookings/search-pickup-time";
+import { DEFAULT_AIRPORT_TIMEZONE } from "@/lib/datetime/airport-timezone";
 import {
   SearchDateRangePicker,
   formatRangeDay,
@@ -103,11 +109,12 @@ function buildCarsSearchQuery(input: {
   dropoffIsCity?: boolean;
   /** Country-wide browse (category link from home) while no pickup is chosen yet. */
   country?: string;
+  timeZone: string;
 }): string | null {
   const { pickup, pickupDate, dropoffDate, pickupTime, dropoffTime } = input;
   const country = input.country?.trim().toUpperCase() || "";
   if ((!pickup && !country) || !pickupDate || !dropoffDate) return null;
-  const slot = clampPickupSelection(pickupDate, pickupTime, TIME_OPTIONS);
+  const slot = clampSearchPickup(pickupDate, pickupTime, input.timeZone);
   const safePickupDate = slot.date;
   const safeDropoffDate = clampDateToMin(dropoffDate, safePickupDate);
   if (safeDropoffDate === safePickupDate && dropoffTime <= slot.time) return null;
@@ -187,25 +194,31 @@ export function CarsSearchTripEditor({
   const [pickupAddress, setPickupAddress] = useState(initialPickupAddress);
   const [dropoffAddress, setDropoffAddress] = useState(initialDropoffAddress);
 
+  const zoneOf = (code: string) =>
+    searchPickupTimeZone(code, (code && options.find((o) => o.iata === code)?.countryIso2) || country) ||
+    DEFAULT_AIRPORT_TIMEZONE;
+  const timeZone = zoneOf(pickup);
+  const urlTimeZone = zoneOf(initialPickup);
+
   useEffect(() => {
-    const slot = clampPickupSelection(pickupDate || earliestPickupIsoDate(), pickupTime, TIME_OPTIONS);
-    setMinPickupDate(earliestPickupIsoDate());
+    const slot = clampSearchPickup(pickupDate, pickupTime, timeZone);
+    setMinPickupDate(searchEarliestPickupDate(timeZone));
     setPickupDate(slot.date);
     setPickupTime(slot.time);
     setDropoffDate((current) => (current < slot.date ? slot.date : current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [timeZone]);
 
   useEffect(() => {
     syncingFromUrl.current = true;
-    const today = earliestPickupIsoDate();
+    const today = searchEarliestPickupDate(urlTimeZone);
     setPickup(initialPickup);
     setDropoff(
       initialDropoff && initialDropoff !== initialPickup ? initialDropoff : SAME_AS_PICKUP,
     );
     const nextStart = splitDateTime(initialStart);
     const nextEnd = splitDateTime(initialEnd);
-    const slot = clampPickupSelection(clampDateToMin(nextStart.date, today), nextStart.time, TIME_OPTIONS);
+    const slot = clampSearchPickup(nextStart.date ? clampDateToMin(nextStart.date, today) : "", nextStart.time, urlTimeZone);
     const nextPickup = slot.date;
     setPickupDate(nextPickup);
     setPickupTime(slot.time);
@@ -224,6 +237,7 @@ export function CarsSearchTripEditor({
     initialEnd,
     initialPickupAddress,
     initialDropoffAddress,
+    urlTimeZone,
   ]);
 
   useEffect(() => {
@@ -374,8 +388,10 @@ export function CarsSearchTripEditor({
         pickupIsCity,
         dropoffIsCity,
         country,
+        timeZone,
       }),
     [
+      timeZone,
       country,
       pickup,
       dropoff,
@@ -394,7 +410,7 @@ export function CarsSearchTripEditor({
   const urlQuery = useMemo(() => {
     const startParts = splitDateTime(initialStart);
     const endParts = splitDateTime(initialEnd);
-    const slot = clampPickupSelection(startParts.date, startParts.time, TIME_OPTIONS);
+    const slot = clampSearchPickup(startParts.date, startParts.time, urlTimeZone);
     const safePickup = slot.date;
     const dropRaw =
       initialDropoff && initialDropoff !== initialPickup ? initialDropoff : SAME_AS_PICKUP;
@@ -420,8 +436,10 @@ export function CarsSearchTripEditor({
       pickupIsCity: urlPickupIsCity,
       dropoffIsCity: urlDropoffIsCity,
       country,
+      timeZone: urlTimeZone,
     });
   }, [
+    urlTimeZone,
     country,
     initialPickup,
     initialDropoff,
@@ -509,14 +527,14 @@ export function CarsSearchTripEditor({
             <select
               value={pickupTime}
               onChange={(e) => {
-                if (!isPickupSlotAllowed(pickupDate, e.target.value)) return;
+                if (!isSearchPickupAllowed(pickupDate, e.target.value, timeZone)) return;
                 setPickupTime(e.target.value);
               }}
               className={timeFieldClass}
               required
             >
               {TIME_OPTIONS.map((t) => (
-                <option key={t} value={t} disabled={!isPickupSlotAllowed(pickupDate, t)}>
+                <option key={t} value={t} disabled={!isSearchPickupAllowed(pickupDate, t, timeZone)}>
                   {t}
                 </option>
               ))}
@@ -599,14 +617,14 @@ export function CarsSearchTripEditor({
           initialField={calendarField}
           pickupDate={pickupDate}
           dropoffDate={dropoffDate}
-          minDate={minPickupDate || earliestPickupIsoDate()}
+          minDate={minPickupDate || searchEarliestPickupDate(timeZone)}
           locale={locale}
           pickupLabel={dictionary.home.pickupDateShort}
           dropoffLabel={dictionary.home.dropoffDateShort}
           closeLabel={dictionary.common.closeMenu}
           onClose={() => setCalendarField(null)}
           onApply={(range) => {
-            const slot = clampPickupSelection(range.pickupDate, pickupTime, TIME_OPTIONS);
+            const slot = clampSearchPickup(range.pickupDate, pickupTime, timeZone);
             setPickupDate(slot.date);
             setPickupTime(slot.time);
             setDropoffDate(clampDateToMin(range.dropoffDate, slot.date));
