@@ -8,7 +8,6 @@ import { HomeActionCards } from "@/components/landing/home-action-cards";
 import { HomeFeaturedTours } from "@/components/landing/home-featured-tours";
 import { HomePartnerCta } from "@/components/landing/home-partner-cta";
 import { HomeValueStrip } from "@/components/landing/home-value-strip";
-import { loadHomeFeaturedTours } from "@/lib/server/home-featured-tours";
 import { JsonLd } from "@/components/seo/json-ld";
 import { airportLandingHref } from "@/lib/seo/airport-landing-href";
 import {
@@ -132,9 +131,7 @@ export function HomeBelowFold() {
       <Suspense fallback={<SectionSkeleton />}>
         <HomeCategoriesSection />
       </Suspense>
-      <Suspense fallback={null}>
-        <HomeToursSection />
-      </Suspense>
+      <HomeFeaturedTours />
       <Suspense fallback={<SectionSkeleton />}>
         <HomeInfoSections />
       </Suspense>
@@ -216,11 +213,6 @@ async function HomeCategoriesSection() {
       }))}
     />
   );
-}
-
-async function HomeToursSection() {
-  const featuredTours = await loadHomeFeaturedTours(3).catch(() => []);
-  return <HomeFeaturedTours tours={featuredTours} />;
 }
 
 async function HomeInfoSections() {
