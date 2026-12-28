@@ -117,8 +117,20 @@ export function PartnerTourCabinetSwitch({
   };
 
   const tabs = [
-    { id: "fleet", label: t.fleet, Icon: Car, isActive: !onTour, accent: "text-[#2563eb]" },
-    { id: "tours", label: t.tours, Icon: TreePalm, isActive: onTour, accent: "text-[#0d9488]" },
+    {
+      id: "fleet",
+      label: t.fleet,
+      Icon: Car,
+      isActive: !onTour,
+      fill: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
+    },
+    {
+      id: "tours",
+      label: t.tours,
+      Icon: TreePalm,
+      isActive: onTour,
+      fill: "linear-gradient(90deg, #0f766e 0%, #059669 100%)",
+    },
   ];
 
   return (
@@ -129,9 +141,13 @@ export function PartnerTourCabinetSwitch({
         aria-busy={switching}
         data-cabinet-tabs
         className={cn(
-          "inline-flex h-8 min-w-0 items-center gap-0.5 rounded-lg bg-white/15 p-0.5 ring-1 ring-white/30",
+          "inline-flex h-8 min-w-0 items-center gap-0.5 rounded-lg border-2 p-0.5 shadow-md",
           className,
         )}
+        style={{
+          backgroundImage: "linear-gradient(90deg, #bfdbfe 0%, #e2e8f0 50%, #a7f3d0 100%)",
+          borderColor: onTour ? "#34d399" : "#38bdf8",
+        }}
         onKeyDown={(event) => {
           if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
           const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
@@ -143,7 +159,7 @@ export function PartnerTourCabinetSwitch({
           items[(index + (forward ? 1 : items.length - 1)) % items.length]?.focus();
         }}
       >
-        {tabs.map(({ id, label, Icon, isActive, accent }) => (
+        {tabs.map(({ id, label, Icon, isActive, fill }) => (
           <button
             key={id}
             type="button"
@@ -155,13 +171,14 @@ export function PartnerTourCabinetSwitch({
               if (!isActive) void open();
             }}
             className={cn(
-              "inline-flex h-full min-w-0 flex-auto items-center justify-center gap-1 rounded-md px-2 text-xs leading-none whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sky-300 md:px-1.5 md:text-[11px]",
+              "inline-flex h-full min-w-0 flex-auto items-center justify-center gap-1 rounded-md px-2 text-xs leading-none whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#0b1f4b] md:px-1.5 md:text-[11px]",
               isActive
-                ? "cursor-default bg-white font-extrabold text-[#0b1f4b] shadow-md"
-                : "font-semibold text-white/80 hover:bg-white/10 hover:text-white",
+                ? "cursor-default font-extrabold text-white shadow-md"
+                : "font-semibold hover:brightness-95",
             )}
+            style={isActive ? { backgroundImage: fill } : { backgroundColor: "#cbd5e1", color: "#475569" }}
           >
-            <Icon className={cn("h-3.5 w-3.5 shrink-0", isActive && accent)} aria-hidden />
+            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
             <span className="min-w-0 truncate leading-normal whitespace-nowrap">{label}</span>
           </button>
         ))}
