@@ -18,7 +18,9 @@ import {
 import { PARTNER_CURRENCY_COOKIE, PARTNER_CURRENCY_STORAGE } from "@/lib/i18n/partner-config";
 import type { PartnerDisplayCurrency } from "@/lib/partners/pricing-currency";
 import { persistPref, resolveClientPref } from "@/lib/i18n/pref-storage";
-import { convertFromEur, formatMoney, roundMoney } from "@/lib/utils";
+import { convertFromEur, formatMoney, formatMoneyAmount, roundMoney } from "@/lib/utils";
+import { enteredMoneyIn, enteredMoneyKey, type EnteredMoneyMap } from "@/lib/partners/entered-money";
+import { useEnteredMoney } from "@/components/providers/use-entered-money";
 
 export const PARTNER_CURRENCY_EVENT = "partner-pricing-currency-change";
 
@@ -30,6 +32,10 @@ type PartnerMoneyContextValue = {
   fromEur: (amountEur: number) => number;
   /** Format stored EUR with the active partner currency symbol. */
   formatEur: (amountEur: number) => string;
+  /** A price the partner set: the exact typed amount in its own currency, else converted from it. */
+  priceFromEur: (amountEur: number) => number;
+  formatPriceEur: (amountEur: number) => string;
+  enteredMoney: EnteredMoneyMap;
 };
 
 const PartnerMoneyContext = createContext<PartnerMoneyContextValue | null>(null);
@@ -39,8 +45,11 @@ export function PartnerMoneyProvider({
   initialCurrency = DEFAULT_PARTNER_PRICING_CURRENCY,
   fxRates = DEFAULT_FX_RATES,
   currency,
+  enteredMoney,
 }: {
   children: React.ReactNode;
+  /** Typed amounts of this partner; null loads them in the browser. Omit to disable. */
+  enteredMoney?: EnteredMoneyMap | null;
   initialCurrency?: PartnerPricingCurrency;
   fxRates?: FxRates;
   /** Controlled display currency (admin pages follow the admin header); skips the partner cookie. */
@@ -121,6 +130,21 @@ export function PartnerMoneyProvider({
     [pricingCurrency, rates],
   );
 
+  const entered = useEnteredMoney(enteredMoney, enteredMoney !== undefined && !controlled);
+
+  const priceFromEur = useCallback(
+    (amountEur: number) => {
+      const entry = amountEur > 0 ? entered[enteredMoneyKey(amountEur)] : undefined;
+      return entry ? enteredMoneyIn(entry, pricingCurrency, rates) : fromEur(amountEur);
+    },
+    [entered, pricingCurrency, rates, fromEur],
+  );
+
+  const formatPriceEur = useCallback(
+    (amountEur: number) => formatMoneyAmount(priceFromEur(amountEur), pricingCurrency),
+    [priceFromEur, pricingCurrency],
+  );
+
   const value = useMemo<PartnerMoneyContextValue>(
     () => ({
       pricingCurrency,
@@ -128,8 +152,11 @@ export function PartnerMoneyProvider({
       setPricingCurrency,
       fromEur,
       formatEur,
+      priceFromEur,
+      formatPriceEur,
+      enteredMoney: entered,
     }),
-    [pricingCurrency, rates, setPricingCurrency, fromEur, formatEur],
+    [pricingCurrency, rates, setPricingCurrency, fromEur, formatEur, priceFromEur, formatPriceEur, entered],
   );
 
   return (

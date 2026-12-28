@@ -6,7 +6,8 @@ import { useState } from "react";
 import { usePartnerMoney } from "@/components/providers/partner-money-context";
 import { listingHiddenReasonLabel } from "@/lib/cars/listing-visibility";
 import { PARTNER_BASE } from "@/lib/routes";
-import { toNumber, cn } from "@/lib/utils";
+import { toNumber, cn, formatMoneyAmount } from "@/lib/utils";
+import { enteredMoneyIn, type EnteredMoney } from "@/lib/partners/entered-money";
 
 export function PartnerFleetCarCard({
   car,
@@ -23,6 +24,7 @@ export function PartnerFleetCarCard({
     year: number;
     title: string;
     dailyRateEur: number;
+    enteredDaily?: EnteredMoney | null;
     status: string;
     hiddenReason?: string | null;
     rejectionUnread?: boolean;
@@ -34,7 +36,10 @@ export function PartnerFleetCarCard({
   locale?: string;
 }) {
   const router = useRouter();
-  const { formatEur } = usePartnerMoney();
+  const { formatPriceEur, pricingCurrency, fxRates } = usePartnerMoney();
+  const dailyLabel = car.enteredDaily
+    ? formatMoneyAmount(enteredMoneyIn(car.enteredDaily, pricingCurrency, fxRates), pricingCurrency)
+    : formatPriceEur(toNumber(car.dailyRateEur));
   const [acking, setAcking] = useState(false);
   const unread = Boolean(car.rejectionUnread);
   const note = listingHiddenReasonLabel(locale, car.hiddenReason);
@@ -95,7 +100,7 @@ export function PartnerFleetCarCard({
 
       <div className="mt-4 flex items-center justify-between border-t pt-4">
         <span className="font-bold text-sky-600">
-          {formatEur(toNumber(car.dailyRateEur))}
+          {dailyLabel}
           {perDay}
         </span>
         <div className="flex items-center gap-2">

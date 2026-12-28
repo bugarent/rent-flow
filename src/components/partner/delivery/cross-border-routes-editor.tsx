@@ -48,7 +48,7 @@ export function CrossBorderRoutesEditor({
   t: DeliveryCopy;
   onSave: (routes: CrossBorderRoute[]) => Promise<boolean>;
 }) {
-  const { pricingCurrency, fromEur } = usePartnerMoney();
+  const { pricingCurrency, priceFromEur } = usePartnerMoney();
   const [pickupId, setPickupId] = useState("");
   const [returnId, setReturnId] = useState("");
   const [price, setPrice] = useState("0");
@@ -72,7 +72,7 @@ export function CrossBorderRoutesEditor({
   };
 
   const money = (eur: number) =>
-    `${partnerCurrencySymbol(pricingCurrency)}${formatPartnerAmount(fromEur(eur))}`;
+    `${partnerCurrencySymbol(pricingCurrency)}${formatPartnerAmount(priceFromEur(eur))}`;
 
   const placeName = (id: string) => {
     const place = byId.get(id);

@@ -22,7 +22,9 @@ import {
   primaryBusinessSector,
   type PartnerBusinessSector,
 } from "@/lib/partners/business-sectors";
-import { resolveActivePartner } from "@/lib/server/active-partner";
+import { resolveActivePartner, resolveRootPartner } from "@/lib/server/active-partner";
+import { readPartnerEnteredMoney } from "@/lib/server/partner-entered-money-store";
+import type { EnteredMoneyMap } from "@/lib/partners/entered-money";
 import { loadCabinetSwitchSeed, readRememberedCabinetSwitch } from "@/lib/server/cabinet-switch-seed";
 import type { CabinetSwitchChrome, CabinetSwitchSeed } from "@/lib/partners/cabinet-switch-seed";
 
@@ -62,6 +64,17 @@ async function readPartnerCabinetSeed(
   }
 }
 
+async function readEnteredMoney(): Promise<EnteredMoneyMap | null> {
+  try {
+    const session = await getPartnerSession();
+    if (!session?.user) return {};
+    const root = await resolveRootPartner(session.user.id, session.user.email);
+    return await readPartnerEnteredMoney(root?.id || session.user.id);
+  } catch {
+    return null;
+  }
+}
+
 export default async function PartnerPortalLayout({ children }: { children: React.ReactNode }) {
   // A cold database must not hold every cabinet page; the cookie currency needs no query at all.
   const cookieCurrency = await readPartnerDisplayCurrency("" as PartnerPricingCurrency);
@@ -72,6 +85,7 @@ export default async function PartnerPortalLayout({ children }: { children: Reac
   });
   const seedPromise = readPartnerCabinetSeed(startSwitches);
   void seedPromise.finally(() => startSwitches(Promise.resolve(null)));
+  const enteredPromise = softTimeout<EnteredMoneyMap | null>(readEnteredMoney(), null, 1500);
   const [locale, fxRates, seed, rememberedSector, freshSwitches] = await Promise.all([
     readPartnerLocale(),
     softTimeout(cachedFxRates(), defaultFxRates(), 300),
@@ -96,7 +110,7 @@ export default async function PartnerPortalLayout({ children }: { children: Reac
   return (
     <PortalSessionProvider portal="partner">
       <PartnerLocaleProvider initialLocale={locale}>
-        <PartnerMoneyProvider initialCurrency={pricingCurrency} fxRates={fxRates}>
+        <PartnerMoneyProvider initialCurrency={pricingCurrency} fxRates={fxRates} enteredMoney={await enteredPromise}>
           <PartnerPortalShell initialPrimarySector={primarySector} cabinetSwitches={cabinetSwitches}>
             {children}
           </PartnerPortalShell>

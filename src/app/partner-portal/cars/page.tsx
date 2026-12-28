@@ -8,6 +8,8 @@ import { getPartnerDictionary } from "@/lib/i18n/partner-dictionaries";
 import { listFileCarsForPartner } from "@/lib/server/partner-cars-store";
 import { readCarRejectionNotices } from "@/lib/server/car-rejection-store";
 import { PartnerFleetCarCard } from "@/components/partner/partner-fleet-car-card";
+import { parseCarDetails } from "@/lib/cars/car-details";
+import { carDailyEnteredMoney, type EnteredMoney } from "@/lib/partners/entered-money";
 
 export default async function PartnerCarsPage() {
   const session = await requirePartner();
@@ -21,6 +23,7 @@ export default async function PartnerCarsPage() {
     year: number;
     title: string;
     dailyRateEur: number;
+    enteredDaily?: EnteredMoney | null;
     status: string;
     hiddenReason?: string | null;
   }> = [];
@@ -53,6 +56,7 @@ export default async function PartnerCarsPage() {
           year: c.year,
           title: c.title,
           dailyRateEur: toNumber(c.dailyRateEur),
+          enteredDaily: carDailyEnteredMoney(parseCarDetails(c.description), toNumber(c.dailyRateEur)),
           status: c.status,
           hiddenReason: c.hiddenReason,
         }))
@@ -80,6 +84,7 @@ export default async function PartnerCarsPage() {
       year: fileCar.year,
       title: fileCar.title,
       dailyRateEur: fileCar.dailyRateEur,
+      enteredDaily: carDailyEnteredMoney(parseCarDetails(fileCar.description), toNumber(fileCar.dailyRateEur)),
       status: fileCar.status,
       hiddenReason: fileCar.hiddenReason ?? null,
     });

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePartnerMoney } from "@/components/providers/partner-money-context";
-import { formatPartnerAmount, partnerAmountToEur, partnerCurrencySymbol } from "@/lib/partners/pricing-currency";
-import { cn } from "@/lib/utils";
+import { formatPartnerAmount, partnerCurrencySymbol, type PartnerDisplayCurrency } from "@/lib/partners/pricing-currency";
+import { rememberEnteredMoney } from "@/lib/partners/entered-money";
+import { cn, convertToEur, roundMoney } from "@/lib/utils";
 
 /** Stored EUR amount edited in the partner's selected display currency. */
 export function PartnerEurMoneyInput({
@@ -24,7 +25,23 @@ export function PartnerEurMoneyInput({
   /** Show the currency sign and code next to the box instead of inside it. */
   symbolOutside?: boolean;
 }) {
-  const { pricingCurrency, fxRates, fromEur } = usePartnerMoney();
+  const { pricingCurrency, fxRates, priceFromEur } = usePartnerMoney();
+  const typed = useRef<{ eur: number; amount: number; currency: PartnerDisplayCurrency } | null>(null);
+  const idle = useRef<number | null>(null);
+  const commit = () => {
+    if (idle.current != null) window.clearTimeout(idle.current);
+    idle.current = null;
+    const entry = typed.current;
+    typed.current = null;
+    if (entry) rememberEnteredMoney(entry.eur, entry.amount, entry.currency);
+  };
+  useEffect(() => {
+    window.addEventListener("pagehide", commit, true);
+    return () => {
+      window.removeEventListener("pagehide", commit, true);
+      commit();
+    };
+  }, []);
   const symbol = partnerCurrencySymbol(pricingCurrency);
   const [draftState, setDraftState] = useState<{ text: string; currency: string } | null>(null);
   // Typed text belongs to the currency it was typed in; after a switch the converted amount shows.
@@ -36,7 +53,7 @@ export function PartnerEurMoneyInput({
     draft ??
     (String(eurValue).trim() === ""
       ? ""
-      : formatPartnerAmount(fromEur(Number(eurValue) || 0)));
+      : formatPartnerAmount(priceFromEur(Number(eurValue) || 0)));
 
   const input = (
     <input
@@ -48,14 +65,29 @@ export function PartnerEurMoneyInput({
       onChange={(e) => {
         const raw = e.target.value.replace(",", ".");
         setDraft(raw);
+        typed.current = null;
         if (raw.trim() === "" || raw === "." || raw === "-") {
           onEurChange(raw.trim() === "" ? "" : raw);
           return;
         }
-        const eur = partnerAmountToEur(raw, pricingCurrency, fxRates);
-        onEurChange(Number.isFinite(eur) ? String(eur) : "");
+        const amount = Number(raw);
+        if (!Number.isFinite(amount)) {
+          onEurChange("");
+          return;
+        }
+        const eur = convertToEur(roundMoney(amount), pricingCurrency, fxRates);
+        typed.current = { eur, amount, currency: pricingCurrency };
+        if (idle.current != null) window.clearTimeout(idle.current);
+        idle.current = window.setTimeout(commit, 600);
+        onEurChange(String(eur));
       }}
-      onBlur={() => setDraft(null)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") commit();
+      }}
+      onBlur={() => {
+        commit();
+        setDraft(null);
+      }}
       className={cn(symbolOutside ? "px-2 text-base md:text-sm" : "pl-8 text-base md:text-sm", className)}
     />
   );

@@ -1,7 +1,8 @@
 import type { FxRates } from "@/lib/fx";
 import { isCurrency, type Currency } from "@/lib/i18n/config";
 import { DEFAULT_PARTNER_PRICING_CURRENCY } from "@/lib/partners/company-settings";
-import { convertFromEur, convertToEur, currencySymbol, formatAmountNumber, toNumber } from "@/lib/utils";
+import { convertFromEur, convertToEur, currencySymbol, formatAmountNumber, roundMoney, toNumber } from "@/lib/utils";
+import { clientEnteredMoney, rememberEnteredMoney } from "@/lib/partners/entered-money";
 
 /** Currency partner amounts are shown and typed in (partner header, or admin header when admin reviews). */
 export type PartnerDisplayCurrency = Currency;
@@ -137,6 +138,15 @@ function amountIn(origin: MoneyOrigin, currency: PartnerDisplayCurrency, rates: 
   return convertFromEur(exactEur(origin, rates), currency, rates);
 }
 
+/** EUR snapshot of an amount known to be typed in `currency`, ignoring older origins. */
+export function typedAmountToEur(
+  amount: string | number,
+  currency: PartnerDisplayCurrency,
+  rates: FxRates,
+): number {
+  return convertToEur(roundMoney(toNumber(amount, 0)), currency, rates);
+}
+
 /** Convert partner-currency input → EUR for DB / public listings. */
 export function partnerAmountToEur(
   amount: string | number | null | undefined,
@@ -152,11 +162,39 @@ export function eurToPartnerAmount(
   amountEur: string | number | null | undefined,
   currency: PartnerDisplayCurrency = DEFAULT_PARTNER_PRICING_CURRENCY,
   rates: FxRates,
+  useEntered = true,
 ): string {
-  const origin: MoneyOrigin = { amount: toNumber(amountEur, 0), currency: "EUR" };
+  const eur = toNumber(amountEur, 0);
+  const origin: MoneyOrigin = (useEntered ? clientEnteredMoney(eur) : null) ?? { amount: eur, currency: "EUR" };
   const text = formatPartnerAmount(amountIn(origin, currency, rates));
   rememberOrigin(text, currency, origin);
   return text;
+}
+
+/** A freshly typed amount: forget any older origin shown with the same figure. */
+export function markTypedPartnerAmount(amount: string | number, currency: PartnerDisplayCurrency) {
+  const n = toNumber(amount, Number.NaN);
+  if (!Number.isFinite(n) || n <= 0) return;
+  rememberOrigin(String(n), currency, { amount: roundMoney(n), currency });
+}
+
+/** The typed figure and currency behind a shown amount. */
+export function partnerAmountOrigin(amount: string | number, currency: PartnerDisplayCurrency): MoneyOrigin {
+  return originOf(amount, currency);
+}
+
+/** Persist what was typed for a stored EUR price, keeping the currency it was typed in. */
+export function saveEnteredPartnerAmount(
+  amount: string | number | null | undefined,
+  currency: PartnerDisplayCurrency,
+  rates: FxRates,
+) {
+  if (amount == null || String(amount).trim() === "") return;
+  const origin = originOf(amount, currency);
+  const eur = partnerAmountToEur(amount, currency, rates);
+  // Legacy EUR snapshots stay unpinned so they cannot replace a typed figure.
+  if (origin.currency === "EUR" && !clientEnteredMoney(eur)) return;
+  rememberEnteredMoney(eur, origin.amount, origin.currency);
 }
 
 export function partnerCurrencySymbol(

@@ -165,9 +165,9 @@ export function PartnerEquipmentServicePanel({
   catalog: ExtraServicePricing[];
 }) {
   const { locale } = usePartnerLocale();
-  const { fromEur, pricingCurrency } = usePartnerMoney();
+  const { fromEur, priceFromEur, pricingCurrency } = usePartnerMoney();
   const symbol = partnerCurrencySymbol(pricingCurrency);
-  const showMoney = (eur: number) => `${symbol}${formatAmountNumber(fromEur(eur))}`;
+  const showMoney = (eur: number) => `${symbol}${formatAmountNumber(priceFromEur(eur))}`;
   const fillMoney = (template: string, values: Record<string, number>) => {
     let text = template.replaceAll("€", symbol);
     for (const [key, amount] of Object.entries(values)) {

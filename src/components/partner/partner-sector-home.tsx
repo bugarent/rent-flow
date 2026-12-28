@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import { usePartnerMoneyOptional } from "@/components/providers/partner-money-context";
+import { formatPartnerAmount, partnerCurrencySymbol } from "@/lib/partners/pricing-currency";
 import { CardImage } from "@/components/ui/site-image";
 import { PARTNER_BASE } from "@/lib/routes";
 import { tourPerPersonPriceLabel } from "@/lib/tours/tour-story";
@@ -70,6 +72,7 @@ export function PartnerSectorHome({
 }) {
   const { locale } = usePartnerLocale();
   const [tours, setTours] = useState(initialTours);
+  const money = usePartnerMoneyOptional();
   const title = tourUi(locale, "My tours", "ჩემი ტურები", "Мои туры");
   const body = tourUi(
     locale,
@@ -96,7 +99,9 @@ export function PartnerSectorHome({
         {tours.length ? (
           <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {tours.map((tour) => {
-              const price = Number.isInteger(tour.priceEur) ? `€${tour.priceEur}` : `€${tour.priceEur.toFixed(2)}`;
+              const price = money
+                ? `${partnerCurrencySymbol(money.pricingCurrency)}${formatPartnerAmount(money.priceFromEur(tour.priceEur))}`
+                : Number.isInteger(tour.priceEur) ? `€${tour.priceEur}` : `€${tour.priceEur.toFixed(2)}`;
               const tone = tourCardTone(tour.moderationStatus);
               return (
                 <li key={tour.slug} className="min-w-0">

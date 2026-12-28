@@ -28,8 +28,8 @@ import {
   tourPartnerCommonCopy,
   tourPartnerPersonalInfoCopy,
 } from "@/lib/tours/tour-partner-profile-copy";
-import { rebasePartnerAmount } from "@/lib/partners/pricing-currency";
 import {
+  moveOffHoursPrice,
   PartnerOffHoursPriceInput,
   useShownPartnerCurrency,
 } from "@/components/partner/partner-off-hours-price-input";
@@ -459,13 +459,15 @@ export function PartnerPersonalInfoForm({
   const shownCurrency = useShownPartnerCurrency(settings.pricingCurrency ?? "USD");
 
   const onPricingCurrencyChange = (next: PartnerPricingCurrency) => {
+    const current = settings.pricingCurrency ?? "USD";
+    const moved = current === next ? settings.offHoursPrice : moveOffHoursPrice(settings.offHoursPrice, current, next, fxRates);
     setSettings((prev) => {
       const from = prev.pricingCurrency ?? "USD";
       if (from === next) return { ...prev, pricingCurrency: next };
       return {
         ...prev,
         pricingCurrency: next,
-        offHoursPrice: rebasePartnerAmount(prev.offHoursPrice, from, next, fxRates),
+        offHoursPrice: moved,
       };
     });
   };

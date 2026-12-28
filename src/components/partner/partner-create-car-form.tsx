@@ -74,9 +74,15 @@ import {
   rebasePartnerAmount,
   displayStickyMoney,
   readStickyPin,
+  markTypedPartnerAmount,
+  partnerAmountOrigin,
+  saveEnteredPartnerAmount,
+  typedAmountToEur,
+  formatPartnerAmount,
   type PartnerDisplayCurrency,
   type StickyMoneyPin,
 } from "@/lib/partners/pricing-currency";
+import { clientEnteredMoney } from "@/lib/partners/entered-money";
 import { DEFAULT_FX_RATES, type FxRates } from "@/lib/fx";
 import type { PartnerCreateCarCopy } from "@/lib/i18n/partner-ui";
 import { TOUR_SUMMARY_MAX, clampTourText, readTourCount, readTourStory } from "@/lib/tours/tour-story";
@@ -139,12 +145,21 @@ function formatExtrasChange(raw: string, locale: string): string {
     .join("; ");
 }
 
+function readPartnerPin(raw: Parameters<typeof readStickyPin>[0]): StickyMoneyPin {
+  const pin = readStickyPin(raw);
+  if (raw.enteredAmount != null && String(raw.enteredAmount).trim() !== "") return pin;
+  const remembered = pin.priceEur !== "" ? clientEnteredMoney(Number(pin.priceEur)) : null;
+  return remembered
+    ? { ...pin, amount: formatPartnerAmount(remembered.amount), currency: remembered.currency }
+    : pin;
+}
+
 function depositFromSaved(
   details: { deposit?: unknown; depositEnteredAmount?: unknown; depositEnteredCurrency?: unknown } | null,
   currency: PartnerDisplayCurrency,
   fx: FxRates,
 ): { text: string; pin: StickyMoneyPin } {
-  const pin = readStickyPin({
+  const pin = readPartnerPin({
     enteredAmount: details?.depositEnteredAmount,
     enteredCurrency: details?.depositEnteredCurrency,
     priceEur: details?.deposit,
@@ -157,7 +172,7 @@ function tiersFromSaved(
   currency: PartnerDisplayCurrency,
   fx: FxRates,
 ): { prices: string[]; pins: StickyMoneyPin[] } {
-  const pins = tiers.map((tier) => readStickyPin(tier));
+  const pins = tiers.map((tier) => readPartnerPin(tier));
   return { prices: pins.map((pin) => displayStickyMoney(pin, currency, fx)), pins };
 }
 
@@ -633,20 +648,22 @@ export function PartnerCreateCarForm({
   );
   /** Edit waits for this car's cabinet list. A new car can paint the partner's list immediately. */
   const [extrasReady, setExtrasReady] = useState(Boolean(initialListing) || (serverExtraPrefs && !carId));
-  const [extraSelections, setExtraSelections] = useState<PartnerExtraSelection[]>(() => {
-    const rows = initialListing
+  const [initialExtraRows] = useState<PartnerExtraSelection[]>(() =>
+    initialListing
       ? initialListing.selections
       : initialExtraPrefs && serverExtraPrefs
         ? selectionsForCar(initialExtrasCatalog, initialExtraPrefs, carId || "").selections
-        : buildExtraSelections(initialExtrasCatalog);
-    return rows.map((row) => ({
+        : buildExtraSelections(initialExtrasCatalog),
+  );
+  const [extraSelections, setExtraSelections] = useState<PartnerExtraSelection[]>(() =>
+    initialExtraRows.map((row) => ({
       ...row,
       priceEur:
         !row.priceEur || row.priceEur === "0"
           ? row.priceEur || "0"
-          : eurToPartnerAmount(row.priceEur, DEFAULT_PARTNER_PRICING_CURRENCY, DEFAULT_FX_RATES),
-    }));
-  });
+          : eurToPartnerAmount(row.priceEur, DEFAULT_PARTNER_PRICING_CURRENCY, DEFAULT_FX_RATES, false),
+    })),
+  );
   const [fullCoverPriceEdit, setFullCoverPriceEdit] = useState<{
     id: string;
     draft: string;
@@ -683,7 +700,7 @@ export function PartnerCreateCarForm({
       return {
         amount: pin.amount,
         currency: pin.currency,
-        priceEur: String(partnerAmountToEur(pin.amount, pin.currency, rates)),
+        priceEur: String(typedAmountToEur(pin.amount, pin.currency, rates)),
         edited: false,
       };
     }
@@ -692,7 +709,7 @@ export function PartnerCreateCarForm({
     return {
       amount: blank ? "" : amount,
       currency,
-      priceEur: blank ? "" : String(partnerAmountToEur(amount, currency, rates)),
+      priceEur: blank ? "" : String(typedAmountToEur(amount, currency, rates)),
       edited: false,
     };
   };
@@ -704,7 +721,7 @@ export function PartnerCreateCarForm({
     depositPinRef.current = {
       amount: blank ? "" : amount,
       currency: pricingCurrency,
-      priceEur: blank ? "" : String(toEur(amount)),
+      priceEur: blank ? "" : String(typedAmountToEur(amount, pricingCurrency, fxRates)),
       edited: true,
     };
     setDeposit(value);
@@ -719,7 +736,7 @@ export function PartnerCreateCarForm({
     pins[index] = {
       amount: blank ? "" : amount,
       currency: pricingCurrency,
-      priceEur: blank ? "" : String(toEur(amount)),
+      priceEur: blank ? "" : String(typedAmountToEur(amount, pricingCurrency, fxRates)),
       edited: true,
     };
     setTariffPrices((prev) => {
@@ -785,6 +802,23 @@ export function PartnerCreateCarForm({
       rows.map((row) => ({ ...row, priceEur: rebaseMoneyField(row.priceEur, from, to, rates) })),
     );
   }
+
+  const enteredReady = moneyCtx?.priceFromEur;
+  const initialExtrasSynced = useRef(false);
+  useEffect(() => {
+    if (initialExtrasSynced.current || !enteredReady) return;
+    initialExtrasSynced.current = true;
+    const cur = displayCurrencyRef.current;
+    const rates = displayRatesRef.current;
+    const stored = new Map(initialExtraRows.map((row) => [row.extraServiceId, row.priceEur]));
+    setExtraSelections((rows) =>
+      rows.map((row) => {
+        const eur = stored.get(row.extraServiceId);
+        if (!eur || eur === "0" || row.forbidden) return row;
+        return { ...row, priceEur: eurToPartnerAmount(eur, cur, rates) };
+      }),
+    );
+  }, [enteredReady, initialExtraRows]);
 
   const extrasFallbackRef = useRef(initialExtrasCatalog);
   if (extrasCatalog.length > 0) extrasFallbackRef.current = extrasCatalog;
@@ -1635,13 +1669,23 @@ export function PartnerCreateCarForm({
         if (!fullDraft?.editing || row.extraServiceId !== fullDraft.id) return row;
         const n = Number(fullDraft.draft.trim().replace(",", "."));
         if (!Number.isFinite(n) || n < 0) return row;
+        markTypedPartnerAmount(n, pricingCurrency);
         return { ...row, priceEur: n.toFixed(2) };
       });
+      if (!isAdminReview) {
+        for (const p of pickupPayload) saveEnteredPartnerAmount(p.priceEur, pricingCurrency, fxRates);
+        for (const row of pricedSelections) {
+          if (row.enabled && !row.forbidden) saveEnteredPartnerAmount(row.priceEur, pricingCurrency, fxRates);
+        }
+      }
       const selectedCategory =
         categoryOptions.find((c) => c.slug === categorySlug) ||
         categoryOptions.find((c) => c.name === categorySlug);
       const tourTitleClean = clampTourTitle(tourTitle).trim();
       const tourDayCount = Math.max(1, Math.min(30, Number(tourDays) || 1));
+      const tourTyped = partnerAmountOrigin(tourPersonPrice, tourMoneyCurrency);
+      const keepTourOrigin =
+        tourTyped.amount > 0 && tourTyped.currency !== tourMoneyCurrency && isPartnerPricingCurrency(tourTyped.currency);
       const details = {
         ...(isTour
           ? {
@@ -1652,8 +1696,10 @@ export function PartnerCreateCarForm({
               tourSummary: clampTourText(tourSummary, TOUR_SUMMARY_MAX),
               tourGroupSize: readTourCount(tourGroupSize),
               tourMinPeople: readTourCount(tourMinPeople),
-              tourPricePerPerson: String(tourPersonPrice).trim().replace(",", "."),
-              tourPriceCurrency: tourMoneyCurrency,
+              tourPricePerPerson: keepTourOrigin
+                ? formatPartnerAmount(tourTyped.amount)
+                : String(tourPersonPrice).trim().replace(",", "."),
+              tourPriceCurrency: keepTourOrigin ? tourTyped.currency : tourMoneyCurrency,
               tourPricePerPersonEur: partnerAmountToEur(tourPersonPrice, tourMoneyCurrency, fxRates),
             }
           : {}),
@@ -2401,7 +2447,11 @@ export function PartnerCreateCarForm({
               currencySymbol={tourMoneySymbol}
               onGroupSizeChange={setTourGroupSize}
               onMinPeopleChange={setTourMinPeople}
-              onPriceChange={(value) => setTourPersonPrice(sanitizeMoneyDraft(value))}
+              onPriceChange={(value) => {
+                const next = sanitizeMoneyDraft(value);
+                markTypedPartnerAmount(next, tourMoneyCurrency);
+                setTourPersonPrice(next);
+              }}
               groupInvalid={fieldInvalid("tour-group")}
               minInvalid={fieldInvalid("tour-min")}
               priceInvalid={fieldInvalid("tour-price")}
@@ -2621,6 +2671,8 @@ export function PartnerCreateCarForm({
                     return;
                   }
                   const amount = n.toFixed(2);
+                  markTypedPartnerAmount(amount, pricingCurrency);
+                  saveEnteredPartnerAmount(amount, pricingCurrency, fxRates);
                   setExtraSelections((prev) =>
                     prev.map((p) => (p.extraServiceId === service.id ? { ...p, priceEur: amount } : p)),
                   );

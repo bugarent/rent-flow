@@ -1,7 +1,12 @@
 "use client";
 
 import { tourUi } from "@/lib/tours/tour-ui";
-import { eurToPartnerAmount, type PartnerDisplayCurrency } from "@/lib/partners/pricing-currency";
+import {
+  eurToPartnerAmount,
+  markTypedPartnerAmount,
+  rebasePartnerAmount,
+  type PartnerDisplayCurrency,
+} from "@/lib/partners/pricing-currency";
 import { isPartnerPricingCurrency, type PartnerPricingCurrency } from "@/lib/partners/company-settings";
 import { TOUR_PEOPLE_MAX, readTourCount } from "@/lib/tours/tour-story";
 import { cn } from "@/lib/utils";
@@ -25,6 +30,13 @@ export function tourPersonPriceDraft(
   if (!details) return "";
   const entered = details.tourPricePerPerson;
   const enteredCurrency = readTourPricingCurrency(details.tourPriceCurrency);
+  const typed = entered != null ? Number(String(entered).trim().replace(",", ".")) : Number.NaN;
+  if (enteredCurrency && Number.isFinite(typed) && typed > 0) {
+    markTypedPartnerAmount(typed, enteredCurrency);
+    return enteredCurrency === currency
+      ? String(entered)
+      : rebasePartnerAmount(typed, enteredCurrency, currency, rates);
+  }
   if (entered != null && String(entered).trim() !== "" && enteredCurrency === currency) {
     return String(entered);
   }
