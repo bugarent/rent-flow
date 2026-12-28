@@ -51,9 +51,11 @@ export async function GET() {
   const root = await resolveRootPartner(session.user.id, session.user.email);
   if (!root) return NextResponse.json({ error: "Partner not found" }, { status: 404 });
 
-  const active = await resolveActivePartner(session.user.id, session.user.email);
-  const row = await getTourCabinetForParent(root.id);
-  const fleetRoot = await rootIsFleet(root.id);
+  const [active, row, fleetRoot] = await Promise.all([
+    resolveActivePartner(session.user.id, session.user.email),
+    getTourCabinetForParent(root.id),
+    rootIsFleet(root.id),
+  ]);
 
   return NextResponse.json({
     parentPartnerId: root.id,

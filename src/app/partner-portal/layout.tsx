@@ -23,6 +23,8 @@ import {
   type PartnerBusinessSector,
 } from "@/lib/partners/business-sectors";
 import { resolveActivePartner } from "@/lib/server/active-partner";
+import { loadCabinetSwitchSeed, readRememberedCabinetSwitch } from "@/lib/server/cabinet-switch-seed";
+import type { CabinetSwitchChrome, CabinetSwitchSeed } from "@/lib/partners/cabinet-switch-seed";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false, nocache: true, noarchive: true },
@@ -33,7 +35,9 @@ type PartnerCabinetSeed = {
   primarySector: PartnerBusinessSector | null;
 };
 
-async function readPartnerCabinetSeed(): Promise<PartnerCabinetSeed> {
+async function readPartnerCabinetSeed(
+  onActive?: (switches: Promise<CabinetSwitchSeed | null>) => void,
+): Promise<PartnerCabinetSeed> {
   try {
     const session = await getPartnerSession();
     if (!session?.user) {
@@ -43,6 +47,7 @@ async function readPartnerCabinetSeed(): Promise<PartnerCabinetSeed> {
     if (!active?.id) {
       return { pricingCurrency: DEFAULT_PARTNER_PRICING_CURRENCY, primarySector: "fleet" };
     }
+    onActive?.(loadCabinetSwitchSeed(session.user.id, session.user.email, active).catch(() => null));
     const partner = await prisma.partner.findUnique({ where: { id: active.id } });
     if (!partner) {
       return { pricingCurrency: DEFAULT_PARTNER_PRICING_CURRENCY, primarySector: "fleet" };
@@ -60,17 +65,31 @@ async function readPartnerCabinetSeed(): Promise<PartnerCabinetSeed> {
 export default async function PartnerPortalLayout({ children }: { children: React.ReactNode }) {
   // A cold database must not hold every cabinet page; the cookie currency needs no query at all.
   const cookieCurrency = await readPartnerDisplayCurrency("" as PartnerPricingCurrency);
-  const [locale, fxRates, seed, rememberedSector] = await Promise.all([
+  const rememberedSwitches = await readRememberedCabinetSwitch();
+  let startSwitches: (next: Promise<CabinetSwitchSeed | null>) => void = () => {};
+  const switchesPromise = new Promise<CabinetSwitchSeed | null>((resolve) => {
+    startSwitches = (next) => resolve(next);
+  });
+  const seedPromise = readPartnerCabinetSeed(startSwitches);
+  void seedPromise.finally(() => startSwitches(Promise.resolve(null)));
+  const [locale, fxRates, seed, rememberedSector, freshSwitches] = await Promise.all([
     readPartnerLocale(),
     softTimeout(cachedFxRates(), defaultFxRates(), 300),
     // null sector on timeout — the remembered cookie fills in below.
     softTimeout(
-      readPartnerCabinetSeed(),
+      seedPromise,
       { pricingCurrency: DEFAULT_PARTNER_PRICING_CURRENCY, primarySector: null },
       800,
     ),
     readPartnerPrimarySector(),
+    softTimeout(switchesPromise, null, rememberedSwitches.seed ? 400 : 1200),
   ]);
+  const cabinetSwitches: CabinetSwitchChrome = {
+    scope: rememberedSwitches.scope,
+    seed: freshSwitches ?? rememberedSwitches.seed,
+    fresh: Boolean(freshSwitches),
+    pending: freshSwitches ? null : switchesPromise,
+  };
   const pricingCurrency = cookieCurrency || seed.pricingCurrency;
   const primarySector = seed.primarySector ?? rememberedSector;
 
@@ -78,7 +97,9 @@ export default async function PartnerPortalLayout({ children }: { children: Reac
     <PortalSessionProvider portal="partner">
       <PartnerLocaleProvider initialLocale={locale}>
         <PartnerMoneyProvider initialCurrency={pricingCurrency} fxRates={fxRates}>
-          <PartnerPortalShell initialPrimarySector={primarySector}>{children}</PartnerPortalShell>
+          <PartnerPortalShell initialPrimarySector={primarySector} cabinetSwitches={cabinetSwitches}>
+            {children}
+          </PartnerPortalShell>
         </PartnerMoneyProvider>
       </PartnerLocaleProvider>
     </PortalSessionProvider>

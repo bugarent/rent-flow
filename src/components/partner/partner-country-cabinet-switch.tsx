@@ -8,6 +8,7 @@ import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
 import { fetchPartnerChromeSettings } from "@/components/partner/partner-chrome-settings";
 import { primaryBusinessSector } from "@/lib/partners/business-sectors";
+import type { CabinetSwitchSeed } from "@/lib/partners/cabinet-switch-seed";
 import { worldCountryName } from "@/lib/catalog/world-countries";
 import { tourCountryName, tourUi } from "@/lib/tours/tour-ui";
 import { PARTNER_BASE } from "@/lib/routes";
@@ -15,6 +16,7 @@ import { CLOSE_FLOATING_UI_EVENT, closeFloatingUi } from "@/lib/ui/floating-ui";
 import { cn } from "@/lib/utils";
 
 const FLOATING_ID = "partner-country-cabinet-switch";
+const SWITCH_GRADIENT = "linear-gradient(90deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%)";
 
 type CabinetRow = {
   id: string;
@@ -60,12 +62,15 @@ function copyFor(locale: string) {
  */
 export function PartnerCountryCabinetSwitch({
   className,
-  variant = "dark",
   tourCabinet = false,
+  initial = null,
+  initialFresh = false,
 }: {
   className?: string;
   variant?: "dark" | "light";
   tourCabinet?: boolean;
+  initial?: CabinetSwitchSeed | null;
+  initialFresh?: boolean;
 }) {
   const { locale } = usePartnerLocale();
   const t = useMemo(() => {
@@ -83,29 +88,42 @@ export function PartnerCountryCabinetSwitch({
       more: tourUi(locale, "More", "მეტი", "Ещё"),
     };
   }, [locale, tourCabinet]);
-  const [rows, setRows] = useState<CabinetRow[]>([]);
-  const [activePartnerId, setActivePartnerId] = useState<string | null>(null);
-  const [parentPartnerId, setParentPartnerId] = useState<string | null>(null);
-  const [homeIso, setHomeIso] = useState("");
+  const [rows, setRows] = useState<CabinetRow[]>(initial?.countries ?? []);
+  const [activePartnerId, setActivePartnerId] = useState<string | null>(initial?.activePartnerId ?? null);
+  const [parentPartnerId, setParentPartnerId] = useState<string | null>(initial?.parentPartnerId ?? null);
+  const [homeIso, setHomeIso] = useState(initial?.homeCountryIso2 ?? "");
   const [menuOpen, setMenuOpen] = useState(false);
   const [rowMenuId, setRowMenuId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   /** Full-page RAC spinner from the click until the new cabinet document loads. */
   const [switching, setSwitching] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(Boolean(initial));
   /** Stays hidden until the active cabinet is confirmed as a car cabinet. */
-  const [fleetConfirmed, setFleetConfirmed] = useState(false);
+  const [fleetConfirmed, setFleetConfirmed] = useState(Boolean(initial));
   const [mounted, setMounted] = useState(false);
   const [pos, setPos] = useState<MenuPos | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const switchLockRef = useRef(false);
+  const fetchedRef = useRef(false);
+  const confirmedRef = useRef(false);
+
+  useEffect(() => {
+    if (!initial || fetchedRef.current || switchLockRef.current) return;
+    setRows(initial.countries);
+    setActivePartnerId(initial.activePartnerId);
+    setParentPartnerId(initial.parentPartnerId);
+    setHomeIso(initial.homeCountryIso2);
+    setLoaded(true);
+    if (!confirmedRef.current) setFleetConfirmed(true);
+  }, [initial]);
 
   const reload = useCallback(() => {
     fetch("/api/partners/country-cabinets", { cache: "no-store" })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) return;
+        if (!res.ok || switchLockRef.current) return;
+        fetchedRef.current = true;
         setRows(Array.isArray(data.applications) ? data.applications : []);
         setParentPartnerId(typeof data.parentPartnerId === "string" ? data.parentPartnerId : null);
         setActivePartnerId(typeof data.activePartnerId === "string" ? data.activePartnerId : null);
@@ -124,13 +142,14 @@ export function PartnerCountryCabinetSwitch({
   }, []);
 
   useEffect(() => {
-    reload();
-  }, [reload]);
+    if (!initialFresh) reload();
+  }, [reload, initialFresh]);
 
   useEffect(() => {
     let cancelled = false;
     void fetchPartnerChromeSettings().then((data) => {
       if (cancelled) return;
+      confirmedRef.current = true;
       setFleetConfirmed(primaryBusinessSector(data.businessSectors) !== "tour");
     });
     return () => {
@@ -220,7 +239,6 @@ export function PartnerCountryCabinetSwitch({
     : tourCabinet && activeClone
       ? tourCountryName(locale, activeClone.countryIso2, activeClone.countryName)
       : activeClone?.countryName || homeName;
-  const dark = variant === "dark";
 
   const openCabinet = async (partnerId: string | null) => {
     if (switchLockRef.current || busyId || switching) return;
@@ -310,28 +328,21 @@ export function PartnerCountryCabinetSwitch({
               maxHeight: pos.maxHeight,
               zIndex: 80,
             }}
-            className={
-              tourCabinet
-                ? "overflow-y-auto rounded-lg border border-violet-200 bg-white pb-1 text-slate-900 shadow-lg"
-                : "overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-slate-900 shadow-lg"
-            }
+            className="overflow-y-auto rounded-lg border border-violet-200 bg-white pb-1 text-slate-900 shadow-lg"
           >
-            {tourCabinet ? (
-              <div
-                aria-hidden
-                className="sticky top-0 z-10 mb-1 h-1.5"
-                style={{ backgroundImage: "linear-gradient(90deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%)" }}
-              />
-            ) : null}
+            <div
+              aria-hidden
+              className="sticky top-0 z-10 mb-1 h-1.5"
+              style={{ backgroundImage: SWITCH_GRADIENT }}
+            />
             <button
               type="button"
               role="option"
               aria-selected={onHome}
               disabled={busyId === "root"}
               className={cn(
-                "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold hover:bg-slate-50",
-                onHome ? "bg-emerald-50 text-emerald-900" : "text-slate-800",
-                tourCabinet && (onHome ? "bg-violet-50 text-violet-900 hover:bg-violet-100" : "hover:bg-violet-50"),
+                "flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold",
+                onHome ? "bg-violet-50 text-violet-900 hover:bg-violet-100" : "text-slate-800 hover:bg-violet-50",
               )}
               onClick={() => void openCabinet(null)}
             >
@@ -349,8 +360,7 @@ export function PartnerCountryCabinetSwitch({
                   key={row.id}
                   className={cn(
                     "group relative flex items-stretch",
-                    selected ? "bg-emerald-50" : "hover:bg-slate-50",
-                    tourCabinet && (selected ? "bg-violet-50" : "hover:bg-violet-50"),
+                    selected ? "bg-violet-50" : "hover:bg-violet-50",
                   )}
                 >
                   <button
@@ -360,8 +370,7 @@ export function PartnerCountryCabinetSwitch({
                     disabled={busyId === row.childPartnerId || busyId === row.id}
                     className={cn(
                       "flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-left text-xs font-semibold",
-                      selected ? "text-emerald-900" : "text-slate-800",
-                      tourCabinet && selected && "text-violet-900",
+                      selected ? "text-violet-900" : "text-slate-800",
                     )}
                     onClick={() => void openCabinet(row.childPartnerId)}
                   >
@@ -436,19 +445,10 @@ export function PartnerCountryCabinetSwitch({
         }}
         disabled={switching}
         className={cn(
-          "inline-flex h-full min-h-10 w-full items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold leading-tight md:h-7 md:min-h-0 md:w-auto md:max-w-[14rem] md:justify-start md:gap-1 md:px-1.5 md:py-0 md:text-[11px]",
-          dark
-            ? "border border-white/25 bg-white/10 text-white hover:bg-white/15"
-            : "border border-slate-200 bg-white text-slate-800 hover:bg-slate-50",
-          tourCabinet &&
-            "rounded-full border-0 font-extrabold text-white shadow-sm ring-1 ring-white/50 hover:brightness-110 md:h-8 md:px-2",
+          "inline-flex h-full min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-2 py-1 text-xs font-extrabold leading-tight text-white shadow-sm ring-1 ring-white/50 hover:brightness-110 md:h-8 md:min-h-0 md:w-auto md:max-w-[15rem] md:justify-start md:gap-1 md:py-0 md:text-[11px]",
           switching && "opacity-70",
         )}
-        style={
-          tourCabinet
-            ? { backgroundImage: "linear-gradient(90deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%)" }
-            : undefined
-        }
+        style={{ backgroundImage: SWITCH_GRADIENT }}
         aria-expanded={menuOpen}
         aria-haspopup="listbox"
         aria-busy={switching}

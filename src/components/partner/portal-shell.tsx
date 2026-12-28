@@ -15,6 +15,7 @@ import { PartnerUnreadTabBlink } from "@/components/partner/partner-unread-tab-b
 import { PARTNER_BASE, PARTNER_LOGIN, PARTNER_REGISTER, PARTNER_VERIFY } from "@/lib/routes";
 import { HERO_BACKGROUND_URL } from "@/lib/brand";
 import type { PartnerBusinessSector } from "@/lib/partners/business-sectors";
+import type { CabinetSwitchChrome } from "@/lib/partners/cabinet-switch-seed";
 import { cn } from "@/lib/utils";
 
 function isAuthPath(pathname: string) {
@@ -44,9 +45,11 @@ function usesOwnPageBackground(pathname: string) {
 export function PartnerPortalShell({
   children,
   initialPrimarySector = null,
+  cabinetSwitches = null,
 }: {
   children: ReactNode;
   initialPrimarySector?: PartnerBusinessSector | null;
+  cabinetSwitches?: CabinetSwitchChrome | null;
 }) {
   const pathname = usePathname();
 
@@ -56,7 +59,9 @@ export function PartnerPortalShell({
 
   return (
     <PartnerExtrasGateProvider>
-      <PartnerCabinetFrame initialPrimarySector={initialPrimarySector}>{children}</PartnerCabinetFrame>
+      <PartnerCabinetFrame initialPrimarySector={initialPrimarySector} cabinetSwitches={cabinetSwitches}>
+        {children}
+      </PartnerCabinetFrame>
     </PartnerExtrasGateProvider>
   );
 }
@@ -64,9 +69,11 @@ export function PartnerPortalShell({
 function PartnerCabinetFrame({
   children,
   initialPrimarySector,
+  cabinetSwitches,
 }: {
   children: ReactNode;
   initialPrimarySector: PartnerBusinessSector | null;
+  cabinetSwitches: CabinetSwitchChrome | null;
 }) {
   const pathname = usePathname();
   const { gate } = usePartnerExtrasGate();
@@ -106,6 +113,7 @@ function PartnerCabinetFrame({
             variant="dark"
             className="w-full"
             initialPrimarySector={initialPrimarySector}
+            cabinetSwitches={cabinetSwitches}
           />
         </div>
       </header>

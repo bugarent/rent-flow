@@ -11,45 +11,10 @@ import {
   listCountryCabinetsForParent,
 } from "@/lib/server/partner-country-cabinets-store";
 import { assertAllowedOperatingCountries } from "@/lib/server/partner-operating-countries";
-import { prisma } from "@/lib/prisma";
+import { rootHomeCountryIso2 } from "@/lib/server/cabinet-switch-seed";
 import { isDbOfflineError } from "@/lib/server/db-errors";
 
 export const dynamic = "force-dynamic";
-
-async function rootHomeCountryIso2(rootId: string): Promise<string> {
-  try {
-    const partner = await prisma.partner.findUnique({
-      where: { id: rootId },
-      select: {
-        id: true,
-        operationCountryIso2: true,
-        companySettings: true,
-        companyName: true,
-        email: true,
-        phone: true,
-      },
-    });
-    if (!partner) return "";
-    const fromOp = String(partner.operationCountryIso2 || "")
-      .trim()
-      .toUpperCase();
-    if (/^[A-Z]{2}$/.test(fromOp)) return fromOp;
-    const { resolveCompanySettings } = await import("@/lib/server/partner-company-settings-store");
-    const { resolveOfficeCountryIso2 } = await import("@/lib/catalog/office-locations");
-    const settings = await resolveCompanySettings(partner);
-    const fromDelivery = String(settings.deliveryCountryIso2s?.[0] || "")
-      .trim()
-      .toUpperCase();
-    if (/^[A-Z]{2}$/.test(fromDelivery)) return fromDelivery;
-    const fromOffice = resolveOfficeCountryIso2(settings.country).trim().toUpperCase();
-    return /^[A-Z]{2}$/.test(fromOffice) ? fromOffice : "";
-  } catch (error) {
-    if (!isDbOfflineError(error)) {
-      console.warn("[country-cabinets] homeCountryIso2", error);
-    }
-    return "";
-  }
-}
 
 const snapshotSchema = z.object({
   firstName: z.string().trim().min(1).max(80),
@@ -75,9 +40,11 @@ export async function GET() {
   const root = await resolveRootPartner(session.user.id, session.user.email);
   if (!root) return NextResponse.json({ error: "Partner not found" }, { status: 404 });
 
-  const active = await resolveActivePartner(session.user.id, session.user.email);
-  const rows = await listCountryCabinetsForParent(root.id);
-  const homeCountryIso2 = await rootHomeCountryIso2(root.id);
+  const [active, rows, homeCountryIso2] = await Promise.all([
+    resolveActivePartner(session.user.id, session.user.email),
+    listCountryCabinetsForParent(root.id),
+    normalizeCabinetIso2(root.operationCountryIso2) || rootHomeCountryIso2(root.id),
+  ]);
   return NextResponse.json({
     parentPartnerId: root.id,
     activePartnerId: active?.id || root.id,

@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Car, TreePalm } from "lucide-react";
 import { RouteLoadingSpinner } from "@/components/layout/route-loading-spinner";
 import { usePartnerLocale } from "@/components/providers/partner-locale-context";
+import type { CabinetSwitchSeed } from "@/lib/partners/cabinet-switch-seed";
 import { PARTNER_BASE } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 
@@ -34,23 +35,38 @@ function copyFor(locale: string) {
  */
 export function PartnerTourCabinetSwitch({
   className,
+  initial = null,
+  initialFresh = false,
 }: {
   className?: string;
   variant?: "dark" | "light";
+  initial?: CabinetSwitchSeed | null;
+  initialFresh?: boolean;
 }) {
   const { locale } = usePartnerLocale();
   const t = copyFor(locale);
-  const [live, setLive] = useState(false);
-  const [onTour, setOnTour] = useState(false);
-  const [activePartnerId, setActivePartnerId] = useState<string | null>(null);
-  const [parentPartnerId, setParentPartnerId] = useState<string | null>(null);
+  const [live, setLive] = useState(Boolean(initial?.tourLive));
+  const [onTour, setOnTour] = useState(Boolean(initial?.onTourCabinet));
+  const [activePartnerId, setActivePartnerId] = useState<string | null>(initial?.activePartnerId ?? null);
+  const [parentPartnerId, setParentPartnerId] = useState<string | null>(initial?.parentPartnerId ?? null);
   const [switching, setSwitching] = useState(false);
+
+  const fetchedRef = useRef(false);
+
+  useEffect(() => {
+    if (!initial || fetchedRef.current) return;
+    setLive(initial.tourLive);
+    setOnTour(initial.onTourCabinet);
+    setActivePartnerId(initial.activePartnerId);
+    setParentPartnerId(initial.parentPartnerId);
+  }, [initial]);
 
   const reload = useCallback(() => {
     fetch("/api/partners/tour-cabinet", { cache: "no-store" })
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) return;
+        fetchedRef.current = true;
         setLive(Boolean(data.live));
         setOnTour(Boolean(data.onTourCabinet));
         setActivePartnerId(typeof data.activePartnerId === "string" ? data.activePartnerId : null);
@@ -62,8 +78,8 @@ export function PartnerTourCabinetSwitch({
   }, []);
 
   useEffect(() => {
-    reload();
-  }, [reload]);
+    if (!initialFresh) reload();
+  }, [reload, initialFresh]);
 
   if (!live) return null;
 

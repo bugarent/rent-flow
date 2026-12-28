@@ -12,6 +12,8 @@ import { PartnerLanguageSelect } from "@/components/partner/partner-language-sel
 import { PartnerCurrencySelect } from "@/components/partner/partner-currency-select";
 import { PartnerCountryCabinetSwitch } from "@/components/partner/partner-country-cabinet-switch";
 import { PartnerTourCabinetSwitch } from "@/components/partner/partner-tour-cabinet-switch";
+import type { CabinetSwitchChrome } from "@/lib/partners/cabinet-switch-seed";
+import { useCabinetSwitchSeed } from "@/components/partner/use-cabinet-switch-seed";
 import { PortalSignOut } from "@/components/auth/portal-sign-out";
 import { MobileNavDrawer } from "@/components/ui/mobile-nav-drawer";
 import { isPartnerPricingCurrency, type PartnerPricingCurrency } from "@/lib/partners/company-settings";
@@ -43,12 +45,15 @@ export function PartnerPortalTopBar({
   variant = "dark",
   className,
   initialPrimarySector = null,
+  cabinetSwitches = null,
 }: {
   variant?: Variant;
   className?: string;
   /** From layout SSR — avoids flashing “Add car” on tour cabinets. */
   initialPrimarySector?: PartnerBusinessSector | null;
+  cabinetSwitches?: CabinetSwitchChrome | null;
 }) {
+  const switchSeed = useCabinetSwitchSeed(cabinetSwitches);
   const pathname = usePathname();
   const { gate, extrasHref } = usePartnerExtrasGate();
   const { dictionary, locale } = usePartnerLocale();
@@ -338,16 +343,20 @@ export function PartnerPortalTopBar({
 
       {/* One switch only — after Integration on desktop, on its own row on mobile (no duplicate overlays). */}
       <div className="order-last flex w-full min-w-0 items-stretch gap-1.5 empty:hidden md:order-none md:w-auto md:shrink-0 md:items-center md:gap-1">
-        {tourCabinet ? null : (
+        {tourCabinet || switchSeed?.onTourCabinet ? null : (
           <PartnerCountryCabinetSwitch
             variant={dark ? "dark" : "light"}
             className="min-w-0 flex-1 md:ms-0.5 md:flex-none md:shrink-0"
             tourCabinet={tourCabinet}
+            initial={switchSeed}
+            initialFresh={Boolean(cabinetSwitches?.fresh)}
           />
         )}
         <PartnerTourCabinetSwitch
           variant={dark ? "dark" : "light"}
           className="min-w-0 flex-1 md:ms-0.5 md:flex-none md:shrink-0"
+          initial={switchSeed}
+          initialFresh={Boolean(cabinetSwitches?.fresh)}
         />
       </div>
 
